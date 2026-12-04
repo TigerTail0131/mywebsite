@@ -56,7 +56,7 @@
     <div class="grid" id="rideGrid"></div>
     <input type="file" id="fileInput" accept="image/*" />
   </div>
-  <script>
+    <script>
     function makeImg(t, c1, c2, e) {
       const s = `<svg xmlns="http://w3.org" width="600" height="340"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="600" height="340" fill="url(#g)"/><text x="50%" y="43%" font-size="60" text-anchor="middle" dominant-baseline="middle">${e}</text><text x="50%" y="68%" font-family="sans-serif" font-size="22" font-weight="bold" fill="#fff" text-anchor="middle">${t}</text></svg>`;
       return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(s);
@@ -86,7 +86,7 @@
       document.getElementById("rideGrid").innerHTML = list.map(r => `
         <div class="card">
           <div class="photo-box">
-            <img src="${photos[r.id] || r.img}" alt="${r.name}" onerror="this.src='${r.img}'" />
+            <img src="${photos[r.id] || r.img}" referrerpolicy="no-referrer" alt="${r.name}" onerror="handleImgError(this, '${r.id}', '${r.img}')" />
             <button class="edit-btn" onclick="editPhoto('${r.id}')">🖼️ 換圖片</button>
           </div>
           <div class="card-body">
@@ -108,8 +108,18 @@
       `).join("");
     }
 
+    window.handleImgError = function(el, id, fallback) {
+      if (photos[id]) {
+        alert("這個網址無法讀取圖片（可能是複製到網頁連結而非圖片檔，或該網站禁止外部讀取）。\n建議改用「右鍵 → 複製圖片位址」，或留空從相簿上傳！");
+        delete photos[id];
+        localStorage.setItem("ridePhotos", JSON.stringify(photos));
+      }
+      el.onerror = null;
+      el.src = fallback;
+    };
+
     window.editPhoto = function(id) {
-      const url = prompt("請貼上圖片網址（http...），或留空按確定從相簿選照片：");
+      const url = prompt("請貼上「圖片位址」（通常以 .jpg / .png / .webp 結尾），\n或直接留空按「確定」從電腦／手機相簿選照片：");
       if (url === null) return;
       if (url.trim()) {
         photos[id] = url.trim();
@@ -146,5 +156,8 @@
 
     render();
   </script>
+</body>
+</html>
+
 </body>
 </html>
