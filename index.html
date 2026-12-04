@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>香港海洋公園 & 迪士尼樂園 遊樂設施指南</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --op: #0284c7;
+      --dl: #7c3aed;
+      --mild: #10b981;
+      --mid: #f59e0b;
+      --high: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 24px; }
+    h1 { margin: 0 0 8px; font-size: 1.75rem; }
+    p.subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 24px; }
+    .filter-group { display: flex; gap: 6px; background: #e5e7eb; padding: 4px; border-radius: 10px; }
+    button {
+      border: none; background: transparent; padding: 8px 14px; border-radius: 8px;
+      cursor: pointer; font-size: 0.9rem; font-weight: 500; color: var(--text); transition: 0.2s;
+    }
+    button.active { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,0.12); font-weight: 700; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06); display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .badge { font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; color: #fff; font-weight: 600; }
+    .park-op { background: var(--op); }
+    .park-dl { background: var(--dl); }
+    .thrill-mild { background: var(--mild); }
+    .thrill-mid { background: var(--mid); }
+    .thrill-high { background: var(--high); }
+    .card h3 { margin: 0 0 6px; font-size: 1.15rem; }
+    .zone { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+    .desc { font-size: 0.9rem; line-height: 1.5; margin: 0 0 12px; }
+    .meta { font-size: 0.82rem; color: #374151; background: #f9fafb; padding: 8px 10px; border-radius: 8px; border: 1px solid #e5e7eb; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎢 香港兩大主題樂園 遊樂設施清單</h1>
+      <p class="subtitle">快速篩選海洋公園與迪士尼樂園設施，查看離心力（失重感）與刺激程度</p>
+    </header>
+
+    <div class="filters">
+      <div class="filter-group" id="parkFilter">
+        <button class="active" data-park="all">全部樂園</button>
+        <button data-park="op">海洋公園</button>
+        <button data-park="dl">迪士尼樂園</button>
+      </div>
+      <div class="filter-group" id="thrillFilter">
+        <button class="active" data-thrill="all">全部刺激度</button>
+        <button data-thrill="mild">溫和（無明顯失重）</button>
+        <button data-thrill="mid">中等刺激</button>
+        <button data-thrill="high">高度刺激（強離心力）</button>
+      </div>
+    </div>
+
+    <div class="grid" id="rideGrid"></div>
+  </div>
+
+  <script>
+    const rides = [
+      // 海洋公園
+      { name: "動感快車 (Hair Raiser)", park: "op", parkName: "海洋公園", zone: "高峰樂園・動感天地", thrill: "high", thrillText: "高度刺激", drop: "極強（4G 重力＋雙腳懸空俯衝）", height: "140 cm 或以上", desc: "園區最刺激過山車，雙腳懸空高速俯衝與連續翻滾，離心力與失重感極強。" },
+      { name: "翻天覆地 (The Flash)", park: "op", parkName: "海洋公園", zone: "高峰樂園・動感天地", thrill: "high", thrillText: "高度刺激", drop: "極強（3.9G＋22米高360度倒轉）", height: "137 - 195 cm（12歲+）", desc: "巨型擺臂高速搖擺並伴隨360度凌空迴旋，倒吊與失重感非常強烈。" },
+      { name: "狂野龍捲風 (Wild Twister)", park: "op", parkName: "海洋公園", zone: "高峰樂園・海洋天地", thrill: "high", thrillText: "高度刺激", drop: "強（4G＋多軸自轉）", height: "137 - 195 cm", desc: "巨型風車式多角度旋轉，雖無大斜坡俯衝，但連續翻轉帶來強烈眩暈與離心力。" },
+      { name: "沖天搖擺船 (Crazy Galleon)", park: "op", parkName: "海洋公園", zone: "高峰樂園・海洋天地", thrill: "mid", thrillText: "中等刺激", drop: "中高（20米高45°擺盪失重）", height: "122 cm 或以上", desc: "經典海盜船，擺盪到最高點向下墜落時會有明顯的「胃部浮起」失重感。" },
+      { name: "超速旋風 (Rev Booster)", park: "op", parkName: "海洋公園", zone: "高峰樂園・動感天地", thrill: "mid", thrillText: "中等刺激", drop: "中（高空波浪起伏離心力）", height: "122 cm 或以上", desc: "在30米高空軌道波浪式高速盤旋，起伏時有輕微至中等失重感。" },
+      { name: "飛天鞦韆 (Flying Swing)", park: "op", parkName: "海洋公園", zone: "高峰樂園・海洋天地", thrill: "mild", thrillText: "溫和", drop: "低（純離心旋轉，無墜落感）", height: "125 cm（小童位122cm）", desc: "隨波浪頂蓋傾斜旋轉，只有往外甩的離心力，沒有往下掉的失重感。" },
+      { name: "極地時速 (Arctic Blast)", park: "op", parkName: "海洋公園", zone: "高峰樂園・冰極天地", thrill: "mild", thrillText: "溫和", drop: "極低（家庭式小型過山車）", height: "100 cm 或以上（4歲+）", desc: "坡度平緩、速度適中的小型過山車，轉彎輕快但幾乎沒有下墜失重感。" },
+      { name: "熱帶激流 (The Rapids)", park: "op", parkName: "海洋公園", zone: "高峰樂園・熱帶雨林天地", thrill: "mild", thrillText: "溫和", drop: "極低（漂流碰撞，無大俯衝）", height: "120 cm 或以上", desc: "乘坐圓形橡皮艇隨激流漂浮旋轉，重點在於水花濺濕而非離心力。" },
+      { name: "雷霆節拍 (Bumper Blaster)", park: "op", parkName: "海洋公園", zone: "高峰樂園・動感天地", thrill: "mild", thrillText: "溫和", drop: "無（平面碰碰車）", height: "130 cm 或以上", desc: "搭配燈光音樂的室內碰碰車，完全無高度與失重問題。" },
+
+      // 迪士尼樂園
+      { name: "沖天遙控車 (RC Racer)", park: "dl", parkName: "迪士尼樂園", zone: "反斗奇兵大本營", thrill: "high", thrillText: "高度刺激", drop: "極強（27米高 U 型軌道垂直墜落）", height: "120 cm 或以上", desc: "港迪失重感最強設施！在 U 型軌道來回衝刺，最高點垂直倒退下墜時離心力極強。" },
+      { name: "星戰極速穿梭 (Hyperspace Mountain)", park: "dl", parkName: "迪士尼樂園", zone: "明日世界", thrill: "high", thrillText: "高度刺激", drop: "中高（全黑室內高速急墜與急轉）", height: "102 cm 或以上", desc: "室內全黑過山車，無法預判軌道方向，高速俯衝與急轉帶來強烈刺激感。" },
+      { name: "灰熊山極速礦車 (Big Grizzly Mountain)", park: "dl", parkName: "迪士尼樂園", zone: "灰熊山谷", thrill: "mid", thrillText: "中等刺激", drop: "中（含突然倒車與噴射加速）", height: "112 cm 或以上", desc: "戶外礦車過山車，最大特色是半途突然倒退行駛與加速衝出，後排失重感較明顯。" },
+      { name: "玩具兵團跳降傘 (Toy Soldier Parachute Drop)", park: "dl", parkName: "迪士尼樂園", zone: "反斗奇兵大本營", thrill: "mid", thrillText: "中等刺激", drop: "中（25米高重複升降失重）", height: "81 cm 或以上", desc: "小型跳樓機，上升到高空後分階段下降，每次啟動下降都有短暫輕微失重感。" },
+      { name: "雪嶺滑雪橇 (Wandering Oaken's Sliding Sleighs)", park: "dl", parkName: "迪士尼樂園", zone: "魔雪奇緣世界", thrill: "mild", thrillText: "溫和", drop: "極低（短程輕快家庭過山車）", height: "95 cm 或以上", desc: "全程約數十秒的迷你過山車，起伏柔和、轉彎順暢，非常適合怕離心力的人。" },
+      { name: "魔雪奇幻之旅 (Frozen Ever After)", park: "dl", parkName: "迪士尼樂園", zone: "魔雪奇緣世界", thrill: "mild", thrillText: "溫和", drop: "極低（僅有兩小段溫和滑坡）", height: "任何高度", desc: "室內乘船遊覽，中途有一段短距離倒退與一次小幅向前滑落，刺激度極低。" },
+      { name: "迷離大宅 (Mystic Manor)", park: "dl", parkName: "迪士尼樂園", zone: "迷離莊園", thrill: "mild", thrillText: "溫和", drop: "無（無軌電磁車奇幻體驗）", height: "任何高度", desc: "港迪獨家經典設施，全程平地移動搭配聲光特效，完全無失重感。" },
+      { name: "鐵甲奇俠飛行之旅 (Iron Man Experience)", park: "dl", parkName: "迪士尼樂園", zone: "明日世界", thrill: "mild", thrillText: "溫和", drop: "無（3D 動感模擬器）", height: "102 cm 或以上", desc: "座椅隨 3D 畫面搖晃震動，有視覺飛行感但無真實高空墜落離心力。" },
+      { name: "小小世界 / 小熊維尼歷險之旅", park: "dl", parkName: "迪士尼樂園", zone: "幻想世界", thrill: "mild", thrillText: "溫和", drop: "無（純觀賞乘船／軌道車）", height: "任何高度", desc: "步調緩慢輕鬆的室內故事之旅，適合隨時休息放鬆。" }
+    ];
+
+    let currentPark = "all";
+    let currentThrill = "all";
+
+    function render() {
+      const grid = document.getElementById("rideGrid");
+      const filtered = rides.filter(r => 
+        (currentPark === "all" || r.park === currentPark) &&
+        (currentThrill === "all" || r.thrill === currentThrill)
+      );
+      grid.innerHTML = filtered.map(r => `
+        <div class="card">
+          <div>
+            <div class="badges">
+              <span class="badge park-${r.park}">${r.parkName}</span>
+              <span class="badge thrill-${r.thrill}">${r.thrillText}</span>
+            </div>
+            <h3>${r.name}</h3>
+            <div class="zone">📍 ${r.zone}</div>
+            <p class="desc">${r.desc}</p>
+          </div>
+          <div class="meta">
+            <div><strong>離心力／失重感：</strong>${r.drop}</div>
+            <div><strong>身高限制：</strong>${r.height}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.querySelectorAll("#parkFilter button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#parkFilter button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentPark = btn.dataset.park;
+        render();
+      });
+    });
+
+    document.querySelectorAll("#thrillFilter button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#thrillFilter button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentThrill = btn.dataset.thrill;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
