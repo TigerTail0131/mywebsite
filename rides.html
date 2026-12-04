@@ -63,8 +63,9 @@
         <button data-thrill="mid">中等刺激</button>
         <button data-thrill="high">高度刺激</button>
       </div>
-      <div class="filter-group" id="sortFilter">
+        <div class="filter-group" id="sortFilter">
         <button class="active" data-sort="default">預設順序</button>
+        <button data-sort="speed" id="btnSpeed">按最高速度排序</button>
         <button data-sort="posG" id="btnPosG">按最大正 G 力排序</button>
         <button data-sort="drop" id="btnDrop">按離心力／失重感排序</button>
       </div>
@@ -98,14 +99,18 @@
     let photos = JSON.parse(localStorage.getItem("ridePhotos") || "{}");
     let pFilter = "all", tFilter = "all", sortMode = "default", sortAsc = true, editId = null;
 
-    function updateSortLabels() {
+        function updateSortLabels() {
+      document.getElementById("btnSpeed").textContent = sortMode === "speed" ? `最高速度 ${sortAsc ? "↑（慢→快）" : "↓（快→慢）"}` : "按最高速度排序";
       document.getElementById("btnPosG").textContent = sortMode === "posG" ? `最大正 G 力 ${sortAsc ? "↑（低→高）" : "↓（高→低）"}` : "按最大正 G 力排序";
       document.getElementById("btnDrop").textContent = sortMode === "drop" ? `離心力／失重感 ${sortAsc ? "↑（溫和→強）" : "↓（強→溫和）"}` : "按離心力／失重感排序";
     }
 
     function render() {
       let list = rides.filter(r => (pFilter === "all" || r.park === pFilter) && (tFilter === "all" || r.thrill === tFilter));
-      if (sortMode === "posG") {
+            const getMaxSpd = s => Math.max(...(s.match(/\d+/g) || [0]).map(Number));
+      if (sortMode === "speed") {
+        list.sort((a, b) => sortAsc ? getMaxSpd(a.maxSpd) - getMaxSpd(b.maxSpd) : getMaxSpd(b.maxSpd) - getMaxSpd(a.maxSpd));
+      } else if (sortMode === "posG") {
         list.sort((a, b) => sortAsc ? a.posVal - b.posVal : b.posVal - a.posVal);
       } else if (sortMode === "drop") {
         list.sort((a, b) => sortAsc ? b.dropVal - a.dropVal : a.dropVal - b.dropVal);
