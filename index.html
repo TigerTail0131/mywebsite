@@ -7,11 +7,13 @@
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
     body { margin: 0; background: #f4f6f9; color: #1f2937; padding: 40px 20px; }
-    .container { max-width: 720px; margin: 0 auto; }
+    .container { max-width: 760px; margin: 0 auto; }
     header { text-align: center; margin-bottom: 32px; }
     h1 { margin: 0 0 8px; font-size: 1.8rem; }
     p.subtitle { margin: 0; color: #6b7280; font-size: 0.95rem; }
-    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    
+    /* 卡片區塊 */
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px; }
     .link-card {
       display: block; text-decoration: none; color: inherit; background: #ffffff;
       padding: 20px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
@@ -21,6 +23,15 @@
     .icon { font-size: 2rem; margin-bottom: 10px; }
     .link-card h2 { margin: 0 0 6px; font-size: 1.15rem; color: #111827; }
     .link-card p { margin: 0; font-size: 0.88rem; color: #6b7280; line-height: 1.5; }
+
+    /* 新增的表格列與連結行區塊 */
+    .panel { background: #ffffff; padding: 20px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid #e5e7eb; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid #e5e7eb; }
+    th { color: #6b7280; font-weight: 600; background: #f9fafb; }
+    td a, .direct-link a { color: #0284c7; font-weight: 600; text-decoration: none; }
+    td a:hover, .direct-link a:hover { text-decoration: underline; }
+    .direct-link { margin: 0; padding-top: 4px; font-size: 0.95rem; color: #374151; }
   </style>
 </head>
 <body>
@@ -34,8 +45,28 @@
       <a class="link-card" href="rides.html">
         <div class="icon">🎢</div>
         <h2>香港海洋公園 & 迪士尼樂園設施指南</h2>
-        <p>查看精選 13 項遊樂設施的最大正 G 力、離心力／失重感數值與排序篩選。</p>
+        <p>查看精選 13 項遊樂設施的最高／平均時速、最大正 G 力、離心力與排序篩選。</p>
       </a>
+    </div>
+
+    <div class="panel">
+      <table>
+        <thead>
+          <tr>
+            <th>頁面名稱</th>
+            <th>內容簡介</th>
+            <th>快速前往</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>🎢 樂園遊樂設施指南</strong></td>
+            <td>海洋公園 & 迪士尼 13 項設施速度、正 G 力與失重感比較</td>
+            <td><a href="rides.html">開啟頁面 →</a></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="direct-link">🔗 頁面連結：<a href="rides.html">香港海洋公園 & 迪士尼樂園 遊樂設施速度與 G 力指南（rides.html）</a></p>
     </div>
   </div>
 </body>
