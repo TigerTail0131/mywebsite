@@ -3,12 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>香港海洋公園 & 迪士尼樂園 遊樂設施速度與 G 力指南</title>
+  <title>香港海洋公園 & 迪士尼樂園 遊樂設施 G 力指南</title>
   <style>
     :root { --bg:#f4f6f9; --card:#fff; --text:#1f2937; --muted:#6b7280; --op:#0284c7; --dl:#7c3aed; --mild:#10b981; --mid:#f59e0b; --high:#ef4444; }
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif; }
     body { margin:0; background:var(--bg); color:var(--text); padding:20px; }
     .container { max-width:1020px; margin:0 auto; }
+    .top-bar { display:flex; justify-content:flex-start; margin-bottom:14px; }
+    .back-btn {
+      display:inline-flex; align-items:center; gap:6px; text-decoration:none;
+      background:#ffffff; color:#1f2937; padding:8px 14px; border-radius:10px;
+      font-size:0.9rem; font-weight:600; border:1px solid #d1d5db;
+      box-shadow:0 1px 3px rgba(0,0,0,0.06); transition:0.15s;
+    }
+    .back-btn:hover { background:#f9fafb; border-color:#0284c7; color:#0284c7; }
     header { text-align:center; margin-bottom:20px; }
     h1 { margin:0 0 6px; font-size:1.65rem; }
     .subtitle { margin:0; color:var(--muted); font-size:0.9rem; }
@@ -36,14 +44,17 @@
 </head>
 <body>
   <div class="container">
+    <div class="top-bar">
+      <a class="back-btn" href="index.html">← 返回主頁</a>
+    </div>
     <header>
       <h1>🎢 香港海洋公園 & 迪士尼樂園 遊樂設施清單</h1>
-      <p class="subtitle">平地靜止為 +1.0G｜標示「~」或「約」為根據物理模型與體感推估之近似值</p>
+      <p class="subtitle">平地靜止為 +1.0G｜最大正 G 力越大代表下壓力越強；離心力／失重感越接近 0G 或負值代表下墜失重感越強</p>
     </header>
     <div class="filters">
       <div class="filter-group" id="parkFilter">
-        <button class="active" data-park="all">全部樂園 (13)</button>
-        <button data-park="op">海洋公園 (7)</button>
+        <button class="active" data-park="all">全部樂園 (14)</button>
+        <button data-park="op">海洋公園 (8)</button>
         <button data-park="dl">迪士尼樂園 (6)</button>
       </div>
       <div class="filter-group" id="thrillFilter">
@@ -54,7 +65,6 @@
       </div>
       <div class="filter-group" id="sortFilter">
         <button class="active" data-sort="default">預設順序</button>
-        <button data-sort="speed" id="btnSpeed">按最高時速排序</button>
         <button data-sort="posG" id="btnPosG">按最大正 G 力排序</button>
         <button data-sort="drop" id="btnDrop">按離心力／失重感排序</button>
       </div>
@@ -62,41 +72,40 @@
     <div class="grid" id="rideGrid"></div>
     <input type="file" id="fileInput" accept="image/*" />
   </div>
+
   <script>
     function fallbackImg(t) {
-      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(`<svg xmlns="http://w3.org" width="600" height="340"><rect width="600" height="340" fill="#cbd5e1"/><text x="50%" y="50%" font-family="sans-serif" font-size="24" font-weight="bold" fill="#334155" text-anchor="middle" dominant-baseline="middle">${t}</text></svg>`);
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340"><rect width="600" height="340" fill="#cbd5e1"/><text x="50%" y="50%" font-family="sans-serif" font-size="24" font-weight="bold" fill="#334155" text-anchor="middle" dominant-baseline="middle">${t}</text></svg>`);
     }
 
     const rides = [
-      { id:"op1", name:"動感快車", park:"op", parkName:"海洋公園", zone:"高峰樂園・動感天地", thrill:"high", thrillText:"高度刺激", maxSpdVal:88, maxSpd:"88 km/h", avgSpd:"~45–50 km/h", posVal:4.0, dropVal:-0.5, posG:"約 +4.0G（谷底與翻滾強下壓力）", drop:"約 -0.5G（強烈負重力｜雙腳懸空急速俯衝）", desc:"園區最刺激過山車，雙腳懸空高速俯衝與連續翻滾，下墜失重感極強。", img:"https://wikimedia.org" },
-      { id:"op2", name:"翻天覆地", park:"op", parkName:"海洋公園", zone:"高峰樂園・動感天地", thrill:"high", thrillText:"高度刺激", maxSpdVal:60, maxSpd:"~60 km/h", avgSpd:"~30–35 km/h（擺盪速度變化大）", posVal:3.9, dropVal:-1.0, posG:"約 +3.9G（高速下擺離心力）", drop:"約 -1.0G（倒吊失重｜22米高360度凌空翻轉）", desc:"巨型擺臂高速搖擺並伴隨360度凌空迴旋，倒吊與失重感非常強烈。", img:"https://wikimedia.org" },
-      { id:"op3", name:"狂野龍捲風", park:"op", parkName:"海洋公園", zone:"高峰樂園・海洋天地", thrill:"high", thrillText:"高度刺激", maxSpdVal:55, maxSpd:"~55 km/h（三軸公轉切線速度）", avgSpd:"~30–35 km/h", posVal:4.0, dropVal:-0.5, posG:"約 +4.0G（高速多軸旋轉壓迫感）", drop:"約 -0.5G（倒轉失重｜連續360度多軸翻轉）", desc:"巨型風車式多角度旋轉，雖無大斜坡俯衝，但連續倒轉帶來明顯失重與眩暈感。", img:"https://wikimedia.org" },
-      { id:"op4", name:"沖天搖擺船", park:"op", parkName:"海洋公園", zone:"高峰樂園・海洋天地", thrill:"mid", thrillText:"中等刺激", maxSpdVal:42, maxSpd:"~40–45 km/h（最低點瞬時速度）", avgSpd:"~20–25 km/h", posVal:1.8, dropVal:0.2, posG:"約 +1.8G（擺盪最低點下壓力）", drop:"約 +0.2G（接近無重力｜20米高45°擺盪失重）", desc:"經典海盜船，擺盪到最高點向下墜落時會有明顯的「胃部浮起」失重感。", img:"https://wikimedia.org" },
-      { id:"op5", name:"超速旋風", park:"op", parkName:"海洋公園", zone:"高峰樂園・動感天地", thrill:"mid", thrillText:"中等刺激", maxSpdVal:38, maxSpd:"~35–40 km/h", avgSpd:"~25 km/h", posVal:1.6, dropVal:0.5, posG:"約 +1.6G（波浪低點與旋轉側向力）", drop:"約 +0.5G（輕度失重｜三層軌道波浪起伏）", desc:"馬戲團風格彩色旋轉設施，在三層軌道高度上隨節拍波浪起伏並前後搖擺，帶來中等失重感。", img:"https://wikimedia.org" },
-      { id:"op6", name:"飛天鞦韆", park:"op", parkName:"海洋公園", zone:"高峰樂園・海洋天地", thrill:"mild", thrillText:"溫和", maxSpdVal:30, maxSpd:"~30 km/h", avgSpd:"~25 km/h（定速旋轉）", posVal:1.3, dropVal:0.85, posG:"約 +1.3G（水平向外甩出的旋轉離心力）", drop:"約 +0.85G（幾乎無失重｜僅水平傾斜旋轉）", desc:"隨波浪頂蓋傾斜旋轉，主要是往外甩的水平離心力，幾乎沒有往下掉的失重感。", img:"https://wikimedia.org" },
-      { id:"op7", name:"極地時速", park:"op", parkName:"海洋公園", zone:"高峰樂園・冰極天地", thrill:"mild", thrillText:"溫和", maxSpdVal:45, maxSpd:"~45 km/h", avgSpd:"~28–32 km/h", posVal:2.2, dropVal:0.75, posG:"約 +2.2G（轉彎與低點輕微壓迫感）", drop:"約 +0.75G（極輕微失重｜平緩家庭過山車）", desc:"坡度平緩、速度適中的小型過山車，轉彎輕快但幾乎沒有下墜失重感。", img:"https://wikimedia.org" },
-      { id:"dl1", name:"沖天遙控車", park:"dl", parkName:"迪士尼樂園", zone:"反斗奇兵大本營", thrill:"high", thrillText:"高度刺激", maxSpdVal:70, maxSpd:"~70 km/h（U 型底部加速衝刺）", avgSpd:"~35–40 km/h", posVal:2.5, dropVal:-0.15, posG:"約 +2.5G（U 型軌道底部加速衝刺）", drop:"約 0G 至 -0.3G（強失重｜27米高垂直倒退墜落）", desc:"港迪失重感最強設施！在 U 型軌道來回衝刺，最高點垂直倒退下墜時失重感極強。", img:"https://wikimedia.org" },
-      { id:"dl2", name:"星戰極速穿梭", park:"dl", parkName:"迪士尼樂園", zone:"明日世界", thrill:"high", thrillText:"高度刺激", maxSpdVal:56, maxSpd:"56 km/h", avgSpd:"~32–36 km/h", posVal:3.2, dropVal:0.3, posG:"約 +3.2G（黑暗中高速急轉壓迫感）", drop:"約 +0.3G（中高失重｜全黑室內高速急墜）", desc:"室內全黑過山車，無法預判軌道方向，高速俯衝與急轉帶來明顯刺激感。", img:"https://wikimedia.org" },
-      { id:"dl3", name:"灰熊山極速礦車", park:"dl", parkName:"迪士尼樂園", zone:"灰熊山谷", thrill:"mid", thrillText:"中等刺激", maxSpdVal:56, maxSpd:"56 km/h（噴射加速段）", avgSpd:"~30–35 km/h", posVal:2.6, dropVal:0.4, posG:"約 +2.6G（噴射加速與過彎離心力）", drop:"約 +0.4G（中度失重｜含突然倒車與坡頂俯衝）", desc:"戶外礦車過山車，最大特色是半途突然倒退行駛與加速衝出，後排失重感較明顯。", img:"https://wikimedia.org" },
-      { id:"dl4", name:"玩具兵團跳降傘", park:"dl", parkName:"迪士尼樂園", zone:"反斗奇兵大本營", thrill:"mid", thrillText:"中等刺激", maxSpdVal:22, maxSpd:"~20–24 km/h（受控下降速度）", avgSpd:"~10–12 km/h", posVal:1.5, dropVal:0.45, posG:"約 +1.5G（下降減速煞車時微下壓力）", drop:"約 +0.45G（短暫失重｜25米高分階段升降）", desc:"小型跳樓機，上升到高空後分階段下降，每次啟動下降都有短暫輕微失重感。", img:"https://wikimedia.org" },
-      { id:"dl5", name:"雪嶺滑雪橇", park:"dl", parkName:"迪士尼樂園", zone:"魔雪奇緣世界", thrill:"mild", thrillText:"溫和", maxSpdVal:38, maxSpd:"~35–40 km/h", avgSpd:"~24–28 km/h", posVal:1.8, dropVal:0.75, posG:"約 +1.8G（小型彎道輕快離心力）", drop:"約 +0.75G（極輕微失重｜短程家庭過山車）", desc:"全程約數十秒的迷你過山車，起伏柔和、轉彎順暢，非常適合怕失重感的人。", img:"https://wikimedia.org" },
-      { id:"dl6", name:"魔雪奇幻之旅", park:"dl", parkName:"迪士尼樂園", zone:"魔雪奇緣世界", thrill:"mild", thrillText:"溫和", maxSpdVal:18, maxSpd:"~15–20 km/h（滑坡入水瞬間）", avgSpd:"~5–7 km/h（平穩船速）", posVal:1.3, dropVal:0.8, posG:"約 +1.3G（滑坡底部入水緩衝）", drop:"約 +0.8G（僅兩小段輕微滑坡｜室內乘船）", desc:"室內乘船遊覽，中途有一段短距離倒退與一次小幅向前滑落，刺激度極低。", img:"https://wikimedia.org" }
+      { id:"op1", name:"動感快車", park:"op", parkName:"海洋公園", zone:"高峰樂園・動感天地", thrill:"high", thrillText:"高度刺激", posVal:4.0, dropVal:-0.5, posG:"+4.0G（谷底與翻滾強下壓力）", drop:"-0.5G（強烈負重力｜雙腳懸空急速俯衝）", desc:"園區最刺激過山車，雙腳懸空高速俯衝與連續翻滾，下墜失重感極強。", img:"https://commons.wikimedia.org/w/thumb.php?f=Thrill_Mountain_-_Hair_Raiser.jpg&w=640" },
+      { id:"op2", name:"翻天覆地", park:"op", parkName:"海洋公園", zone:"高峰樂園・動感天地", thrill:"high", thrillText:"高度刺激", posVal:3.9, dropVal:-1.0, posG:"+3.9G（高速下擺離心力）", drop:"-1.0G（倒吊失重｜22米高360度凌空翻轉）", desc:"巨型擺臂高速搖擺並伴隨360度凌空迴旋，倒吊與失重感非常強烈。", img:"https://commons.wikimedia.org/w/thumb.php?f=The_flash_of_ocean_park.JPG&w=640" },
+      { id:"op3", name:"狂野龍捲風", park:"op", parkName:"海洋公園", zone:"高峰樂園・海洋天地", thrill:"high", thrillText:"高度刺激", posVal:4.0, dropVal:-0.5, posG:"+4.0G（高速多軸旋轉壓迫感）", drop:"-0.5G（倒轉失重｜連續360度多軸翻轉）", desc:"巨型風車式多角度旋轉，雖無大斜坡俯衝，但連續倒轉帶來明顯失重與眩暈感。", img:"https://commons.wikimedia.org/w/thumb.php?f=Ocean_Park_Headland_rides.jpg&w=640" },
+      { id:"op4", name:"沖天搖擺船", park:"op", parkName:"海洋公園", zone:"高峰樂園・海洋天地", thrill:"mid", thrillText:"中等刺激", posVal:1.8, dropVal:0.2, posG:"+1.8G（擺盪最低點下壓力）", drop:"+0.2G（接近無重力｜20米高45°擺盪失重）", desc:"經典海盜船，擺盪到最高點向下墜落時會有明顯的「胃部浮起」失重感。", img:"https://commons.wikimedia.org/w/thumb.php?f=Rides_in_HK_Ocean_Park.jpg&w=640" },
+      { id:"op5", name:"超速旋風", park:"op", parkName:"海洋公園", zone:"高峰樂園・動感天地", thrill:"mid", thrillText:"中等刺激", posVal:1.6, dropVal:0.5, posG:"+1.6G（波浪低點與旋轉側向力）", drop:"+0.5G（輕度失重｜三層軌道波浪起伏）", desc:"馬戲團風格彩色旋轉設施，在三層軌道高度上隨節拍波浪起伏並前後搖擺，帶來中等失重感。", img:"https://commons.wikimedia.org/w/thumb.php?f=HK_Ocean_Park_Space_Wheel_2009.jpg&w=640" },
+      { id:"op8", name:"雷霆節拍", park:"op", parkName:"海洋公園", zone:"高峰樂園・動感天地", thrill:"mid", thrillText:"中等刺激", posVal:1.7, dropVal:0.65, posG:"+1.7G（高速順／逆時針旋轉離心力）", drop:"+0.65G（輕微失重｜波浪軌道快速前進與倒退）", desc:"馬戲團主題音樂旋轉車，隨強勁節拍在波浪形圓環軌道高速正轉及倒退旋轉，側向離心力明顯。", img:"https://commons.wikimedia.org/w/thumb.php?f=Thrill_Mountain_Ocean_Park.jpg&w=640" },
+      { id:"op6", name:"飛天鞦韆", park:"op", parkName:"海洋公園", zone:"高峰樂園・海洋天地", thrill:"mild", thrillText:"溫和", posVal:1.3, dropVal:0.85, posG:"+1.3G（水平向外甩出的旋轉離心力）", drop:"+0.85G（幾乎無失重｜僅水平傾斜旋轉）", desc:"隨波浪頂蓋傾斜旋轉，主要是往外甩的水平離心力，幾乎沒有往下掉的失重感。", img:"https://commons.wikimedia.org/w/thumb.php?f=Ocean_Park_cable_car_system_(Hong_Kong).jpg&w=640" },
+      { id:"op7", name:"極地時速", park:"op", parkName:"海洋公園", zone:"高峰樂園・冰極天地", thrill:"mild", thrillText:"溫和", posVal:2.2, dropVal:0.75, posG:"+2.2G（轉彎與低點輕微壓迫感）", drop:"+0.75G（極輕微失重｜平緩家庭過山車）", desc:"坡度平緩、速度適中的小型過山車，轉彎輕快但幾乎沒有下墜失重感。", img:"https://commons.wikimedia.org/w/thumb.php?f=Ocean_Park_Main_Entrance.JPG&w=640" },
+      { id:"dl1", name:"沖天遙控車", park:"dl", parkName:"迪士尼樂園", zone:"反斗奇兵大本營", thrill:"high", thrillText:"高度刺激", posVal:2.5, dropVal:-0.15, posG:"+2.5G（U 型軌道底部加速衝刺）", drop:"0G 至 -0.3G（強失重｜27米高垂直倒退墜落）", desc:"港迪失重感最強設施！在 U 型軌道來回衝刺，最高點垂直倒退下墜時失重感極強。", img:"https://commons.wikimedia.org/w/thumb.php?f=RC_Racer_HK.jpg&w=640" },
+      { id:"dl2", name:"星戰極速穿梭", park:"dl", parkName:"迪士尼樂園", zone:"明日世界", thrill:"high", thrillText:"高度刺激", posVal:3.2, dropVal:0.3, posG:"+3.2G（黑暗中高速急轉壓迫感）", drop:"+0.3G（中高失重｜全黑室內高速急墜）", desc:"室內全黑過山車，無法預判軌道方向，高速俯衝與急轉帶來明顯刺激感。", img:"https://commons.wikimedia.org/w/thumb.php?f=HK_Disneyland_Space_Mountain.jpg&w=640" },
+      { id:"dl3", name:"灰熊山極速礦車", park:"dl", parkName:"迪士尼樂園", zone:"灰熊山谷", thrill:"mid", thrillText:"中等刺激", posVal:2.6, dropVal:0.4, posG:"+2.6G（噴射加速與過彎離心力）", drop:"+0.4G（中度失重｜含突然倒車與坡頂俯衝）", desc:"戶外礦車過山車，最大特色是半途突然倒退行駛與加速衝出，後排失重感較明顯。", img:"https://commons.wikimedia.org/w/thumb.php?f=Hong_Kong_Disneyland_Grizzly_Gulch_201212.JPG&w=640" },
+      { id:"dl4", name:"玩具兵團跳降傘", park:"dl", parkName:"迪士尼樂園", zone:"反斗奇兵大本營", thrill:"mid", thrillText:"中等刺激", posVal:1.5, dropVal:0.45, posG:"+1.5G（下降減速煞車時微下壓力）", drop:"+0.45G（短暫失重｜25米高分階段升降）", desc:"小型跳樓機，上升到高空後分階段下降，每次啟動下降都有短暫輕微失重感。", img:"https://commons.wikimedia.org/w/thumb.php?f=Disneyland_Hong_Kong_-_Toy_Story_Land_IMG_5457.JPG&w=640" },
+      { id:"dl5", name:"雪嶺滑雪橇", park:"dl", parkName:"迪士尼樂園", zone:"魔雪奇緣世界", thrill:"mild", thrillText:"溫和", posVal:1.8, dropVal:0.75, posG:"+1.8G（小型彎道輕快離心力）", drop:"+0.75G（極輕微失重｜短程家庭過山車）", desc:"全程約數十秒的迷你過山車，起伏柔和、轉彎順暢，非常適合怕失重感的人。", img:"https://commons.wikimedia.org/w/thumb.php?f=Wandering_Oaken%27s_Sliding_Sleighs.jpg&w=640" },
+      { id:"dl6", name:"魔雪奇幻之旅", park:"dl", parkName:"迪士尼樂園", zone:"魔雪奇緣世界", thrill:"mild", thrillText:"溫和", posVal:1.3, dropVal:0.8, posG:"+1.3G（滑坡底部入水緩衝）", drop:"+0.8G（僅兩小段輕微滑坡｜室內乘船）", desc:"室內乘船遊覽，中途有一段短距離倒退與一次小幅向前滑落，刺激度極低。", img:"https://commons.wikimedia.org/w/thumb.php?f=Entrance_of_Frozen_Ever_After%2C_Hong_Kong_Disneyland_2023.jpg&w=640" }
     ];
 
     let photos = JSON.parse(localStorage.getItem("ridePhotos") || "{}");
     let pFilter = "all", tFilter = "all", sortMode = "default", sortAsc = true, editId = null;
 
     function updateSortLabels() {
-      document.getElementById("btnSpeed").textContent = sortMode === "speed" ? `最高時速 ${sortAsc ? "↑（慢→快）" : "↓（快→慢）"}` : "按最高時速排序";
       document.getElementById("btnPosG").textContent = sortMode === "posG" ? `最大正 G 力 ${sortAsc ? "↑（低→高）" : "↓（高→低）"}` : "按最大正 G 力排序";
       document.getElementById("btnDrop").textContent = sortMode === "drop" ? `離心力／失重感 ${sortAsc ? "↑（溫和→強）" : "↓（強→溫和）"}` : "按離心力／失重感排序";
     }
 
     function render() {
       let list = rides.filter(r => (pFilter === "all" || r.park === pFilter) && (tFilter === "all" || r.thrill === tFilter));
-      if (sortMode === "speed") {
-        list.sort((a, b) => sortAsc ? a.maxSpdVal - b.maxSpdVal : b.maxSpdVal - a.maxSpdVal);
-      } else if (sortMode === "posG") {
+      if (sortMode === "posG") {
         list.sort((a, b) => sortAsc ? a.posVal - b.posVal : b.posVal - a.posVal);
       } else if (sortMode === "drop") {
         list.sort((a, b) => sortAsc ? b.dropVal - a.dropVal : a.dropVal - b.dropVal);
@@ -118,8 +127,6 @@
               <p class="desc">${r.desc}</p>
             </div>
             <div class="meta">
-              <div><strong>最高時速：</strong>${r.maxSpd}</div>
-              <div><strong>平均時速：</strong>${r.avgSpd}</div>
               <div><strong>最大正 G 力：</strong>${r.posG}</div>
               <div><strong>離心力／失重感：</strong>${r.drop}</div>
             </div>
