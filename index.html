@@ -18,7 +18,7 @@
     .filter-group button.active { background:var(--card); box-shadow:0 1px 3px rgba(0,0,0,0.12); font-weight:700; }
     .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:16px; }
     .card { background:var(--card); border-radius:14px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.07); display:flex; flex-direction:column; }
-    .photo-box { position:relative; width:100%; height:170px; background:#e5e7eb; }
+    .photo-box { position:relative; width:100%; height:185px; background:#e5e7eb; }
     .photo-box img { width:100%; height:100%; object-fit:cover; display:block; }
     .edit-btn { position:absolute; top:10px; right:10px; background:rgba(17,24,39,0.75); color:#fff; border:none; border-radius:8px; padding:5px 10px; font-size:0.78rem; cursor:pointer; }
     .card-body { padding:15px; display:flex; flex-direction:column; flex-grow:1; justify-content:space-between; }
@@ -38,7 +38,7 @@
   <div class="container">
     <header>
       <h1>🎢 香港海洋公園 & 迪士尼樂園 精選設施（13 項）</h1>
-      <p class="subtitle">點擊卡片右上角「🖼️ 換圖片」可貼上圖片網址或上傳相簿照片</p>
+      <p class="subtitle">已內建各設施實景照片，點擊右上角「🖼️ 換圖片」仍可自由替換</p>
     </header>
     <div class="filters">
       <div class="filter-group" id="parkFilter">
@@ -56,26 +56,26 @@
     <div class="grid" id="rideGrid"></div>
     <input type="file" id="fileInput" accept="image/*" />
   </div>
-    <script>
-    function makeImg(t, c1, c2, e) {
-      const s = `<svg xmlns="http://w3.org" width="600" height="340"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="600" height="340" fill="url(#g)"/><text x="50%" y="43%" font-size="60" text-anchor="middle" dominant-baseline="middle">${e}</text><text x="50%" y="68%" font-family="sans-serif" font-size="22" font-weight="bold" fill="#fff" text-anchor="middle">${t}</text></svg>`;
-      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(s);
+  <script>
+    const wm = f => `https://wikimedia.org{encodeURIComponent(f)}?width=640`;
+    function fallbackImg(t) {
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(`<svg xmlns="http://w3.org" width="600" height="340"><rect width="600" height="340" fill="#cbd5e1"/><text x="50%" y="50%" font-family="sans-serif" font-size="22" font-weight="bold" fill="#334155" text-anchor="middle" dominant-baseline="middle">${t}</text></svg>`);
     }
 
     const rides = [
-      { id:"op1", name:"動感快車 (Hair Raiser)", park:"op", parkName:"海洋公園", zone:"高峰樂園・動感天地", thrill:"high", thrillText:"高度刺激", drop:"極強（4G 重力＋雙腳懸空俯衝）", height:"140 cm 或以上", desc:"園區最刺激過山車，雙腳懸空高速俯衝與連續翻滾，離心力與失重感極強。", img:makeImg("動感快車 Hair Raiser","#0284c7","#ef4444","🎢") },
-      { id:"op2", name:"翻天覆地 (The Flash)", park:"op", parkName:"海洋公園", zone:"高峰樂園・動感天地", thrill:"high", thrillText:"高度刺激", drop:"極強（3.9G＋22米高360度倒轉）", height:"137 - 195 cm（12歲+）", desc:"巨型擺臂高速搖擺並伴隨360度凌空迴旋，倒吊與失重感非常強烈。", img:makeImg("翻天覆地 The Flash","#0369a1","#dc2626","⚡") },
-      { id:"op3", name:"狂野龍捲風 (Wild Twister)", park:"op", parkName:"海洋公園", zone:"高峰樂園・海洋天地", thrill:"high", thrillText:"高度刺激", drop:"強（4G＋多軸自轉）", height:"137 - 195 cm", desc:"巨型風車式多角度旋轉，雖無大斜坡俯衝，但連續翻轉帶來強烈眩暈與離心力。", img:makeImg("狂野龍捲風 Wild Twister","#0284c7","#b91c1c","🌪️") },
-      { id:"op4", name:"沖天搖擺船 (Crazy Galleon)", park:"op", parkName:"海洋公園", zone:"高峰樂園・海洋天地", thrill:"mid", thrillText:"中等刺激", drop:"中高（20米高45°擺盪失重）", height:"122 cm 或以上", desc:"經典海盜船，擺盪到最高點向下墜落時會有明顯的「胃部浮起」失重感。", img:makeImg("沖天搖擺船 Crazy Galleon","#0284c7","#f59e0b","⛵") },
-      { id:"op5", name:"超速旋風 (Rev Booster)", park:"op", parkName:"海洋公園", zone:"高峰樂園・動感天地", thrill:"mid", thrillText:"中等刺激", drop:"中（三層軌道波浪式擺動旋轉）", height:"130 cm 或以上", desc:"馬戲團風格彩色旋轉設施，在三層軌道高度上隨節拍波浪起伏並前後搖擺，帶來中等離心力與失重感。", img:makeImg("超速旋風 Rev Booster","#0ea5e9","#f59e0b","🎪") },
-      { id:"op6", name:"飛天鞦韆 (Flying Swing)", park:"op", parkName:"海洋公園", zone:"高峰樂園・海洋天地", thrill:"mild", thrillText:"溫和", drop:"低（純離心旋轉，無墜落感）", height:"125 cm（小童位122cm）", desc:"隨波浪頂蓋傾斜旋轉，只有往外甩的離心力，沒有往下掉的失重感。", img:makeImg("飛天鞦韆 Flying Swing","#0284c7","#10b981","🎠") },
-      { id:"op7", name:"極地時速 (Arctic Blast)", park:"op", parkName:"海洋公園", zone:"高峰樂園・冰極天地", thrill:"mild", thrillText:"溫和", drop:"極低（家庭式小型過山車）", height:"100 cm 或以上（4歲+）", desc:"坡度平緩、速度適中的小型過山車，轉彎輕快但幾乎沒有下墜失重感。", img:makeImg("極地時速 Arctic Blast","#38bdf8","#10b981","❄️") },
-      { id:"dl1", name:"沖天遙控車 (RC Racer)", park:"dl", parkName:"迪士尼樂園", zone:"反斗奇兵大本營", thrill:"high", thrillText:"高度刺激", drop:"極強（27米高 U 型軌道垂直墜落）", height:"120 cm 或以上", desc:"港迪失重感最強設施！在 U 型軌道來回衝刺，最高點垂直倒退下墜時離心力極強。", img:makeImg("沖天遙控車 RC Racer","#7c3aed","#ef4444","🏎️") },
-      { id:"dl2", name:"星戰極速穿梭 (Hyperspace Mountain)", park:"dl", parkName:"迪士尼樂園", zone:"明日世界", thrill:"high", thrillText:"高度刺激", drop:"中高（全黑室內高速急墜與急轉）", height:"102 cm 或以上", desc:"室內全黑過山車，無法預判軌道方向，高速俯衝與急轉帶來強烈刺激感。", img:makeImg("星戰極速穿梭 Hyperspace Mountain","#4c1d95","#ef4444","🚀") },
-      { id:"dl3", name:"灰熊山極速礦車 (Big Grizzly Mountain)", park:"dl", parkName:"迪士尼樂園", zone:"灰熊山谷", thrill:"mid", thrillText:"中等刺激", drop:"中（含突然倒車與噴射加速）", height:"112 cm 或以上", desc:"戶外礦車過山車，最大特色是半途突然倒退行駛與加速衝出，後排失重感較明顯。", img:makeImg("灰熊山極速礦車 Big Grizzly Mountain","#6d28d9","#f59e0b","🐻") },
-      { id:"dl4", name:"玩具兵團跳降傘 (Toy Soldier Parachute Drop)", park:"dl", parkName:"迪士尼樂園", zone:"反斗奇兵大本營", thrill:"mid", thrillText:"中等刺激", drop:"中（25米高重複升降失重）", height:"81 cm 或以上", desc:"小型跳樓機，上升到高空後分階段下降，每次啟動下降都有短暫輕微失重感。", img:makeImg("玩具兵團跳降傘 Parachute Drop","#7c3aed","#f59e0b","🪂") },
-      { id:"dl5", name:"雪嶺滑雪橇 (Wandering Oaken's Sliding Sleighs)", park:"dl", parkName:"迪士尼樂園", zone:"魔雪奇緣世界", thrill:"mild", thrillText:"溫和", drop:"極低（短程輕快家庭過山車）", height:"95 cm 或以上", desc:"全程約數十秒的迷你過山車，起伏柔和、轉彎順暢，非常適合怕離心力的人。", img:makeImg("雪嶺滑雪橇 Sliding Sleighs","#8b5cf6","#10b981","🛷") },
-      { id:"dl6", name:"魔雪奇幻之旅 (Frozen Ever After)", park:"dl", parkName:"迪士尼樂園", zone:"魔雪奇緣世界", thrill:"mild", thrillText:"溫和", drop:"極低（僅有兩小段溫和滑坡）", height:"任何高度", desc:"室內乘船遊覽，中途有一段短距離倒退與一次小幅向前滑落，刺激度極低。", img:makeImg("魔雪奇幻之旅 Frozen Ever After","#6366f1","#10b981","⛄") }
+      { id:"op1", name:"動感快車 (Hair Raiser)", park:"op", parkName:"海洋公園", zone:"高峰樂園・動感天地", thrill:"high", thrillText:"高度刺激", drop:"極強（4G 重力＋雙腳懸空俯衝）", height:"140 cm 或以上", desc:"園區最刺激過山車，雙腳懸空高速俯衝與連續翻滾，離心力與失重感極強。", img:wm("Thrill Mountain - Hair Raiser.jpg") },
+      { id:"op2", name:"翻天覆地 (The Flash)", park:"op", parkName:"海洋公園", zone:"高峰樂園・動感天地", thrill:"high", thrillText:"高度刺激", drop:"極強（3.9G＋22米高360度倒轉）", height:"137 - 195 cm（12歲+）", desc:"巨型擺臂高速搖擺並伴隨360度凌空迴旋，倒吊與失重感非常強烈。", img:wm("Thrill Mountain - The Flash.jpg") },
+      { id:"op3", name:"狂野龍捲風 (Wild Twister)", park:"op", parkName:"海洋公園", zone:"高峰樂園・海洋天地", thrill:"high", thrillText:"高度刺激", drop:"強（4G＋多軸自轉）", height:"137 - 195 cm", desc:"巨型風車式多角度旋轉，雖無大斜坡俯衝，但連續翻轉帶來強烈眩暈與離心力。", img:wm("Wild Twister Ocean Park Hong Kong.jpg") },
+      { id:"op4", name:"沖天搖擺船 (Crazy Galleon)", park:"op", parkName:"海洋公園", zone:"高峰樂園・海洋天地", thrill:"mid", thrillText:"中等刺激", drop:"中高（20米高45°擺盪失重）", height:"122 cm 或以上", desc:"經典海盜船，擺盪到最高點向下墜落時會有明顯的「胃部浮起」失重感。", img:wm("Ocean Park pirate ship.jpg") },
+      { id:"op5", name:"超速旋風 (Rev Booster)", park:"op", parkName:"海洋公園", zone:"高峰樂園・動感天地", thrill:"mid", thrillText:"中等刺激", drop:"中（三層軌道波浪式擺動旋轉）", height:"130 cm 或以上", desc:"馬戲團風格彩色旋轉設施，在三層軌道高度上隨節拍波浪起伏並前後搖擺，帶來中等離心力與失重感。", img:wm("Rides in HK Ocean Park.jpg") },
+      { id:"op6", name:"飛天鞦韆 (Flying Swing)", park:"op", parkName:"海洋公園", zone:"高峰樂園・海洋天地", thrill:"mild", thrillText:"溫和", drop:"低（純離心旋轉，無墜落感）", height:"125 cm（小童位122cm）", desc:"隨波浪頂蓋傾斜旋轉，只有往外甩的離心力，沒有往下掉的失重感。", img:wm("Hong Kong Ocean Park Flying Swing.jpg") },
+      { id:"op7", name:"極地時速 (Arctic Blast)", park:"op", parkName:"海洋公園", zone:"高峰樂園・冰極天地", thrill:"mild", thrillText:"溫和", drop:"極低（家庭式小型過山車）", height:"100 cm 或以上（4歲+）", desc:"坡度平緩、速度適中的小型過山車，轉彎輕快但幾乎沒有下墜失重感。", img:wm("Ocean Park, Arctic Fox Den (Hong Kong).jpg") },
+      { id:"dl1", name:"沖天遙控車 (RC Racer)", park:"dl", parkName:"迪士尼樂園", zone:"反斗奇兵大本營", thrill:"high", thrillText:"高度刺激", drop:"極強（27米高 U 型軌道垂直墜落）", height:"120 cm 或以上", desc:"港迪失重感最強設施！在 U 型軌道來回衝刺，最高點垂直倒退下墜時離心力極強。", img:wm("RC Racer HK.jpg") },
+      { id:"dl2", name:"星戰極速穿梭 (Hyperspace Mountain)", park:"dl", parkName:"迪士尼樂園", zone:"明日世界", thrill:"high", thrillText:"高度刺激", drop:"中高（全黑室內高速急墜與急轉）", height:"102 cm 或以上", desc:"室內全黑過山車，無法預判軌道方向，高速俯衝與急轉帶來強烈刺激感。", img:wm("HK Disneyland Space Mountain.jpg") },
+      { id:"dl3", name:"灰熊山極速礦車 (Big Grizzly Mountain)", park:"dl", parkName:"迪士尼樂園", zone:"灰熊山谷", thrill:"mid", thrillText:"中等刺激", drop:"中（含突然倒車與噴射加速）", height:"112 cm 或以上", desc:"戶外礦車過山車，最大特色是半途突然倒退行駛與加速衝出，後排失重感較明顯。", img:wm("Big Grizzly Mountain Runaway Mine Cars.JPG") },
+      { id:"dl4", name:"玩具兵團跳降傘 (Toy Soldier Parachute Drop)", park:"dl", parkName:"迪士尼樂園", zone:"反斗奇兵大本營", thrill:"mid", thrillText:"中等刺激", drop:"中（25米高重複升降失重）", height:"81 cm 或以上", desc:"小型跳樓機，上升到高空後分階段下降，每次啟動下降都有短暫輕微失重感。", img:wm("Disneyland Hong Kong - Toy Story Land IMG 5467.JPG") },
+      { id:"dl5", name:"雪嶺滑雪橇 (Wandering Oaken's Sliding Sleighs)", park:"dl", parkName:"迪士尼樂園", zone:"魔雪奇緣世界", thrill:"mild", thrillText:"溫和", drop:"極低（短程輕快家庭過山車）", height:"95 cm 或以上", desc:"全程約數十秒的迷你過山車，起伏柔和、轉彎順暢，非常適合怕離心力的人。", img:wm("Wandering Oaken's Sliding Sleighs.jpg") },
+      { id:"dl6", name:"魔雪奇幻之旅 (Frozen Ever After)", park:"dl", parkName:"迪士尼樂園", zone:"魔雪奇緣世界", thrill:"mild", thrillText:"溫和", drop:"極低（僅有兩小段溫和滑坡）", height:"任何高度", desc:"室內乘船遊覽，中途有一段短距離倒退與一次小幅向前滑落，刺激度極低。", img:wm("Entrance of Frozen Ever After, Hong Kong Disneyland 2023.jpg") }
     ];
 
     let photos = JSON.parse(localStorage.getItem("ridePhotos") || "{}");
@@ -86,7 +86,7 @@
       document.getElementById("rideGrid").innerHTML = list.map(r => `
         <div class="card">
           <div class="photo-box">
-            <img src="${photos[r.id] || r.img}" referrerpolicy="no-referrer" alt="${r.name}" onerror="handleImgError(this, '${r.id}', '${r.img}')" />
+            <img src="${photos[r.id] || r.img}" referrerpolicy="no-referrer" alt="${r.name}" onerror="this.onerror=null;this.src='${fallbackImg(r.name)}'" />
             <button class="edit-btn" onclick="editPhoto('${r.id}')">🖼️ 換圖片</button>
           </div>
           <div class="card-body">
@@ -108,18 +108,8 @@
       `).join("");
     }
 
-    window.handleImgError = function(el, id, fallback) {
-      if (photos[id]) {
-        alert("這個網址無法讀取圖片（可能是複製到網頁連結而非圖片檔，或該網站禁止外部讀取）。\n建議改用「右鍵 → 複製圖片位址」，或留空從相簿上傳！");
-        delete photos[id];
-        localStorage.setItem("ridePhotos", JSON.stringify(photos));
-      }
-      el.onerror = null;
-      el.src = fallback;
-    };
-
     window.editPhoto = function(id) {
-      const url = prompt("請貼上「圖片位址」（通常以 .jpg / .png / .webp 結尾），\n或直接留空按「確定」從電腦／手機相簿選照片：");
+      const url = prompt("請貼上圖片網址（http...），或留空按「確定」從相簿選照片：");
       if (url === null) return;
       if (url.trim()) {
         photos[id] = url.trim();
@@ -156,8 +146,5 @@
 
     render();
   </script>
-</body>
-</html>
-
 </body>
 </html>
