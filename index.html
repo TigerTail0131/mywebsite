@@ -11,20 +11,8 @@
     header { text-align: center; margin-bottom: 32px; }
     h1 { margin: 0 0 8px; font-size: 1.8rem; }
     p.subtitle { margin: 0; color: #6b7280; font-size: 0.95rem; }
-    
-    /* 卡片區塊 */
-    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px; }
-    .link-card {
-      display: block; text-decoration: none; color: inherit; background: #ffffff;
-      padding: 20px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-      border: 1px solid #e5e7eb; transition: transform 0.15s, box-shadow 0.15s;
-    }
-    .link-card:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,0.1); border-color: #0284c7; }
-    .icon { font-size: 2rem; margin-bottom: 10px; }
-    .link-card h2 { margin: 0 0 6px; font-size: 1.15rem; color: #111827; }
-    .link-card p { margin: 0; font-size: 0.88rem; color: #6b7280; line-height: 1.5; }
 
-    /* 表格列與 Gemini 連結行區塊 */
+    /* 簡潔列表與連結行區塊 */
     .panel { background: #ffffff; padding: 20px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid #e5e7eb; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 0.92rem; }
     th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid #e5e7eb; }
@@ -41,37 +29,24 @@
       <p class="subtitle">個人資料整理與實用小工具集</p>
     </header>
 
-    <div class="menu-grid">
-      <a class="link-card" href="rides.html">
-        <div class="icon">🎢</div>
-        <h2>香港海洋公園 & 迪士尼樂園設施指南</h2>
-        <p>查看精選 13 項遊樂設施的最高／平均時速、最大正 G 力、離心力與排序篩選。</p>
-      </a>
-    </div>
-
     <div class="panel">
       <table>
         <thead>
           <tr>
-            <th>項目名稱</th>
-            <th>用途說明</th>
-            <th>快速前往</th>
+            <th>頁面／項目名稱</th>
+            <th>內容簡介</th>
+            <th>連結</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><strong>🎢 樂園遊樂設施指南</strong></td>
-            <td>海洋公園 & 迪士尼 13 項設施速度、正 G 力與失重感比較</td>
-            <td><a href="rides.html">開啟頁面 →</a></td>
-          </tr>
-          <tr>
-            <td><strong>✨ Gemini 網站編輯對話</strong></td>
-            <td>返回此 Gemini 對話紀錄繼續修改網頁程式碼</td>
-            <td><a href="在這裡貼上這個Gemini對話的網址" target="_blank" rel="noopener">開啟對話 ↗</a></td>
+            <td><strong>🎢 香港海洋公園 & 迪士尼樂園設施指南</strong></td>
+            <td>精選 13 項遊樂設施時速、正 G 力與失重感比較</td>
+            <td><a href="rides.html">前往頁面 →</a></td>
           </tr>
         </tbody>
       </table>
-      <p class="direct-link">✨ Gemini 對話連結：<a href="https://share.google/aimode/KJszA8hiLnaRgvZ0d" target="_blank" rel="noopener">返回此 Gemini 編輯對話（另開新分頁）</a></p>
+      <p class="direct-link">✨ Gemini 網站編輯對話：<a href="在這裡貼上這個Gemini對話的網址" target="_blank" rel="noopener">返回此 Gemini 對話（另開新分頁）</a></p>
     </div>
   </div>
 </body>
