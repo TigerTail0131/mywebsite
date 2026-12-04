@@ -7,19 +7,28 @@
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
     body { margin: 0; background: #f4f6f9; color: #1f2937; padding: 40px 20px; }
-    .container { max-width: 760px; margin: 0 auto; }
+    .container { max-width: 720px; margin: 0 auto; }
     header { text-align: center; margin-bottom: 32px; }
     h1 { margin: 0 0 8px; font-size: 1.8rem; }
     p.subtitle { margin: 0; color: #6b7280; font-size: 0.95rem; }
-
-    /* 簡潔列表與連結行區塊 */
-    .panel { background: #ffffff; padding: 20px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid #e5e7eb; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 0.92rem; }
-    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid #e5e7eb; }
-    th { color: #6b7280; font-weight: 600; background: #f9fafb; }
-    td a, .direct-link a { color: #0284c7; font-weight: 600; text-decoration: none; }
-    td a:hover, .direct-link a:hover { text-decoration: underline; }
-    .direct-link { margin: 0; padding-top: 4px; font-size: 0.95rem; color: #374151; }
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+    .card-wrap { position: relative; }
+    .link-card {
+      display: block; text-decoration: none; color: inherit; background: #ffffff;
+      padding: 20px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border: 1px solid #e5e7eb; transition: transform 0.15s, box-shadow 0.15s; height: 100%;
+    }
+    .link-card:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,0.1); border-color: #0284c7; }
+    .edit-link-btn {
+      position: absolute; top: 14px; right: 14px; background: #f3f4f6; color: #374151;
+      border: 1px solid #d1d5db; border-radius: 8px; padding: 5px 10px; font-size: 0.78rem;
+      font-weight: 600; cursor: pointer; transition: 0.15s; z-index: 2;
+    }
+    .edit-link-btn:hover { background: #e5e7eb; border-color: #0284c7; color: #0284c7; }
+    .icon { font-size: 2rem; margin-bottom: 10px; }
+    .link-card h2 { margin: 0 0 6px; font-size: 1.15rem; color: #111827; padding-right: 68px; }
+    .link-card p { margin: 0; font-size: 0.88rem; color: #6b7280; line-height: 1.5; }
+    .url-preview { margin-top: 10px; font-size: 0.75rem; color: #0284c7; word-break: break-all; }
   </style>
 </head>
 <body>
@@ -29,25 +38,48 @@
       <p class="subtitle">個人資料整理與實用小工具集</p>
     </header>
 
-    <div class="panel">
-      <table>
-        <thead>
-          <tr>
-            <th>頁面／項目名稱</th>
-            <th>內容簡介</th>
-            <th>連結</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>🎢 香港海洋公園 & 迪士尼樂園設施指南</strong></td>
-            <td>精選 14 項遊樂設施時速、正 G 力與失重感比較</td>
-            <td><a href="rides.html">前往頁面 →</a></td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="direct-link">✨ Gemini 網站編輯對話：<a href="https://share.google/aimode/cYWEiTqUjsqrBA4wY" target="_blank" rel="noopener">返回此 Gemini 對話（另開新分頁）</a></p>
+    <div class="menu-grid">
+      <div class="card-wrap">
+        <a class="link-card" href="rides.html">
+          <div class="icon">🎢</div>
+          <h2>香港海洋公園 & 迪士尼樂園設施指南</h2>
+          <p>查看精選 14 項遊樂設施的速度、最大正 G 力、離心力／失重感數值與排序篩選。</p>
+        </a>
+      </div>
+
+      <div class="card-wrap">
+        <button class="edit-link-btn" onclick="editGeminiUrl()">✏️ 改連結</button>
+        <a class="link-card" id="geminiCard" href="https://google.com" target="_blank" rel="noopener noreferrer">
+          <div class="icon">✨</div>
+          <h2>Gemini 網站製作助手對話</h2>
+          <p>快速回到 AI 對話繼續修改網頁內容、新增設施或調整排版。</p>
+          <div class="url-preview" id="geminiUrlText">目前連結：https://google.com</div>
+        </a>
+      </div>
     </div>
   </div>
+
+  <script>
+    const defaultUrl = "https://google.com";
+    let savedUrl = localStorage.getItem("geminiChatUrl") || defaultUrl;
+
+    function updateGeminiCard() {
+      document.getElementById("geminiCard").href = savedUrl;
+      document.getElementById("geminiUrlText").textContent = "目前連結：" + savedUrl;
+    }
+
+    function editGeminiUrl() {
+      const input = prompt("請貼上要前往的 Gemini 對話網址（例如 https://google.com...）：", savedUrl);
+      if (input === null) return;
+      const trimmed = input.trim();
+      if (trimmed) {
+        savedUrl = trimmed.startsWith("http") ? trimmed : "https://" + trimmed;
+        localStorage.setItem("geminiChatUrl", savedUrl);
+        updateGeminiCard();
+      }
+    }
+
+    updateGeminiCard();
+  </script>
 </body>
 </html>
