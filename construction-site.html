@@ -268,27 +268,40 @@
       border-radius: 8px;
       box-shadow: 0 20px 45px rgba(136, 19, 55, 0.22), 0 4px 12px rgba(0,0,0,0.08);
       perspective: 1000px;
+      transition: transform 0.7s ease;
     }
+    /* 當信紙抽出來時，信封微微往下退讓，讓信紙高高展示在信封上方 */
+    .envelope.paper-extracted {
+      transform: translateY(65px);
+    }
+
+    /* 信封內部信紙：平常安穩收在信封裡面（z-index: 2，在口袋 z-index: 3 後方），
+       等信封完全掀開後（paper-extracted），才向上抽出並升到信封最上方（z-index: 6）完整展示 */
     .envelope-inner-paper {
       position: absolute;
-      left: 16px;
-      right: 16px;
-      bottom: 12px;
-      height: 195px;
+      left: 20px;
+      right: 20px;
+      bottom: 14px;
+      height: 185px;
       background: #fdf8ee;
+      border: 1px solid #ead8b8;
       border-radius: 6px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      box-shadow: 0 4px 14px rgba(136, 19, 55, 0.12);
       z-index: 2;
-      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateY(0) scale(1);
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.8s ease;
       display: flex;
-      align-items: flex-start;
+      flex-direction: column;
+      align-items: center;
       justify-content: center;
-      padding-top: 24px;
-      color: #9c8265;
+      padding: 18px 16px;
+      text-align: center;
+      color: #881337;
       font-family: "Georgia", serif;
       font-style: italic;
-      font-size: 0.95rem;
+      font-size: 0.96rem;
     }
+
     .envelope-pocket {
       position: absolute;
       inset: 0;
@@ -328,17 +341,22 @@
       border-right: 170px solid transparent;
       border-top: 132px solid #e6d2ae;
       transform-origin: top center;
-      transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1), z-index 0.1s linear 0.3s;
+      transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1);
       z-index: 4;
       filter: drop-shadow(0 4px 6px rgba(120, 90, 60, 0.18));
     }
 
+    /* 第一步：信封上蓋完全打開（180度掀開並退到信封後方 z-index: 1） */
     .envelope.is-open .envelope-flap {
       transform: rotateX(180deg);
       z-index: 1;
     }
-    .envelope.is-open .envelope-inner-paper {
-      transform: translateY(-95px);
+
+    /* 第二步：信封完全打開後，信紙向上抽出並升到信封最上方（z-index: 6）完整展示 */
+    .envelope.paper-extracted .envelope-inner-paper {
+      z-index: 6;
+      transform: translateY(-165px) scale(1.06);
+      box-shadow: 0 18px 38px rgba(136, 19, 55, 0.22);
     }
 
     #heartSticker {
@@ -666,7 +684,7 @@
 
   <!-- 1. 全白密碼輸入畫面（含返回主頁按鈕） -->
   <div id="lockScreen">
-    <a class="lock-back-link" href="index.html?v=7">← Home</a>
+    <a class="lock-back-link" href="index.html?v=9">← Home</a>
     <div id="promptLabel">Password?</div>
     <input type="password" id="pwInput" autofocus autocomplete="off" />
   </div>
@@ -678,9 +696,9 @@
   <div id="mainContent">
     <div id="bgDecorations"></div>
 
-    <!-- 左上角：智慧返回上一步 + 返回主頁按鈕（每個階段皆可點擊） -->
+    <!-- 左上角：智慧返回上一步 + 返回主頁按鈕 -->
     <div class="stage-nav-left">
-      <a class="nav-pill" href="index.html?v=7">← Home</a>
+      <a class="nav-pill" href="index.html?v=9">← Home</a>
       <button class="nav-pill" id="stepBackBtn" style="display:none;" onclick="goPreviousStep()">↩ Back</button>
     </div>
 
@@ -707,7 +725,10 @@
     <!-- Stage 2：米色信封與愛心貼紙 -->
     <div id="envelopeWrapper">
       <div class="envelope" id="envelopeBox">
-        <div class="envelope-inner-paper">To My Dearest Ho Chin Kiu Ya Muii,</div>
+        <div class="envelope-inner-paper">
+          <div style="font-weight:700; margin-bottom:6px;">To My Dearest Ya Muii Ho Chin Kiu</div>
+          <div style="font-size:0.8rem; color:#9c8265;">A letter for you...</div>
+        </div>
         <div class="envelope-pocket"></div>
         <div class="envelope-flap"></div>
 
@@ -732,17 +753,17 @@
         </div>
 
         <!-- ========================================================== -->
-        <!-- 👇 區塊 A：以後修改信件正文的地方（稱呼與署名已依要求設定好） 👇 -->
+        <!-- 👇 區塊 A：以後修改信件正文的地方 👇                          -->
         <!-- ========================================================== -->
         <div class="letter-content">
-          <div class="letter-salutation">To My Dearest Ho Chin Kiu Ya Muii,</div>
+          <div class="letter-salutation">To My Dearest Ya Muii Ho Chin Kiu</div>
           <div>
 這是測試用的信件內容範例。
 當你準備好要寫下真正想說的話時，只要打開程式碼，找到這一段文字並直接替換成你想寫的內容就可以了。
 
 看完信之後，點擊下方的預覽相片或「View Photos」按鈕，就會進入下一個驚喜！
           </div>
-          <div class="letter-signoff">Yours Sho Gor So Wang Kokk ♥</div>
+          <div class="letter-signoff">Your Sho Gorr So Wang Kok</div>
         </div>
         <!-- ========================================================== -->
 
@@ -765,7 +786,7 @@
         </div>
 
         <div class="timeline-header">
-          <h2>To My Dearest Ho Chin Kiu Ya Muii,</h2>
+          <h2>To My Dearest Ya Muii Ho Chin Kiu</h2>
           <p>Our Story & Precious Memories</p>
         </div>
 
@@ -797,7 +818,7 @@
         <!-- ========================================================== -->
 
         <div style="margin-top:24px; text-align:right; font-family:'Georgia',serif; font-style:italic; font-weight:600; color:#881337;">
-          Yours Sho Gor So Wang Kokk ♥
+          Your Sho Gorr So Wang Kok
         </div>
       </div>
     </div>
@@ -848,10 +869,11 @@
 
     document.getElementById("previewPhotoImg").src = photosList[0];
 
-    // 追蹤目前所在階段： 'heart' | 'envelope' | 'letter' | 'photorain' | 'timeline'
     let currentStage = "heart";
     let rainInterval = null;
     let envelopeTimeout = null;
+    let extractTimeout = null;
+    let fullLetterTimeout = null;
     let timelineTimeout = null;
     let photoRainTimeouts = [];
     let photoRainStarted = false;
@@ -862,7 +884,6 @@
       stepBackBtn.style.display = (stage === "heart") ? "none" : "inline-flex";
     }
 
-    // 左上角通用返回上一步按鈕邏輯
     function goPreviousStep() {
       if (currentStage === "envelope") {
         returnToHeart();
@@ -882,6 +903,14 @@
         clearTimeout(envelopeTimeout);
         envelopeTimeout = null;
       }
+      if (extractTimeout) {
+        clearTimeout(extractTimeout);
+        extractTimeout = null;
+      }
+      if (fullLetterTimeout) {
+        clearTimeout(fullLetterTimeout);
+        fullLetterTimeout = null;
+      }
       if (timelineTimeout) {
         clearTimeout(timelineTimeout);
         timelineTimeout = null;
@@ -892,14 +921,17 @@
       document.querySelectorAll(".svg-particle, .photo-rain-item").forEach(p => p.remove());
     }
 
-    // 返回 Stage 1：大愛心起點
-    function returnToHeart() {
-      clearAllTimersAndParticles();
-      envelopeWrapper.style.display = "none";
-      envelopeBox.classList.remove("is-open");
+    function resetEnvelopeState() {
+      envelopeBox.classList.remove("is-open", "paper-extracted");
       heartSticker.style.opacity = "1";
       heartSticker.style.pointerEvents = "auto";
       stickerHint.style.display = "block";
+    }
+
+    function returnToHeart() {
+      clearAllTimersAndParticles();
+      envelopeWrapper.style.display = "none";
+      resetEnvelopeState();
       letterPaperOverlay.classList.remove("fade-out");
       letterPaperOverlay.style.display = "none";
       timelineOverlay.classList.remove("is-visible");
@@ -910,7 +942,6 @@
       setStage("heart");
     }
 
-    // 返回 Stage 2：米色信封（重新恢復愛心雨與未拆封狀態）
     function returnToEnvelope() {
       clearAllTimersAndParticles();
       letterPaperOverlay.classList.remove("fade-out");
@@ -919,17 +950,13 @@
       timelineOverlay.style.display = "none";
       heartBtn.style.display = "none";
 
-      envelopeBox.classList.remove("is-open");
-      heartSticker.style.opacity = "1";
-      heartSticker.style.pointerEvents = "auto";
-      stickerHint.style.display = "block";
+      resetEnvelopeState();
       envelopeWrapper.style.display = "flex";
 
       startHeartRain();
       setStage("envelope");
     }
 
-    // 返回 Stage 3：米色信紙
     function returnToLetter() {
       clearAllTimersAndParticles();
       timelineOverlay.classList.remove("is-visible");
@@ -942,7 +969,6 @@
       setStage("letter");
     }
 
-    // 在時間軸頁面重播照片雨
     function replayPhotoRain() {
       clearAllTimersAndParticles();
       timelineOverlay.classList.remove("is-visible");
@@ -1105,13 +1131,21 @@
       heartSticker.style.opacity = "0";
       heartSticker.style.pointerEvents = "none";
       stickerHint.style.display = "none";
+
+      // 第一步：完全掀開信封蓋
       envelopeBox.classList.add("is-open");
 
-      setTimeout(() => {
+      // 第二步：等信封蓋完全打開後（650ms），信紙再往上抽出來並浮現在信封上方
+      extractTimeout = setTimeout(() => {
+        envelopeBox.classList.add("paper-extracted");
+      }, 650);
+
+      // 第三步：信紙展示在信封上方停留片刻後，展開成完整大信紙
+      fullLetterTimeout = setTimeout(() => {
         envelopeWrapper.style.display = "none";
         letterPaperOverlay.style.display = "flex";
         setStage("letter");
-      }, 1050);
+      }, 1750);
     }
 
     function startPhotoRainSequence() {
@@ -1192,10 +1226,7 @@
       heartBtn.classList.remove("explode-out");
       heartBtn.style.display = "flex";
       envelopeWrapper.style.display = "none";
-      envelopeBox.classList.remove("is-open");
-      heartSticker.style.opacity = "1";
-      heartSticker.style.pointerEvents = "auto";
-      stickerHint.style.display = "block";
+      resetEnvelopeState();
 
       letterPaperOverlay.classList.remove("fade-out");
       letterPaperOverlay.style.display = "none";
