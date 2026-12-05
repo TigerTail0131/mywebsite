@@ -53,6 +53,18 @@
     #pwInput:focus {
       border-color: #111111;
     }
+    .lock-back-link {
+      position: fixed;
+      top: 14px;
+      left: 18px;
+      color: #d1d5db;
+      text-decoration: none;
+      font-size: 0.82rem;
+      transition: color 0.2s;
+    }
+    .lock-back-link:hover {
+      color: #6b7280;
+    }
 
     /* 2. 滿版 yyy... 錯誤畫面 */
     #errorScreen {
@@ -83,7 +95,7 @@
       overflow: hidden;
     }
 
-    /* 浪漫背景裝飾層（光暈泡泡、閃爍星光、漂浮小愛心） */
+    /* 浪漫背景裝飾層（光暈泡泡、閃爍星光） */
     #bgDecorations {
       position: absolute;
       inset: 0;
@@ -113,32 +125,43 @@
       50% { opacity: 0.95; transform: scale(1.2) rotate(45deg); }
     }
 
-    /* 右上角極淡導覽 */
+    /* 頂部左右返回與鎖定導覽列（適用於每個階段） */
+    .stage-nav-left {
+      position: fixed;
+      top: 14px;
+      left: 18px;
+      display: flex;
+      gap: 10px;
+      z-index: 60;
+    }
     .subtle-nav {
       position: fixed;
       top: 14px;
       right: 18px;
       display: flex;
-      gap: 14px;
+      gap: 10px;
       z-index: 60;
     }
-    .subtle-nav a, .subtle-nav button {
-      background: rgba(255, 255, 255, 0.35);
-      border: 1px solid rgba(255, 255, 255, 0.5);
+    .nav-pill {
+      background: rgba(255, 255, 255, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.65);
       border-radius: 999px;
       color: #9d174d;
       text-decoration: none;
       cursor: pointer;
-      padding: 4px 12px;
-      font-size: 0.8rem;
-      backdrop-filter: blur(4px);
+      padding: 5px 13px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      backdrop-filter: blur(5px);
       transition: all 0.2s;
+      box-shadow: 0 2px 8px rgba(157, 23, 77, 0.08);
     }
-    .subtle-nav a:hover, .subtle-nav button:hover {
-      background: rgba(255, 255, 255, 0.75);
+    .nav-pill:hover {
+      background: rgba(255, 255, 255, 0.85);
+      transform: translateY(-1px);
     }
 
-    /* 4. 中央大愛心按鈕（加大尺寸） */
+    /* 4. 中央大愛心按鈕 */
     #heartBtn {
       position: relative;
       width: 280px;
@@ -184,7 +207,6 @@
       65% { transform: scale(1); }
     }
 
-    /* 愛心膨脹爆裂特效 */
     .explode-out {
       animation: heartSwallowPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
       pointer-events: none;
@@ -242,12 +264,11 @@
       position: relative;
       width: 340px;
       height: 230px;
-      background: #f5ebd6; /* 溫柔米色信封底 */
+      background: #f5ebd6;
       border-radius: 8px;
       box-shadow: 0 20px 45px rgba(136, 19, 55, 0.22), 0 4px 12px rgba(0,0,0,0.08);
       perspective: 1000px;
     }
-    /* 信封內部預覽小紙張（開信時往上抽出） */
     .envelope-inner-paper {
       position: absolute;
       left: 16px;
@@ -268,7 +289,6 @@
       font-style: italic;
       font-size: 0.95rem;
     }
-    /* 信封左右與下方折頁 */
     .envelope-pocket {
       position: absolute;
       inset: 0;
@@ -298,7 +318,6 @@
       filter: drop-shadow(0 -2px 4px rgba(160, 130, 95, 0.15));
     }
 
-    /* 信封上蓋（打開動畫） */
     .envelope-flap {
       position: absolute;
       top: 0;
@@ -314,7 +333,6 @@
       filter: drop-shadow(0 4px 6px rgba(120, 90, 60, 0.18));
     }
 
-    /* 信封開啟動畫狀態 */
     .envelope.is-open .envelope-flap {
       transform: rotateX(180deg);
       z-index: 1;
@@ -323,7 +341,6 @@
       transform: translateY(-95px);
     }
 
-    /* 中央愛心封口貼紙 */
     #heartSticker {
       position: absolute;
       top: 108px;
@@ -372,6 +389,12 @@
       padding: 20px;
       z-index: 30;
       animation: fadeInPaper 0.7s ease forwards;
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+    #letterPaperOverlay.fade-out {
+      opacity: 0 !important;
+      transform: scale(0.95) translateY(-15px) !important;
+      pointer-events: none;
     }
     @keyframes fadeInPaper {
       0% { opacity: 0; transform: scale(0.92) translateY(20px); }
@@ -382,9 +405,9 @@
       position: relative;
       width: 100%;
       max-width: 560px;
-      max-height: 82vh;
+      max-height: 85vh;
       overflow-y: auto;
-      background-color: #fbf5e8; /* 溫潤米色信紙 */
+      background-color: #fbf5e8;
       background-image: repeating-linear-gradient(
         to bottom,
         transparent 0px,
@@ -393,12 +416,11 @@
       );
       border: 1px solid #e6d5b8;
       border-radius: 12px;
-      padding: 38px 36px 42px;
+      padding: 36px 34px 36px;
       box-shadow: 0 24px 60px rgba(136, 19, 55, 0.2), inset 0 0 40px rgba(235, 217, 185, 0.45);
       color: #4a3728;
     }
 
-    /* 信紙角落裝飾愛心 */
     .paper-corner-heart {
       width: 28px;
       height: 28px;
@@ -406,11 +428,10 @@
       display: block;
     }
 
-    /* 精選優雅手寫襯線字體樣式 */
     .letter-content {
       font-family: "Georgia", "Palatino Linotype", "Book Antiqua", "Noto Serif TC", "Songti TC", serif;
       font-size: 1.08rem;
-      line-height: 32px; /* 與信紙橫線完美對齊 */
+      line-height: 32px;
       letter-spacing: 0.4px;
       white-space: pre-line;
     }
@@ -421,18 +442,231 @@
       margin-bottom: 8px;
     }
     .letter-signoff {
-      margin-top: 24px;
+      margin-top: 20px;
       text-align: right;
       font-style: italic;
       font-weight: 600;
       color: #881337;
     }
+
+    /* 信紙底部的 View Photos 按鈕與預覽相片區塊 */
+    .letter-next-area {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px dashed rgba(156, 130, 101, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .preview-polaroid {
+      width: 78px;
+      height: 88px;
+      background: #ffffff;
+      padding: 5px 5px 16px 5px;
+      border-radius: 4px;
+      box-shadow: 0 6px 16px rgba(74, 55, 40, 0.18);
+      transform: rotate(-5deg);
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .preview-polaroid:hover {
+      transform: rotate(0deg) scale(1.08);
+      box-shadow: 0 10px 22px rgba(225, 29, 72, 0.25);
+    }
+    .preview-polaroid img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-radius: 2px;
+    }
+    .view-photos-btn {
+      background: linear-gradient(135deg, #ff758f, #e11d48);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-family: "Georgia", serif;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(225, 29, 72, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .view-photos-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 10px 24px rgba(225, 29, 72, 0.4);
+    }
+
+    /* 各階段內部的小返回按鈕樣式 */
+    .stage-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid #e6d5b8;
+      color: #881337;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.82rem;
+      font-family: "Georgia", "Noto Serif TC", serif;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .stage-back-btn:hover {
+      background: #ffffff;
+      border-color: #e11d48;
+      transform: translateY(-1px);
+    }
+
+    /* 7. 照片雨（拍立得風格相片粒子） */
+    .photo-rain-item {
+      position: fixed;
+      top: -220px;
+      width: 135px;
+      background: #ffffff;
+      padding: 7px 7px 22px 7px;
+      border-radius: 5px;
+      box-shadow: 0 12px 28px rgba(136, 19, 55, 0.22);
+      pointer-events: none;
+      user-select: none;
+      z-index: 32;
+    }
+    .photo-rain-item img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      display: block;
+      border-radius: 2px;
+    }
+    @keyframes photoFall {
+      0% {
+        transform: translateY(0) translateX(0) rotate(var(--rStart));
+        opacity: 0;
+      }
+      12% {
+        opacity: 1;
+      }
+      88% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(135vh) translateX(var(--sway)) rotate(var(--rEnd));
+        opacity: 0;
+      }
+    }
+
+    /* 8. 照片雨結束後淡入的時間軸（Timeline） */
+    #timelineOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
+      z-index: 35;
+      opacity: 0;
+      transition: opacity 1.2s ease;
+    }
+    #timelineOverlay.is-visible {
+      opacity: 1;
+    }
+    .timeline-box {
+      width: 100%;
+      max-width: 620px;
+      max-height: 84vh;
+      overflow-y: auto;
+      background: rgba(253, 248, 238, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid #e6d5b8;
+      border-radius: 16px;
+      padding: 28px 28px 32px;
+      box-shadow: 0 24px 60px rgba(136, 19, 55, 0.18);
+      color: #4a3728;
+    }
+    .timeline-top-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .timeline-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .timeline-header h2 {
+      margin: 0 0 6px;
+      font-family: "Georgia", "Noto Serif TC", serif;
+      font-size: 1.55rem;
+      color: #881337;
+    }
+    .timeline-header p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #9c8265;
+      font-style: italic;
+    }
+    .timeline-list {
+      position: relative;
+      padding-left: 28px;
+      margin-left: 10px;
+      border-left: 2px solid #f472b6;
+    }
+    .timeline-item {
+      position: relative;
+      margin-bottom: 24px;
+      background: #ffffff;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1px solid #f3e8d2;
+      box-shadow: 0 4px 12px rgba(74, 55, 40, 0.06);
+    }
+    .timeline-item:last-child {
+      margin-bottom: 0;
+    }
+    .timeline-dot {
+      position: absolute;
+      left: -36px;
+      top: 16px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #e11d48;
+      border: 3px solid #ffe4ec;
+      box-shadow: 0 0 0 2px #f472b6;
+    }
+    .timeline-date {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #e11d48;
+      margin-bottom: 4px;
+      letter-spacing: 0.5px;
+    }
+    .timeline-title {
+      font-family: "Georgia", "Noto Serif TC", serif;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #4a3728;
+      margin: 0 0 6px;
+    }
+    .timeline-desc {
+      margin: 0;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: #6b5344;
+    }
   </style>
 </head>
 <body>
 
-  <!-- 1. 全白密碼輸入畫面 -->
+  <!-- 1. 全白密碼輸入畫面（含返回主頁按鈕） -->
   <div id="lockScreen">
+    <a class="lock-back-link" href="index.html?v=7">← Home</a>
     <div id="promptLabel">Password?</div>
     <input type="password" id="pwInput" autofocus autocomplete="off" />
   </div>
@@ -444,12 +678,18 @@
   <div id="mainContent">
     <div id="bgDecorations"></div>
 
-    <div class="subtle-nav">
-      <a href="index.html?v=5">Back</a>
-      <button onclick="lockAgain()">Lock</button>
+    <!-- 左上角：智慧返回上一步 + 返回主頁按鈕（每個階段皆可點擊） -->
+    <div class="stage-nav-left">
+      <a class="nav-pill" href="index.html?v=7">← Home</a>
+      <button class="nav-pill" id="stepBackBtn" style="display:none;" onclick="goPreviousStep()">↩ Back</button>
     </div>
 
-    <!-- 中央大愛心（程式繪製 SVG） -->
+    <!-- 右上角：重新上鎖按鈕 -->
+    <div class="subtle-nav">
+      <button class="nav-pill" onclick="lockAgain()">🔒 Lock</button>
+    </div>
+
+    <!-- Stage 1：中央大愛心 -->
     <div id="heartBtn" onclick="explodeHeart()">
       <svg viewBox="0 0 24 24">
         <defs>
@@ -464,14 +704,13 @@
       <span>Press to Start</span>
     </div>
 
-    <!-- 4. 米色信封與愛心貼紙 -->
+    <!-- Stage 2：米色信封與愛心貼紙 -->
     <div id="envelopeWrapper">
       <div class="envelope" id="envelopeBox">
-        <div class="envelope-inner-paper">For You...</div>
+        <div class="envelope-inner-paper">To My Dearest Ho Chin Kiu Ya Muii,</div>
         <div class="envelope-pocket"></div>
         <div class="envelope-flap"></div>
 
-        <!-- 愛心封口貼紙（點擊打開信封） -->
         <button id="heartSticker" onclick="openEnvelope()" title="Open Letter">
           <svg viewBox="0 0 24 24" width="100%" height="100%" style="filter: drop-shadow(0 3px 6px rgba(159,18,57,0.35));">
             <path fill="#e11d48" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
@@ -481,36 +720,118 @@
       </div>
     </div>
 
-    <!-- 5. 展開後的米色質感信紙（你可以在這裡修改信件內容） -->
+    <!-- Stage 3：展開後的米色質感信紙 -->
     <div id="letterPaperOverlay">
       <div class="letter-paper">
-        <svg class="paper-corner-heart" viewBox="0 0 24 24">
-          <path fill="#e11d48" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-        </svg>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <button class="stage-back-btn" onclick="returnToEnvelope()">← Back to Envelope</button>
+          <svg class="paper-corner-heart" style="margin:0;" viewBox="0 0 24 24">
+            <path fill="#e11d48" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+          <span style="width:110px;"></span>
+        </div>
 
         <!-- ========================================================== -->
-        <!-- 👇 以后你要自己打信件內容時，只要修改下面這三個區塊的文字即可 👇 -->
+        <!-- 👇 區塊 A：以後修改信件正文的地方（稱呼與署名已依要求設定好） 👇 -->
         <!-- ========================================================== -->
         <div class="letter-content">
-          <div class="letter-salutation">To My Dearest,</div>
+          <div class="letter-salutation">To My Dearest Ho Chin Kiu Ya Muii,</div>
           <div>
 這是測試用的信件內容範例。
 當你準備好要寫下真正想說的話時，只要打開程式碼，找到這一段文字並直接替換成你想寫的內容就可以了。
 
-你可以自由換行、寫下回憶、心情或任何想傳達的心意，這張米色信紙會自動幫你對齊行距與字體排版。
+看完信之後，點擊下方的預覽相片或「View Photos」按鈕，就會進入下一個驚喜！
           </div>
-          <div class="letter-signoff">Yours Always ♥</div>
+          <div class="letter-signoff">Yours Sho Gor So Wang Kokk ♥</div>
         </div>
         <!-- ========================================================== -->
-        <!-- 👆 信件內容修改區塊結束 👆                                   -->
+
+        <!-- 信紙底部的預覽相片 + View Photos 按鈕 -->
+        <div class="letter-next-area">
+          <div class="preview-polaroid" onclick="startPhotoRainSequence()" title="View Photos">
+            <img id="previewPhotoImg" src="" alt="Preview" />
+          </div>
+          <button class="view-photos-btn" onclick="startPhotoRainSequence()">View Photos</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 4 & 5：照片雨結束後淡入的時間軸（Timeline） -->
+    <div id="timelineOverlay">
+      <div class="timeline-box">
+        <div class="timeline-top-actions">
+          <button class="stage-back-btn" onclick="returnToLetter()">← Back to Letter</button>
+          <button class="stage-back-btn" onclick="replayPhotoRain()">✨ Replay Photo Rain</button>
+        </div>
+
+        <div class="timeline-header">
+          <h2>To My Dearest Ho Chin Kiu Ya Muii,</h2>
+          <p>Our Story & Precious Memories</p>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 👇 區塊 C：以後修改時間軸事件的地方（可自由複製貼上更多項目） 👇 -->
+        <!-- ========================================================== -->
+        <div class="timeline-list">
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-date">2024.05.20</div>
+            <h3 class="timeline-title">First Chapter · 故事的開始</h3>
+            <p class="timeline-desc">這是第一段時間軸的測試範例文字，之後你可以改成你們第一次見面或特別紀念日的日期與故事。</p>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-date">2025.02.14</div>
+            <h3 class="timeline-title">Sweet Memories · 難忘的一天</h3>
+            <p class="timeline-desc">這是第二段時間軸範例，你可以自由增加或刪除 timeline-item 區塊來記錄更多重要時刻。</p>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-date">2026 & Forever</div>
+            <h3 class="timeline-title">To Be Continued · 未完待續</h3>
+            <p class="timeline-desc">未來的每一頁，都想繼續和你一起寫下去。</p>
+          </div>
+        </div>
         <!-- ========================================================== -->
 
+        <div style="margin-top:24px; text-align:right; font-family:'Georgia',serif; font-style:italic; font-weight:600; color:#881337;">
+          Yours Sho Gor So Wang Kokk ♥
+        </div>
       </div>
     </div>
   </div>
 
   <script>
     const CORRECT_PW = "110627";
+
+    function makeDemoPhoto(label, bg1, bg2) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+        <rect width="300" height="300" fill="url(#g)"/>
+        <path fill="rgba(255,255,255,0.45)" d="M150 215l-12-11C95 165 67 139 67 108c0-26 20-46 46-46 15 0 29 7 37 18 8-11 22-18 37-18 26 0 46 20 46 46 0 31-28 57-71 96l-12 11z"/>
+        <text x="50%" y="82%" font-family="Georgia, serif" font-style="italic" font-size="20" fill="#ffffff" text-anchor="middle">${label}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    // =========================================================================
+    // 👇 區塊 B：以後要放入真實照片時，把下方陣列裡的網址換成你的照片檔名或網址即可 👇
+    // 第一張 photosList[0] 會自動成為信紙下方「View Photos」旁邊的預覽照片！
+    // =========================================================================
+    const photosList = [
+      makeDemoPhoto("Photo 1 (Preview)", "#ff85a1", "#f43f5e"),
+      makeDemoPhoto("Photo 2", "#fbb1bd", "#ff477e"),
+      makeDemoPhoto("Photo 3", "#ff9ebb", "#e11d48"),
+      makeDemoPhoto("Photo 4", "#f9bec7", "#fb6f92"),
+      makeDemoPhoto("Photo 5", "#ff758f", "#c9184a"),
+      makeDemoPhoto("Photo 6", "#ffc2d1", "#ff4d6d"),
+      makeDemoPhoto("Photo 7", "#ff8fa3", "#e11d48"),
+      makeDemoPhoto("Photo 8", "#ffb3c6", "#f43f5e")
+    ];
+    // =========================================================================
+
     const lockScreen = document.getElementById("lockScreen");
     const errorScreen = document.getElementById("errorScreen");
     const mainContent = document.getElementById("mainContent");
@@ -522,12 +843,113 @@
     const heartSticker = document.getElementById("heartSticker");
     const stickerHint = document.getElementById("stickerHint");
     const letterPaperOverlay = document.getElementById("letterPaperOverlay");
+    const timelineOverlay = document.getElementById("timelineOverlay");
+    const stepBackBtn = document.getElementById("stepBackBtn");
 
+    document.getElementById("previewPhotoImg").src = photosList[0];
+
+    // 追蹤目前所在階段： 'heart' | 'envelope' | 'letter' | 'photorain' | 'timeline'
+    let currentStage = "heart";
     let rainInterval = null;
     let envelopeTimeout = null;
+    let timelineTimeout = null;
+    let photoRainTimeouts = [];
+    let photoRainStarted = false;
     const pinkPalette = ["#ff4d6d", "#ff758f", "#ff8fa3", "#c9184a", "#e11d48", "#fb6f92", "#f43f5e"];
 
-    // 建立純程式繪製的 SVG 愛心元素（完全不使用 Emoji）
+    function setStage(stage) {
+      currentStage = stage;
+      stepBackBtn.style.display = (stage === "heart") ? "none" : "inline-flex";
+    }
+
+    // 左上角通用返回上一步按鈕邏輯
+    function goPreviousStep() {
+      if (currentStage === "envelope") {
+        returnToHeart();
+      } else if (currentStage === "letter") {
+        returnToEnvelope();
+      } else if (currentStage === "photorain" || currentStage === "timeline") {
+        returnToLetter();
+      }
+    }
+
+    function clearAllTimersAndParticles() {
+      if (rainInterval) {
+        clearInterval(rainInterval);
+        rainInterval = null;
+      }
+      if (envelopeTimeout) {
+        clearTimeout(envelopeTimeout);
+        envelopeTimeout = null;
+      }
+      if (timelineTimeout) {
+        clearTimeout(timelineTimeout);
+        timelineTimeout = null;
+      }
+      photoRainTimeouts.forEach(id => clearTimeout(id));
+      photoRainTimeouts = [];
+      photoRainStarted = false;
+      document.querySelectorAll(".svg-particle, .photo-rain-item").forEach(p => p.remove());
+    }
+
+    // 返回 Stage 1：大愛心起點
+    function returnToHeart() {
+      clearAllTimersAndParticles();
+      envelopeWrapper.style.display = "none";
+      envelopeBox.classList.remove("is-open");
+      heartSticker.style.opacity = "1";
+      heartSticker.style.pointerEvents = "auto";
+      stickerHint.style.display = "block";
+      letterPaperOverlay.classList.remove("fade-out");
+      letterPaperOverlay.style.display = "none";
+      timelineOverlay.classList.remove("is-visible");
+      timelineOverlay.style.display = "none";
+
+      heartBtn.classList.remove("explode-out");
+      heartBtn.style.display = "flex";
+      setStage("heart");
+    }
+
+    // 返回 Stage 2：米色信封（重新恢復愛心雨與未拆封狀態）
+    function returnToEnvelope() {
+      clearAllTimersAndParticles();
+      letterPaperOverlay.classList.remove("fade-out");
+      letterPaperOverlay.style.display = "none";
+      timelineOverlay.classList.remove("is-visible");
+      timelineOverlay.style.display = "none";
+      heartBtn.style.display = "none";
+
+      envelopeBox.classList.remove("is-open");
+      heartSticker.style.opacity = "1";
+      heartSticker.style.pointerEvents = "auto";
+      stickerHint.style.display = "block";
+      envelopeWrapper.style.display = "flex";
+
+      startHeartRain();
+      setStage("envelope");
+    }
+
+    // 返回 Stage 3：米色信紙
+    function returnToLetter() {
+      clearAllTimersAndParticles();
+      timelineOverlay.classList.remove("is-visible");
+      timelineOverlay.style.display = "none";
+      envelopeWrapper.style.display = "none";
+      heartBtn.style.display = "none";
+
+      letterPaperOverlay.classList.remove("fade-out");
+      letterPaperOverlay.style.display = "flex";
+      setStage("letter");
+    }
+
+    // 在時間軸頁面重播照片雨
+    function replayPhotoRain() {
+      clearAllTimersAndParticles();
+      timelineOverlay.classList.remove("is-visible");
+      timelineOverlay.style.display = "none";
+      startPhotoRainSequence();
+    }
+
     function createSvgHeart(size, color) {
       const svgNS = "http://www.w3.org/2000/svg";
       const svg = document.createElementNS(svgNS, "svg");
@@ -541,11 +963,9 @@
       return svg;
     }
 
-    // 初始化浪漫粉紅背景的光暈與閃爍星光裝飾
     function initRomanticDecorations() {
       const container = document.getElementById("bgDecorations");
       container.innerHTML = "";
-      // 柔和光暈泡泡
       for (let i = 0; i < 14; i++) {
         const b = document.createElement("div");
         b.className = "bokeh";
@@ -557,7 +977,6 @@
         b.style.animationDelay = (Math.random() * 5) + "s";
         container.appendChild(b);
       }
-      // 程式繪製四角星芒閃光
       for (let i = 0; i < 22; i++) {
         const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         s.setAttribute("viewBox", "0 0 24 24");
@@ -587,6 +1006,7 @@
         lockScreen.style.display = "none";
         initRomanticDecorations();
         mainContent.style.display = "flex";
+        setStage("heart");
       } else {
         triggerWrongEffect();
       }
@@ -607,24 +1027,21 @@
     }
 
     function explodeHeart() {
-      // 1. 大愛心膨脹爆裂
       heartBtn.classList.add("explode-out");
 
       const centerX = window.innerWidth / 2;
       const centerY = window.innerHeight / 2;
 
-      // 2. 噴射純程式繪製的 SVG 愛心碎片
       for (let i = 0; i < 48; i++) {
         createBurstParticle(centerX, centerY);
       }
 
-      // 3. 啟動浪漫 SVG 愛心雨
       setTimeout(() => {
         heartBtn.style.display = "none";
         startHeartRain();
+        setStage("envelope");
       }, 450);
 
-      // 4. 幾秒後（約 3 秒）彈出米色信封與愛心貼紙
       envelopeTimeout = setTimeout(() => {
         envelopeWrapper.style.display = "flex";
       }, 3000);
@@ -659,6 +1076,7 @@
     }
 
     function startHeartRain() {
+      if (rainInterval) clearInterval(rainInterval);
       for (let i = 0; i < 28; i++) {
         setTimeout(spawnRainHeart, i * 70);
       }
@@ -683,7 +1101,6 @@
       setTimeout(() => el.remove(), duration * 1000 + 200);
     }
 
-    // 點擊信封上的愛心貼紙 -> 播放開信動畫並展開米色信紙
     function openEnvelope() {
       heartSticker.style.opacity = "0";
       heartSticker.style.pointerEvents = "none";
@@ -693,21 +1110,85 @@
       setTimeout(() => {
         envelopeWrapper.style.display = "none";
         letterPaperOverlay.style.display = "flex";
+        setStage("letter");
       }, 1050);
     }
 
-    function lockAgain() {
+    function startPhotoRainSequence() {
+      if (photoRainStarted) return;
+      photoRainStarted = true;
+      setStage("photorain");
+
       if (rainInterval) {
         clearInterval(rainInterval);
         rainInterval = null;
       }
-      if (envelopeTimeout) {
-        clearTimeout(envelopeTimeout);
-        envelopeTimeout = null;
-      }
-      document.querySelectorAll(".svg-particle").forEach(p => p.remove());
+      document.querySelectorAll(".svg-particle").forEach(p => {
+        p.style.transition = "opacity 0.8s ease";
+        p.style.opacity = "0";
+        setTimeout(() => p.remove(), 850);
+      });
 
-      // 重置所有畫面狀態
+      letterPaperOverlay.classList.add("fade-out");
+      setTimeout(() => {
+        letterPaperOverlay.style.display = "none";
+      }, 950);
+
+      const totalDrops = Math.max(20, photosList.length * 3);
+      let maxEndTime = 0;
+
+      for (let i = 0; i < totalDrops; i++) {
+        const delay = i * 190;
+        const fallDuration = 3400 + Math.random() * 1400;
+        if (delay + fallDuration > maxEndTime) {
+          maxEndTime = delay + fallDuration;
+        }
+
+        const tId = setTimeout(() => {
+          if (!photoRainStarted) return;
+          const src = photosList[i % photosList.length];
+          spawnPhotoDrop(src, fallDuration);
+        }, delay);
+        photoRainTimeouts.push(tId);
+      }
+
+      timelineTimeout = setTimeout(() => {
+        if (!photoRainStarted) return;
+        setStage("timeline");
+        timelineOverlay.style.display = "flex";
+        requestAnimationFrame(() => {
+          timelineOverlay.classList.add("is-visible");
+        });
+      }, maxEndTime - 300);
+    }
+
+    function spawnPhotoDrop(imgSrc, durationMs) {
+      const card = document.createElement("div");
+      card.className = "photo-rain-item";
+
+      const img = document.createElement("img");
+      img.src = imgSrc;
+      card.appendChild(img);
+
+      const leftVw = 4 + Math.random() * 78;
+      card.style.left = leftVw + "vw";
+
+      const rStart = (Math.random() - 0.5) * 36 + "deg";
+      const rEnd = (Math.random() - 0.5) * 50 + "deg";
+      const sway = (Math.random() - 0.5) * 90 + "px";
+
+      card.style.setProperty("--rStart", rStart);
+      card.style.setProperty("--rEnd", rEnd);
+      card.style.setProperty("--sway", sway);
+      card.style.animation = `photoFall ${durationMs / 1000}s linear forwards`;
+
+      document.body.appendChild(card);
+      setTimeout(() => card.remove(), durationMs + 200);
+    }
+
+    function lockAgain() {
+      clearAllTimersAndParticles();
+
       heartBtn.classList.remove("explode-out");
       heartBtn.style.display = "flex";
       envelopeWrapper.style.display = "none";
@@ -715,7 +1196,12 @@
       heartSticker.style.opacity = "1";
       heartSticker.style.pointerEvents = "auto";
       stickerHint.style.display = "block";
+
+      letterPaperOverlay.classList.remove("fade-out");
       letterPaperOverlay.style.display = "none";
+
+      timelineOverlay.classList.remove("is-visible");
+      timelineOverlay.style.display = "none";
 
       pwInput.value = "";
       promptLabel.textContent = "Password?";
