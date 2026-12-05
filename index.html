@@ -3,11 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>我的個人網站主頁</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
-    body { margin: 0; background: #f4f6f9; color: #1f2937; padding: 40px 20px; }
+    body { margin: 0; background: #f4f6f9; color: #1f2937; padding: 20px; }
     .container { max-width: 720px; margin: 0 auto; }
+    .top-bar { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+    .lock-btn {
+      background: #ffffff; color: #374151; border: 1px solid #d1d5db; border-radius: 10px;
+      padding: 7px 13px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06); transition: 0.15s;
+    }
+    .lock-btn:hover { border-color: #0284c7; color: #0284c7; }
     header { text-align: center; margin-bottom: 32px; }
     h1 { margin: 0 0 8px; font-size: 1.8rem; }
     p.subtitle { margin: 0; color: #6b7280; font-size: 0.95rem; }
@@ -32,39 +42,31 @@
   </style>
 </head>
 <body>
-  <!-- 簡易密碼保護層（貼在 <body> 正下方） -->
-<div id="pwLock" style="position:fixed;inset:0;background:#111827;color:#fff;display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;">
-  <div style="background:#1f2937;padding:28px;border-radius:16px;max-width:340px;width:100%;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,0.4);">
-    <div style="font-size:2rem;margin-bottom:10px;">🔒</div>
-    <h2 style="margin:0 0 8px;font-size:1.25rem;">私人網站</h2>
-    <p style="margin:0 0 18px;font-size:0.88rem;color:#9ca3af;">請輸入密碼以繼續瀏覽</p>
-    <input type="password" id="pwInput" placeholder="輸入密碼" onkeydown="if(event.key==='Enter')checkPw()" style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid #374151;background:#111827;color:#fff;font-size:1rem;margin-bottom:12px;outline:none;" />
-    <button onclick="checkPw()" style="width:100%;padding:10px;border:none;border-radius:8px;background:#0284c7;color:#fff;font-size:0.95rem;font-weight:600;cursor:pointer;">解鎖進入</button>
-    <p id="pwErr" style="color:#f87171;font-size:0.82rem;margin:10px 0 0;display:none;">密碼錯誤，請再試一次</p>
-  </div>
-</div>
-<script>
-  const SITE_PW = "0131"; // 👈 把這裡的 1234 改成你想要的密碼
-  if (localStorage.getItem("siteUnlocked") === SITE_PW) {
-    document.getElementById("pwLock").style.display = "none";
-  }
-  function checkPw() {
-    if (document.getElementById("pwInput").value === SITE_PW) {
-      localStorage.setItem("siteUnlocked", SITE_PW);
-      document.getElementById("pwLock").style.display = "none";
-    } else {
-      document.getElementById("pwErr").style.display = "block";
-    }
-  }
-</script>
 
+  <!-- 主頁密碼保護層 -->
+  <div id="pwLock" style="position:fixed;inset:0;background:#111827;color:#fff;display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;">
+    <div style="background:#1f2937;padding:28px;border-radius:16px;max-width:340px;width:100%;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,0.4);">
+      <div style="font-size:2rem;margin-bottom:10px;">🔒</div>
+      <h2 style="margin:0 0 8px;font-size:1.25rem;">私人網站主頁</h2>
+      <p style="margin:0 0 18px;font-size:0.88rem;color:#9ca3af;">請輸入密碼以繼續瀏覽</p>
+      <input type="password" id="pwInput" placeholder="輸入密碼" onkeydown="if(event.key==='Enter')checkPw()" style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid #374151;background:#111827;color:#fff;font-size:1rem;margin-bottom:12px;outline:none;" />
+      <button onclick="checkPw()" style="width:100%;padding:10px;border:none;border-radius:8px;background:#0284c7;color:#fff;font-size:0.95rem;font-weight:600;cursor:pointer;">解鎖進入</button>
+      <p id="pwErr" style="color:#f87171;font-size:0.82rem;margin:10px 0 0;display:none;">密碼錯誤，請再試一次</p>
+    </div>
+  </div>
+
+  <!-- 主頁內容 -->
   <div class="container">
+    <div class="top-bar">
+      <button class="lock-btn" onclick="lockIndex()">🔒 重新上鎖</button>
+    </div>
+
     <header>
       <h1>👋 歡迎來到我的個人空間</h1>
       <p class="subtitle">個人資料整理與實用小工具集</p>
     </header>
 
-        <div class="menu-grid">
+    <div class="menu-grid">
       <div class="card-wrap">
         <a class="link-card" href="rides.html">
           <div class="icon">🎢</div>
@@ -76,6 +78,8 @@
       <div class="card-wrap">
         <a class="link-card" href="construction-site.html">
           <div class="icon">🏗️</div>
+          <h2>地盤資訊頁面</h2>
+          <p>前往查看地盤相關資料與紀錄（需專屬密碼）。</p>
         </a>
       </div>
 
@@ -89,11 +93,33 @@
         </a>
       </div>
     </div>
-
   </div>
-  
 
   <script>
+    // 👇 1. 在這裡設定主頁密碼（請改成你自己的 pwA）
+    const SITE_PW = "1234";
+
+    if (localStorage.getItem("indexUnlocked") === SITE_PW) {
+      document.getElementById("pwLock").style.display = "none";
+    }
+
+    function checkPw() {
+      if (document.getElementById("pwInput").value === SITE_PW) {
+        localStorage.setItem("indexUnlocked", SITE_PW);
+        document.getElementById("pwLock").style.display = "none";
+        document.getElementById("pwErr").style.display = "none";
+      } else {
+        document.getElementById("pwErr").style.display = "block";
+      }
+    }
+
+    function lockIndex() {
+      localStorage.removeItem("indexUnlocked");
+      document.getElementById("pwInput").value = "";
+      document.getElementById("pwLock").style.display = "flex";
+    }
+
+    // 👇 2. Gemini 連結設定
     const defaultUrl = "https://google.com";
     let savedUrl = localStorage.getItem("geminiChatUrl") || defaultUrl;
 
@@ -103,7 +129,7 @@
     }
 
     function editGeminiUrl() {
-      const input = prompt("請貼上要前往的 Gemini 對話網址（例如 https://google.com...）：", savedUrl);
+      const input = prompt("請貼上要前往的 Gemini 對話網址：", savedUrl);
       if (input === null) return;
       const trimmed = input.trim();
       if (trimmed) {
