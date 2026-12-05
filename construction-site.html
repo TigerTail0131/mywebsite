@@ -3,69 +3,165 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>地盤資訊頁面</title>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Construction Site</title>
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
-    body { margin: 0; background: #f4f6f9; color: #1f2937; padding: 20px; min-height: 100vh; display: flex; flex-direction: column; }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; max-width: 960px; width: 100%; margin: 0 auto; }
-    .nav-btn {
-      display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
-      background: #ffffff; color: #1f2937; padding: 8px 14px; border-radius: 10px;
-      font-size: 0.9rem; font-weight: 600; border: 1px solid #d1d5db; cursor: pointer;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06); transition: 0.15s;
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
-    .nav-btn:hover { background: #f9fafb; border-color: #d97706; color: #d97706; }
-    .center-msg { flex: 1; display: flex; align-items: center; justify-content: center; color: #6b7280; font-size: 1.05rem; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      color: #111111;
+    }
+    /* 全白密碼輸入層 */
+    #lockScreen {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    #promptLabel {
+      font-size: 1.2rem;
+      margin-bottom: 14px;
+      font-weight: 400;
+      letter-spacing: 0.5px;
+    }
+    #pwInput {
+      width: 220px;
+      padding: 8px 12px;
+      font-size: 1rem;
+      text-align: center;
+      background: #ffffff;
+      color: #111111;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      outline: none;
+    }
+    #pwInput:focus {
+      border-color: #111111;
+    }
+    /* 滿版 yyy... 錯誤畫面 */
+    #errorScreen {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      color: #111111;
+      font-size: 1.15rem;
+      line-height: 1.35;
+      letter-spacing: 2px;
+      word-break: break-all;
+      overflow: hidden;
+      padding: 8px;
+      display: none;
+      z-index: 20;
+      user-select: none;
+    }
+    /* 解鎖後的純白主頁 */
+    #mainContent {
+      display: none;
+      width: 100%;
+      min-height: 100vh;
+      background: #ffffff;
+      padding: 20px;
+    }
+    .subtle-nav {
+      position: fixed;
+      top: 14px;
+      right: 18px;
+      display: flex;
+      gap: 14px;
+      font-size: 0.82rem;
+    }
+    .subtle-nav a, .subtle-nav button {
+      background: none;
+      border: none;
+      color: #cccccc;
+      text-decoration: none;
+      cursor: pointer;
+      padding: 0;
+      font-size: 0.82rem;
+    }
+    .subtle-nav a:hover, .subtle-nav button:hover {
+      color: #666666;
+    }
   </style>
 </head>
 <body>
 
-  <!-- 密碼保護層 -->
-  <div id="csPwLock" style="position:fixed;inset:0;background:#111827;color:#fff;display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;">
-    <div style="background:#1f2937;padding:28px;border-radius:16px;max-width:340px;width:100%;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,0.4);">
-      <div style="font-size:2rem;margin-bottom:10px;">🏗️🔒</div>
-      <h2 style="margin:0 0 8px;font-size:1.25rem;">地盤資訊頁面</h2>
-      <p style="margin:0 0 18px;font-size:0.88rem;color:#9ca3af;">請輸入密碼以進入</p>
-      <input type="password" id="csPwInput" placeholder="輸入密碼" onkeydown="if(event.key==='Enter')checkCsPw()" style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid #374151;background:#111827;color:#fff;font-size:1rem;margin-bottom:12px;outline:none;" />
-      <button onclick="checkCsPw()" style="width:100%;padding:10px;border:none;border-radius:8px;background:#d97706;color:#fff;font-size:0.95rem;font-weight:600;cursor:pointer;">解鎖進入</button>
-      <p id="csPwErr" style="color:#f87171;font-size:0.82rem;margin:10px 0 0;display:none;">密碼錯誤，請再試一次</p>
-      <div style="margin-top:16px;padding-top:12px;border-top:1px solid #374151;">
-        <a href="index.html" style="color:#9ca3af;text-decoration:none;font-size:0.85rem;">← 返回主頁</a>
-      </div>
+  <!-- 密碼輸入畫面 -->
+  <div id="lockScreen">
+    <div id="promptLabel">Password?</div>
+    <input type="password" id="pwInput" autofocus autocomplete="off" />
+  </div>
+
+  <!-- 錯誤時滿版 yyy... 畫面 -->
+  <div id="errorScreen"></div>
+
+  <!-- 解鎖後的純白空白頁面 -->
+  <div id="mainContent">
+    <div class="subtle-nav">
+      <a href="index.html?v=3">Back</a>
+      <button onclick="lockAgain()">Lock</button>
     </div>
   </div>
 
-  <!-- 解鎖後的極簡空白頁面 -->
-  <div class="top-bar">
-    <a class="nav-btn" href="index.html">← 返回主頁</a>
-    <button class="nav-btn" onclick="lockSite()">🔒 重新上鎖</button>
-  </div>
-
-  <div class="center-msg">
-    ✅ 密碼正確（PW Correct）
-  </div>
-
   <script>
-    const CS_SITE_PW = "912310";
+    const CORRECT_PW = "912310";
+    const lockScreen = document.getElementById("lockScreen");
+    const errorScreen = document.getElementById("errorScreen");
+    const mainContent = document.getElementById("mainContent");
+    const promptLabel = document.getElementById("promptLabel");
+    const pwInput = document.getElementById("pwInput");
 
-    if (localStorage.getItem("csUnlocked") === CS_SITE_PW) {
-      document.getElementById("csPwLock").style.display = "none";
-    }
+    // 每次打開頁面都需要重新輸入密碼（不自動跳過）；若要記住解鎖狀態可改用 sessionStorage
+    pwInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        verifyPassword();
+      }
+    });
 
-    function checkCsPw() {
-      if (document.getElementById("csPwInput").value === CS_SITE_PW) {
-        localStorage.setItem("csUnlocked", CS_SITE_PW);
-        document.getElementById("csPwLock").style.display = "none";
-        document.getElementById("csPwErr").style.display = "none";
+    function verifyPassword() {
+      const val = pwInput.value;
+      if (val === CORRECT_PW) {
+        lockScreen.style.display = "none";
+        mainContent.style.display = "block";
       } else {
-        document.getElementById("csPwErr").style.display = "block";
+        triggerWrongEffect();
       }
     }
 
-    function lockSite() {
-      localStorage.removeItem("csUnlocked");
-      document.getElementById("csPwInput").value = "";
-      document.getElementById("csPwLock").style.display = "flex";
+    function triggerWrongEffect() {
+      pwInput.value = "";
+      lockScreen.style.display = "none";
+      // 產生足夠填滿整個螢幕的 y
+      errorScreen.textContent = "y".repeat(6000);
+      errorScreen.style.display = "block";
+
+      setTimeout(function () {
+        errorScreen.style.display = "none";
+        promptLabel.textContent = "Againnn";
+        lockScreen.style.display = "flex";
+        pwInput.focus();
+      }, 2500); // 停留 2.5 秒後跳回
+    }
+
+    function lockAgain() {
+      pwInput.value = "";
+      promptLabel.textContent = "Password?";
+      mainContent.style.display = "none";
+      lockScreen.style.display = "flex";
+      pwInput.focus();
     }
   </script>
 </body>
