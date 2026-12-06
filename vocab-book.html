@@ -15,9 +15,12 @@
       --border: #e2e8f0;
       --danger: #dc2626;
       --danger-dark: #991b1b;
+      --danger-bg: #fef2f2;
+      --success: #0f766e;
+      --correct: #16a34a;
+      --correct-bg: #f0fdf4;
       --flag: #d97706;
       --flag-bg: #fef3c7;
-      --success: #0f766e;
       --fire-bg: #fff7ed;
       --fire-border: #fdba74;
     }
@@ -43,7 +46,7 @@
       border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
     }
     .btn:hover { background: var(--primary-hover); }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-outline { background: white; color: var(--text); border: 1px solid var(--border); text-decoration: none; }
     .btn-outline:hover { background: #f1f5f9; }
     .btn-sm { padding: 7px 12px; font-size: 0.84rem; }
@@ -200,6 +203,136 @@
 
     .tab-view { display: none; }
     .tab-view.active { display: block; }
+
+    /* Quiz Styles */
+    .quiz-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .quiz-mode-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #ffffff;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .quiz-mode-card:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .quiz-progress-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .flashcard-stage {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 20px;
+      background: #f8fafc;
+      text-align: center;
+      cursor: pointer;
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .flashcard-word {
+      font-size: 2rem;
+      font-weight: 800;
+      margin: 4px 0;
+    }
+    .flashcard-back {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+      width: 100%;
+      text-align: left;
+    }
+    .familiarity-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .familiarity-btn {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.92rem;
+      text-align: left;
+      cursor: pointer;
+    }
+    .familiarity-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .familiarity-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .mcq-sentence {
+      font-size: 1.08rem;
+      font-weight: 500;
+      background: #f8fafc;
+      border-left: 4px solid var(--primary);
+      padding: 14px 16px;
+      border-radius: 8px;
+      margin: 12px 0 16px;
+    }
+    .mcq-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .mcq-option-btn {
+      padding: 13px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+    .mcq-option-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .mcq-option-btn.correct {
+      background: var(--correct-bg);
+      border-color: var(--correct);
+      color: #14532d;
+    }
+    .mcq-option-btn.wrong {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+      color: #7f1d1d;
+    }
+    .quiz-summary-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
 
     /* Streak Tab Styles */
     .streak-stats {
@@ -426,11 +559,9 @@
       <div id="wordList"></div>
     </section>
 
-    <!-- MIDDLE TAB: Quiz (Intentionally Left Blank) -->
+    <!-- MIDDLE TAB: Quiz -->
     <section id="tab-quiz" class="tab-view" aria-label="Quiz">
-      <div class="panel" style="text-align: center; color: var(--muted); padding: 48px 20px;">
-        Quiz tab — ready for your quiz view.
-      </div>
+      <div id="quizContainer" class="panel"></div>
     </section>
 
     <!-- RIGHT TAB: Streak System -->
@@ -499,13 +630,28 @@
   <script>
     const DEFAULT_SORT = 'alpha-asc';
     const QUIZ_STREAK_STORAGE_KEY = 'vocab_quiz_completed_days';
+    const REVIEW_SCHEDULE_STORAGE_KEY = 'vocab_review_schedule_v1';
+
+    const FAMILIARITY_DELAY_MS = {
+      unrecognised: 10 * 60 * 1000,         // 10 mins
+      not_familiar: 60 * 60 * 1000,         // 1 hour
+      keep_studying: 24 * 60 * 60 * 1000    // 24 hours
+    };
+
+    const DISTRACTOR_POOL = [
+      'ambiguous', 'candid', 'diligent', 'eloquent', 'frugal', 'hostile',
+      'imminent', 'lucid', 'meticulous', 'novice', 'obsolete', 'pragmatic',
+      'reluctant', 'scrutinize', 'tenacious', 'ubiquitous', 'versatile',
+      'wary', 'zealous', 'coherent', 'deter', 'fluctuate', 'inevitable',
+      'plausible', 'resilient', 'substantial', 'trivial', 'undermine'
+    ];
 
     const S2T_PHRASES = [
       ['信息', '資訊'], ['软件', '軟件'], ['网络', '網絡'], ['视频', '影片'],
       ['资料', '資料'], ['质量', '質素'], ['水平', '程度'], ['项目', '項目'],
       ['计划', '計劃'], ['体验', '體驗'], ['选择', '選擇'], ['表达', '表達'],
       ['联系', '聯繫'], ['关注', '關注'], ['影响', '影響'], ['发展', '發展'],
-      ['实现', '實現'], ['获得', '獲得'], ['出现', '出現'], ['變得', '變得'],
+      ['实现', '實現'], ['获得', '獲得'], ['出现', '出現'], ['变得', '變得'],
       ['认为', '認為'], ['说明', '說明'], ['形容词', '形容詞'], ['副词', '副詞'],
       ['动词', '動詞'], ['名词', '名詞']
     ];
@@ -543,10 +689,10 @@
       '业':'業','叶':'葉','页':'頁','医':'醫','仪':'儀','遗':'遺','义':'義','议':'議','艺':'藝','译':'譯',
       '银':'銀','应':'應','拥':'擁','优':'優','邮':'郵','游':'遊','鱼':'魚','娱':'娛','与':'與','语':'語',
       '预':'預','员':'員','圆':'圓','园':'園','远':'遠','愿':'願','越':'越','运':'運','韵':'韻','杂':'雜',
-      '载':'載','脏':'髒','责':'責','择':'擇','增':'增','占':'佔','张':'張','照':'照','這':'這','针':'針',
+      '载':'載','脏':'髒','责':'責','择':'擇','增':'增','占':'佔','张':'張','照':'照','这':'這','针':'針',
       '阵':'陣','镇':'鎮','争':'爭','征':'徵','证':'證','织':'織','职':'職','纸':'紙','志':'誌','质':'質',
       '钟':'鐘','肿':'腫','种':'種','周':'週','诸':'諸','猪':'豬','注':'註','专':'專','砖':'磚','转':'轉',
-      '赚':'賺','妆':'妝','庄':'莊','装':'裝','状':'狀','准':'準','资':'資','总':'總','縱':'縱','组':'組'
+      '赚':'賺','妆':'妝','庄':'莊','装':'裝','状':'狀','准':'準','资':'資','总':'總','纵':'縱','组':'組'
     };
 
     function toTraditionalChinese(text) {
@@ -597,7 +743,6 @@
     let calendarYear = nowInit.getFullYear();
     let calendarMonth = nowInit.getMonth();
 
-    // Call this whenever a daily quiz is completed on the user's device
     function recordDailyQuizCompleted(dateObj = new Date()) {
       const key = toDateKey(dateObj);
       completedQuizDays.add(key);
@@ -758,9 +903,493 @@
 
       if (tabName === 'streak') {
         renderStreakTab();
+      } else if (tabName === 'quiz') {
+        renderQuizHome();
       }
     }
 
+    /* ==================== QUIZ ENGINE ==================== */
+    let reviewSchedule = JSON.parse(localStorage.getItem(REVIEW_SCHEDULE_STORAGE_KEY) || '{}');
+    let activeQuiz = null;
+
+    function saveReviewSchedule() {
+      localStorage.setItem(REVIEW_SCHEDULE_STORAGE_KEY, JSON.stringify(reviewSchedule));
+    }
+
+    function scheduleWordReview(wordId, level) {
+      const delay = FAMILIARITY_DELAY_MS[level] || FAMILIARITY_DELAY_MS.keep_studying;
+      const nextReviewAt = Date.now() + delay;
+      reviewSchedule[String(wordId)] = {
+        level,
+        nextReviewAt,
+        updatedAt: Date.now()
+      };
+      saveReviewSchedule();
+      return nextReviewAt;
+    }
+
+    function formatShortDuration(ms) {
+      const mins = Math.max(1, Math.round(ms / 60000));
+      if (mins < 60) return `${mins} min`;
+      const hrs = Math.round(mins / 60);
+      if (hrs < 24) return `${hrs} hr`;
+      const days = Math.round(hrs / 24);
+      return `${days} day${days > 1 ? 's' : ''}`;
+    }
+
+    function getFlaggedVocabBatch(count = 5) {
+      const flagged = vocabList.filter(item => Boolean(item.flagged));
+      const now = Date.now();
+      const sorted = [...flagged].sort((a, b) => {
+        const aDue = (reviewSchedule[String(a.id)] && reviewSchedule[String(a.id)].nextReviewAt) || 0;
+        const bDue = (reviewSchedule[String(b.id)] && reviewSchedule[String(b.id)].nextReviewAt) || 0;
+        const aOverdue = aDue <= now ? 0 : 1;
+        const bOverdue = bDue <= now ? 0 : 1;
+        if (aOverdue !== bOverdue) return aOverdue - bOverdue;
+        if (aDue !== bDue) return aDue - bDue;
+        return Math.random() - 0.5;
+      });
+      return sorted.slice(0, count);
+    }
+
+    function isSameWordFamily(a, b) {
+      const w1 = String(a || '').toLowerCase().trim();
+      const w2 = String(b || '').toLowerCase().trim();
+      if (!w1 || !w2) return false;
+      if (w1 === w2) return true;
+      const stem1 = w1.replace(/(ing|ed|es|s|ly|ment|tion|ations|ness|ity|ies)$/, '');
+      const stem2 = w2.replace(/(ing|ed|es|s|ly|ment|tion|ations|ness|ity|ies)$/, '');
+      if (stem1.length >= 4 && stem2.length >= 4 && (stem1 === stem2 || w1.startsWith(stem2) || w2.startsWith(stem1))) {
+        return true;
+      }
+      return false;
+    }
+
+    function buildMcqOptions(targetItem) {
+      const targetWord = String(targetItem.word || '').trim();
+      const candidates = [
+        ...vocabList.map(v => String(v.word || '').trim()),
+        ...DISTRACTOR_POOL
+      ];
+
+      const chosen = [targetWord];
+      const usedLower = new Set([targetWord.toLowerCase()]);
+      const shuffledCandidates = candidates.sort(() => Math.random() - 0.5);
+
+      for (const cand of shuffledCandidates) {
+        if (chosen.length >= 4) break;
+        const low = cand.toLowerCase();
+        if (!cand || usedLower.has(low)) continue;
+        if (isSameWordFamily(targetWord, cand)) continue;
+        if (chosen.some(existing => isSameWordFamily(existing, cand))) continue;
+        usedLower.add(low);
+        chosen.push(cand);
+      }
+
+      return chosen.sort(() => Math.random() - 0.5);
+    }
+
+    function buildFallbackBlankSentence(item) {
+      const target = String(item.word || '').trim();
+      const escaped = escapeRegex(target);
+      const regex = new RegExp(`\\b(${escaped}(?:s|es|ed|ing|ly|d)?)\\b`, 'gi');
+
+      if (item.example && regex.test(item.example)) {
+        return item.example.replace(regex, '_____');
+      }
+      if (item.definition) {
+        return `In this context, a word meaning "${item.definition.replace(/\.$/, '')}" fits best here: ______.`;
+      }
+      return `Please choose the right word to complete this sentence: ______.`;
+    }
+
+    async function generateBlankSentenceForItem(item) {
+      const apiKey = localStorage.getItem('openrouter_api_key');
+      const fallback = buildFallbackBlankSentence(item);
+      if (!apiKey) return fallback;
+
+      const prompt = `Write ONE natural English sentence for a vocabulary quiz testing the word "${item.word}" (${item.pos || 'word'}, meaning: ${item.definition || item.chinese || ''}).
+Replace "${item.word}" (or any inflected form of "${item.word}") with exactly "_____".
+Do not include the answer word anywhere else in the sentence.
+Return ONLY the sentence text.`;
+
+      try {
+        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: 'openrouter/free',
+            max_tokens: 180,
+            messages: [{ role: 'user', content: prompt }]
+          })
+        });
+        const data = await res.json();
+        const choice = Array.isArray(data.choices) ? data.choices[0] : null;
+        const raw = choice && choice.message && typeof choice.message.content === 'string'
+          ? choice.message.content.trim()
+          : '';
+        if (!raw) return fallback;
+
+        const targetEsc = escapeRegex(item.word);
+        let sentence = raw
+          .replace(/^["']|["']$/g, '')
+          .replace(new RegExp(`\\b${targetEsc}(?:s|es|ed|ing|ly|d)?\\b`, 'gi'), '_____');
+
+        if (!sentence.includes('_____')) {
+          return fallback;
+        }
+        return sentence;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function renderQuizHome() {
+      const container = document.getElementById('quizContainer');
+      if (!container) return;
+
+      const flaggedCount = vocabList.filter(v => Boolean(v.flagged)).length;
+      if (flaggedCount === 0) {
+        container.innerHTML = `
+          <h2 style="margin:0 0 8px;">📝 Flagged Vocabulary Quiz</h2>
+          <p style="color:var(--muted); margin:0 0 14px;">
+            You don't have any flagged words yet. Flag words in your Vocab Book first to start a 5-word quiz.
+          </p>
+          <button type="button" class="btn" onclick="switchTab('vocab')">Go to Vocab Book</button>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <h2 style="margin:0 0 6px;">📝 Choose a Quiz Type</h2>
+        <p class="settings-hint" style="margin:0 0 12px;">
+          Each round includes up to 5 flagged words (${flaggedCount} flagged available).
+        </p>
+        <div class="quiz-mode-grid">
+          <button type="button" class="quiz-mode-card" onclick="startQuiz('flashcard')">
+            <strong>Quiz Type 1: Flashcard Recall</strong>
+            <span class="settings-hint" style="margin:0;">
+              See the English word, flip the card, then rate familiarity across 4 levels to reschedule or unflag.
+            </span>
+          </button>
+          <button type="button" class="quiz-mode-card" onclick="startQuiz('mcq')">
+            <strong>Quiz Type 2: Fill-in-the-Blank MCQ</strong>
+            <span class="settings-hint" style="margin:0;">
+              Choose from 4 options for a generated blank sentence, with instant green/red feedback and next-question prefetching.
+            </span>
+          </button>
+        </div>
+      `;
+    }
+
+    async function startQuiz(mode) {
+      const items = getFlaggedVocabBatch(5);
+      if (items.length === 0) {
+        renderQuizHome();
+        return;
+      }
+
+      activeQuiz = {
+        mode,
+        items,
+        index: 0,
+        flipped: false,
+        answered: false,
+        selectedOption: null,
+        results: [],
+        mcqQuestions: new Map()
+      };
+
+      if (mode === 'mcq') {
+        renderQuizLoading("Preparing question 1's sentence...");
+        const firstQ = await prepareMcqQuestion(items[0]);
+        if (!activeQuiz || activeQuiz.mode !== 'mcq') return;
+        activeQuiz.mcqQuestions.set(0, firstQ);
+        renderCurrentQuizQuestion();
+        prefetchNextMcqQuestion(1);
+      } else {
+        renderCurrentQuizQuestion();
+      }
+    }
+
+    async function prepareMcqQuestion(item) {
+      const sentence = await generateBlankSentenceForItem(item);
+      const options = buildMcqOptions(item);
+      return {
+        item,
+        sentence,
+        options
+      };
+    }
+
+    function prefetchNextMcqQuestion(nextIdx) {
+      if (!activeQuiz || activeQuiz.mode !== 'mcq') return;
+      if (nextIdx >= activeQuiz.items.length) return;
+      if (activeQuiz.mcqQuestions.has(nextIdx)) return;
+
+      const targetItem = activeQuiz.items[nextIdx];
+      prepareMcqQuestion(targetItem).then(qData => {
+        if (!activeQuiz || activeQuiz.mode !== 'mcq') return;
+        activeQuiz.mcqQuestions.set(nextIdx, qData);
+      });
+    }
+
+    function renderQuizLoading(message) {
+      const container = document.getElementById('quizContainer');
+      container.innerHTML = `
+        <div style="text-align:center; padding:32px 16px; color:var(--muted);">
+          ${escapeHTML(message)}
+        </div>
+      `;
+    }
+
+    function renderCurrentQuizQuestion() {
+      if (!activeQuiz) {
+        renderQuizHome();
+        return;
+      }
+
+      const { mode, items, index } = activeQuiz;
+      if (index >= items.length) {
+        finishQuizRound();
+        return;
+      }
+
+      const currentItem = items[index];
+      const total = items.length;
+
+      if (mode === 'flashcard') {
+        const tradChinese = toTraditionalChinese(currentItem.chinese || '');
+        const scheduleInfo = reviewSchedule[String(currentItem.id)];
+        const badgeText = scheduleInfo && scheduleInfo.nextReviewAt > Date.now()
+          ? `Next review in ~${formatShortDuration(scheduleInfo.nextReviewAt - Date.now())}`
+          : 'Due now';
+
+        containerHtml = `
+          <div class="quiz-progress-row">
+            <span>Flashcard ${index + 1} of ${total}</span>
+            <span>${escapeHTML(badgeText)}</span>
+          </div>
+
+          <div class="flashcard-stage" onclick="flipFlashcard()">
+            <div style="font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;">
+              ${activeQuiz.flipped ? 'Tap to view front' : 'Tap card to flip & reveal meaning'}
+            </div>
+            <div class="flashcard-word">${escapeHTML(currentItem.word)}</div>
+            <span class="pos">${escapeHTML(currentItem.pos || 'word')}</span>
+            ${activeQuiz.flipped ? `
+              <div class="flashcard-back">
+                ${tradChinese ? `<div><span class="chinese-meaning">${escapeHTML(tradChinese)}</span></div>` : ''}
+                <div class="definition">${escapeHTML(currentItem.definition || '')}</div>
+                ${currentItem.example ? `<div class="example-box">${formatSentenceWithBoldWord(currentItem.example, currentItem.word)}</div>` : ''}
+              </div>
+            ` : ''}
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="settings-hint" style="margin:0;">
+              ${activeQuiz.flipped ? 'Choose how familiar you are with this word:' : 'Flip the card first to enable rating buttons.'}
+            </span>
+            <button type="button" class="btn btn-outline btn-sm" onclick="flipFlashcard()">
+              ${activeQuiz.flipped ? 'Show Word Only' : 'Flip Card'}
+            </button>
+          </div>
+
+          <div class="familiarity-stack">
+            <button type="button" class="familiarity-btn" ${activeQuiz.flipped ? '' : 'disabled'} onclick="rateFlashcard('unrecognised')">
+              1. You don't recognise the word <span style="float:right; color:var(--muted); font-size:0.8rem;">~10m</span>
+            </button>
+            <button type="button" class="familiarity-btn" ${activeQuiz.flipped ? '' : 'disabled'} onclick="rateFlashcard('not_familiar')">
+              2. You know the word, but not familiar with it <span style="float:right; color:var(--muted); font-size:0.8rem;">~1h</span>
+            </button>
+            <button type="button" class="familiarity-btn" ${activeQuiz.flipped ? '' : 'disabled'} onclick="rateFlashcard('keep_studying')">
+              3. You recognise it, and want to keep studying <span style="float:right; color:var(--muted); font-size:0.8rem;">~1d</span>
+            </button>
+            <button type="button" class="familiarity-btn" ${activeQuiz.flipped ? '' : 'disabled'} onclick="rateFlashcard('familiar_unflag')">
+              4. You're familiar and want to unflag the word <span style="float:right; color:var(--flag); font-size:0.8rem;">Unflag</span>
+            </button>
+          </div>
+        `;
+        document.getElementById('quizContainer').innerHTML = containerHtml;
+        return;
+      }
+
+      // Quiz Type 2: MCQ
+      const qData = activeQuiz.mcqQuestions.get(index);
+      if (!qData) {
+        renderQuizLoading(`Generating sentence for question ${index + 1}...`);
+        prepareMcqQuestion(currentItem).then(built => {
+          if (!activeQuiz || activeQuiz.mode !== 'mcq' || activeQuiz.index !== index) return;
+          activeQuiz.mcqQuestions.set(index, built);
+          renderCurrentQuizQuestion();
+          prefetchNextMcqQuestion(index + 1);
+        });
+        return;
+      }
+
+      const correctWord = String(currentItem.word || '').trim();
+      const optionButtonsHtml = qData.options.map(opt => {
+        let extraClass = '';
+        if (activeQuiz.answered) {
+          if (opt.toLowerCase() === correctWord.toLowerCase()) {
+            extraClass = 'correct';
+          } else if (activeQuiz.selectedOption && opt.toLowerCase() === activeQuiz.selectedOption.toLowerCase()) {
+            extraClass = 'wrong';
+          }
+        }
+        return `
+          <button
+            type="button"
+            class="mcq-option-btn ${extraClass}"
+            ${activeQuiz.answered ? 'disabled' : ''}
+            onclick="submitMcqAnswer('${escapeAttr(opt)}')"
+          >
+            ${escapeHTML(opt)}
+          </button>
+        `;
+      }).join('');
+
+      let feedbackHtml = '';
+      if (activeQuiz.answered) {
+        const isCorrect = activeQuiz.selectedOption &&
+          activeQuiz.selectedOption.toLowerCase() === correctWord.toLowerCase();
+        const tradChinese = toTraditionalChinese(currentItem.chinese || '');
+        feedbackHtml = `
+          <div style="margin-top:14px; padding:12px 14px; border-radius:10px; background:${isCorrect ? 'var(--correct-bg)' : 'var(--danger-bg)'}; border:1px solid ${isCorrect ? '#86efac' : '#fecaca'};">
+            <strong>${isCorrect ? '✓ Correct! Scheduled to keep studying (~1d).' : `✕ Wrong — answer: "${escapeHTML(correctWord)}". Scheduled as not familiar (~1h).`}</strong>
+            ${tradChinese ? `<div style="margin-top:4px; font-size:0.9rem;">Meaning: ${escapeHTML(tradChinese)} — ${escapeHTML(currentItem.definition || '')}</div>` : ''}
+          </div>
+          <div style="margin-top:14px; text-align:right;">
+            <button type="button" class="btn" onclick="advanceQuizQuestion()">
+              ${index + 1 < total ? 'Next Question →' : 'Finish Quiz'}
+            </button>
+          </div>
+        `;
+      }
+
+      document.getElementById('quizContainer').innerHTML = `
+        <div class="quiz-progress-row">
+          <span>Fill-in-the-Blank ${index + 1} of ${total}</span>
+          <span>Multiple Choice</span>
+        </div>
+        <div class="mcq-sentence">${escapeHTML(qData.sentence)}</div>
+        <div class="mcq-options">${optionButtonsHtml}</div>
+        ${feedbackHtml}
+      `;
+
+      prefetchNextMcqQuestion(index + 1);
+    }
+
+    function flipFlashcard() {
+      if (!activeQuiz || activeQuiz.mode !== 'flashcard') return;
+      activeQuiz.flipped = !activeQuiz.flipped;
+      renderCurrentQuizQuestion();
+    }
+
+    function rateFlashcard(choice) {
+      if (!activeQuiz || activeQuiz.mode !== 'flashcard' || !activeQuiz.flipped) return;
+      const item = activeQuiz.items[activeQuiz.index];
+      if (!item) return;
+
+      if (choice === 'familiar_unflag') {
+        item.flagged = false;
+        let updatedItem = null;
+        vocabList = vocabList.map(v => {
+          if (v.id === item.id) {
+            updatedItem = { ...v, flagged: false };
+            return updatedItem;
+          }
+          return v;
+        });
+        saveLocalAndRender();
+        if (updatedItem) upsertRowsToCloud([updatedItem]);
+        delete reviewSchedule[String(item.id)];
+        saveReviewSchedule();
+        activeQuiz.results.push({ word: item.word, outcome: 'Unflagged (Familiar)' });
+      } else {
+        scheduleWordReview(item.id, choice);
+        const labels = {
+          unrecognised: "Don't recognise (~10m)",
+          not_familiar: 'Not familiar (~1h)',
+          keep_studying: 'Keep studying (~1d)'
+        };
+        activeQuiz.results.push({ word: item.word, outcome: labels[choice] || choice });
+      }
+
+      activeQuiz.index += 1;
+      activeQuiz.flipped = false;
+      renderCurrentQuizQuestion();
+    }
+
+    function submitMcqAnswer(chosenOption) {
+      if (!activeQuiz || activeQuiz.mode !== 'mcq' || activeQuiz.answered) return;
+      const qData = activeQuiz.mcqQuestions.get(activeQuiz.index);
+      if (!qData) return;
+
+      const item = qData.item;
+      const correctWord = String(item.word || '').trim();
+      const isCorrect = String(chosenOption || '').toLowerCase() === correctWord.toLowerCase();
+
+      activeQuiz.answered = true;
+      activeQuiz.selectedOption = chosenOption;
+
+      if (isCorrect) {
+        scheduleWordReview(item.id, 'keep_studying');
+        activeQuiz.results.push({ word: item.word, outcome: 'Correct (Keep studying ~1d)' });
+      } else {
+        scheduleWordReview(item.id, 'not_familiar');
+        activeQuiz.results.push({ word: item.word, outcome: 'Wrong (Not familiar ~1h)' });
+      }
+
+      renderCurrentQuizQuestion();
+    }
+
+    function advanceQuizQuestion() {
+      if (!activeQuiz) return;
+      activeQuiz.index += 1;
+      activeQuiz.answered = false;
+      activeQuiz.selectedOption = null;
+      renderCurrentQuizQuestion();
+    }
+
+    function finishQuizRound() {
+      if (!activeQuiz) {
+        renderQuizHome();
+        return;
+      }
+
+      const completedMode = activeQuiz.mode;
+      const summaryItems = activeQuiz.results;
+      recordDailyQuizCompleted(new Date());
+
+      const listHtml = summaryItems.map(r => `
+        <li style="margin-bottom:4px;"><strong>${escapeHTML(r.word)}</strong> — <span style="color:var(--muted);">${escapeHTML(r.outcome)}</span></li>
+      `).join('');
+
+      document.getElementById('quizContainer').innerHTML = `
+        <h2 style="margin:0 0 6px;">🎉 Quiz Complete!</h2>
+        <p class="settings-hint" style="margin:0 0 12px;">
+          Today's quiz streak (🔥) has been updated on your Streak tab.
+        </p>
+        <ul style="margin:0 0 16px; padding-left:20px;">${listHtml}</ul>
+        <div class="quiz-summary-actions">
+          <button type="button" class="btn" onclick="startQuiz('${completedMode}')">
+            Do Another 5-Item Quiz
+          </button>
+          <button type="button" class="btn btn-outline" onclick="renderQuizHome()">
+            Switch Quiz Type
+          </button>
+          <button type="button" class="btn btn-outline" onclick="switchTab('vocab')">
+            Back to Vocab Book
+          </button>
+        </div>
+      `;
+    }
+
+    /* ==================== VOCAB BOOK & SYNC ==================== */
     function extractChinese(parsed) {
       if (!parsed || typeof parsed !== 'object') return '';
       const raw = (
@@ -840,6 +1469,7 @@
       saveLocalAndRender();
       renderBackgroundQueue();
       renderStreakTab();
+      renderQuizHome();
 
       if (isSyncConfigured()) {
         syncFromCloud(true);
