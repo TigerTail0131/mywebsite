@@ -37,6 +37,7 @@
     .container { max-width: 800px; margin: 0 auto; }
 
     header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+    .header-left { display: flex; align-items: center; gap: 12px; min-height: 40px; }
     h1 { margin: 0; font-size: 1.6rem; }
 
     .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -47,7 +48,7 @@
     }
     .btn:hover { background: var(--primary-hover); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-outline { background: white; color: var(--text); border: 1px solid var(--border); text-decoration: none; }
+    .btn-outline { background: white; color: var(--text); border: 1px solid var(--border); text-decoration: none; display: inline-flex; align-items: center; }
     .btn-outline:hover { background: #f1f5f9; }
     .btn-sm { padding: 7px 12px; font-size: 0.84rem; }
 
@@ -468,13 +469,14 @@
 <body>
   <div class="container">
     <header>
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <a href="index.html" class="btn btn-outline">← Home</a>
+      <div class="header-left">
+        <button type="button" id="quizBackBtn" class="btn btn-outline btn-sm" style="display: none;" onclick="quitQuizMidway()">← Back</button>
         <h1 id="pageTitle">📖 AI Vocab Book</h1>
       </div>
       <div class="header-actions">
         <span id="syncStatusBadge" class="sync-badge">Local only</span>
         <button class="btn btn-outline btn-sm" onclick="manualSync()" title="Sync now">🔄 Sync</button>
+        <a href="index.html" class="btn btn-outline btn-sm" title="Go to Home">🏠 Home</a>
         <button class="btn btn-outline btn-sm" onclick="toggleSettingsModal()">⚙️ Settings</button>
       </div>
     </header>
@@ -727,6 +729,20 @@
     const nowInit = new Date();
     let calendarYear = nowInit.getFullYear();
     let calendarMonth = nowInit.getMonth();
+    let currentTab = 'vocab';
+
+    function updateHeaderBackButton() {
+      const backBtn = document.getElementById('quizBackBtn');
+      if (!backBtn) return;
+      const showQuizBack = currentTab === 'quiz' && Boolean(activeQuiz);
+      backBtn.style.display = showQuizBack ? 'inline-flex' : 'none';
+    }
+
+    function quitQuizMidway() {
+      activeQuiz = null;
+      updateHeaderBackButton();
+      renderQuizHome();
+    }
 
     function recordDailyQuizCompleted(dateObj = new Date()) {
       const key = toDateKey(dateObj);
@@ -849,6 +865,7 @@
     }
 
     function switchTab(tabName) {
+      currentTab = tabName;
       const views = {
         vocab: document.getElementById('tab-vocab'),
         quiz: document.getElementById('tab-quiz'),
@@ -871,6 +888,7 @@
       });
 
       document.getElementById('pageTitle').textContent = titles[tabName] || '📖 AI Vocab Book';
+      updateHeaderBackButton();
 
       if (tabName === 'streak') {
         renderStreakTab();
@@ -1107,6 +1125,8 @@ Return ONLY the sentence text.`;
     }
 
     function renderQuizHome() {
+      activeQuiz = null;
+      updateHeaderBackButton();
       const container = document.getElementById('quizContainer');
       if (!container) return;
 
@@ -1161,6 +1181,7 @@ Return ONLY the sentence text.`;
         results: [],
         mcqQuestions: new Map()
       };
+      updateHeaderBackButton();
 
       if (mode === 'mcq') {
         renderQuizLoading("Preparing question 1's sentence...");
@@ -1404,6 +1425,8 @@ Return ONLY the sentence text.`;
 
       const completedMode = activeQuiz.mode;
       const summaryItems = activeQuiz.results;
+      activeQuiz = null;
+      updateHeaderBackButton();
       syncQuizQueueWithFlaggedWords();
       recordDailyQuizCompleted(new Date());
 
@@ -1453,6 +1476,7 @@ Return ONLY the sentence text.`;
       syncQuizQueueWithFlaggedWords();
       armedDeleteId = null;
       activeQuiz = null;
+      updateHeaderBackButton();
     }
 
     function isSyncConfigured() {
@@ -1610,7 +1634,6 @@ Return ONLY the sentence text.`;
         }
 
         const remoteRows = await res.json();
-        // Guard against race conditions if the user switched sync_key mid-request
         if (getSyncConfig().syncKey !== requestedSyncKey) return;
 
         const remoteMap = new Map();
