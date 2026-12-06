@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My AI Vocab Book</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 20px; line-height: 1.5; }
+    .container { max-width: 800px; margin: 0 auto; }
+
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 1.6rem; }
+
+    .btn {
+      background: var(--primary); color: white; border: none; padding: 10px 16px;
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-outline { background: white; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-danger { background: transparent; color: var(--danger); border: 1px solid #fecaca; padding: 4px 10px; font-size: 0.8rem; }
+    .btn-danger:hover { background: #fef2f2; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .input-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    input[type="text"], input[type="password"] {
+      flex: 1; min-width: 200px; padding: 10px 14px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 1rem;
+    }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .word-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+    .word-title { font-size: 1.35rem; font-weight: 700; margin: 0; }
+    .pos { font-size: 0.85rem; color: var(--primary); font-weight: 600; background: #eff6ff; padding: 2px 8px; border-radius: 6px; margin-left: 8px; }
+    .definition { font-weight: 500; margin: 8px 0 12px; }
+    .examples { padding-left: 20px; margin: 8px 0; color: #334155; }
+    .examples li { margin-bottom: 6px; }
+    .collocations { font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
+
+    .hidden-study .study-hide { filter: blur(6px); user-select: none; cursor: pointer; transition: filter 0.2s; }
+    .hidden-study .study-hide:hover { filter: blur(0); }
+
+    #apiModal { display: none; background: #fffbeb; border: 1px solid #fde68a; }
+    .status { font-size: 0.9rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📖 AI Vocab Book</h1>
+      <button class="btn btn-outline" onclick="toggleApiModal()">⚙️ API Key Settings</button>
+    </header>
+
+    <!-- API Key Setup Box -->
+    <div id="apiModal" class="card">
+      <strong>Gemini API Key (Saved locally in your browser only)</strong>
+      <p style="font-size: 0.85rem; color: var(--muted); margin: 6px 0 12px;">
+        Your key is stored in your browser's LocalStorage and never uploaded to GitHub.
+      </p>
+      <div class="input-group">
+        <input type="password" id="apiKeyInput" placeholder="Paste your AIza... key here" />
+        <button class="btn" onclick="saveApiKey()">Save Key</button>
+      </div>
+    </div>
+
+    <!-- Add New Word Box -->
+    <div class="card">
+      <div class="input-group">
+        <input type="text" id="wordInput" placeholder="Enter an English word or phrase (e.g., ephemeral)..." onkeydown="if(event.key==='Enter') addWord()" />
+        <input type="text" id="contextInput" placeholder="Optional context (e.g., formal essay, science)" onkeydown="if(event.key==='Enter') addWord()" />
+        <button class="btn" id="addBtn" onclick="addWord()">✨ Add & Generate</button>
+      </div>
+      <div id="statusMsg" class="status"></div>
+    </div>
+
+    <!-- Search & Tools -->
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="Search saved words..." oninput="renderWords()" style="max-width: 260px;" />
+      <div class="toolbar-actions">
+        <button class="btn btn-outline" id="studyBtn" onclick="toggleStudyMode()">🙈 Study Mode: OFF</button>
+        <button class="btn btn-outline" onclick="exportCSV()">📥 Export Anki CSV</button>
+        <button class="btn btn-outline" onclick="exportJSON()">💾 Backup JSON</button>
+        <label class="btn btn-outline" style="margin:0;">
+          📤 Restore
+          <input type="file" accept=".json" onchange="importJSON(event)" style="display:none;" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Word List -->
+    <div id="wordList"></div>
+  </div>
+
+  <script>
+    let vocabList = JSON.parse(localStorage.getItem('my_vocab_list') || '[]');
+    let studyMode = false;
+
+    // Show API key box automatically if no key is saved yet
+    window.onload = () => {
+      const savedKey = localStorage.getItem('gemini_api_key');
+      if (!savedKey) {
+        document.getElementById('apiModal').style.display = 'block';
+      } else {
+        document.getElementById('apiKeyInput').value = savedKey;
+      }
+      renderWords();
+    };
+
+    function toggleApiModal() {
+      const modal = document.getElementById('apiModal');
+      modal.style.display = modal.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (!key) return alert('Please enter a valid API key.');
+      localStorage.setItem('gemini_api_key', key);
+      document.getElementById('apiModal').style.display = 'none';
+      setStatus('API key saved locally!');
+    }
+
+    function setStatus(msg) {
+      document.getElementById('statusMsg').textContent = msg;
+    }
+
+    async function addWord() {
+      const apiKey = localStorage.getItem('gemini_api_key');
+      if (!apiKey) {
+        document.getElementById('apiModal').style.display = 'block';
+        return alert('Please paste your Gemini API key first.');
+      }
+
+      const wordInput = document.getElementById('wordInput');
+      const contextInput = document.getElementById('contextInput');
+      const word = wordInput.value.trim();
+      const context = contextInput.value.trim();
+
+      if (!word) return;
+
+      const btn = document.getElementById('addBtn');
+      btn.disabled = true;
+      setStatus(`Generating definition and sentences for "${word}"...`);
+
+      const prompt = `Analyze the vocabulary word or phrase: "${word}". ${context ? `Target context/register: ${context}.` : ''}
+Return ONLY valid JSON (no markdown formatting, no backticks) with this exact structure:
+{
+  "word": "${word}",
+  "pos": "part of speech (e.g., adjective, verb, noun)",
+  "definition": "clear, concise definition",
+  "examples": [
+    "natural example sentence 1",
+    "natural example sentence 2",
+    "natural example sentence 3"
+  ],
+  "collocations": "2-3 common word pairings or synonyms"
+}`;
+
+      try {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+
+        const data = await response.json();
+        if (data.error) throw new Error(data.error.message);
+
+        const rawText = data.candidates[0].content.parts[0].text;
+        const parsed = JSON.parse(rawText);
+
+        vocabList.unshift({
+          id: Date.now(),
+          ...parsed
+        });
+
+        saveAndRender();
+        wordInput.value = '';
+        contextInput.value = '';
+        setStatus(`Added "${parsed.word}"!`);
+      } catch (err) {
+        console.error(err);
+        setStatus(`Error: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function deleteWord(id) {
+      if (!confirm('Delete this word?')) return;
+      vocabList = vocabList.filter(item => item.id !== id);
+      saveAndRender();
+    }
+
+    function saveAndRender() {
+      localStorage.setItem('my_vocab_list', JSON.stringify(vocabList));
+      renderWords();
+    }
+
+    function toggleStudyMode() {
+      studyMode = !studyMode;
+      const btn = document.getElementById('studyBtn');
+      btn.textContent = studyMode ? '👁️ Study Mode: ON (Hover to peek)' : '🙈 Study Mode: OFF';
+      renderWords();
+    }
+
+    function renderWords() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const container = document.getElementById('wordList');
+      container.className = studyMode ? 'hidden-study' : '';
+
+      const filtered = vocabList.filter(item =>
+        item.word.toLowerCase().includes(query) ||
+        item.definition.toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p style="text-align:center; color:var(--muted); margin-top:40px;">No words found. Add your first word above!</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => `
+        <div class="card">
+          <div class="word-header">
+            <div>
+              <span class="word-title">${escapeHTML(item.word)}</span>
+              <span class="pos">${escapeHTML(item.pos)}</span>
+            </div>
+            <button class="btn btn-danger" onclick="deleteWord(${item.id})">Delete</button>
+          </div>
+          <div class="definition study-hide">${escapeHTML(item.definition)}</div>
+          <ul class="examples study-hide">
+            ${item.examples.map(ex => `<li>${escapeHTML(ex)}</li>`).join('')}
+          </ul>
+          <div class="collocations study-hide"><strong>Collocations / Notes:</strong> ${escapeHTML(item.collocations || '')}</div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      }[tag]));
+    }
+
+    // Export CSV formatted for Anki (Front: Word, Back: Definition + Examples)
+    function exportCSV() {
+      if (vocabList.length === 0) return alert('No words to export!');
+      const rows = vocabList.map(item => {
+        const front = `"${item.word.replace(/"/g, '""')} (${item.pos})"`;
+        const backContent = `${item.definition}<br><br><ul>${item.examples.map(e => `<li>${e}</li>`).join('')}</ul>`;
+        const back = `"${backContent.replace(/"/g, '""')}"`;
+        return `${front},${back}`;
+      });
+      downloadFile(rows.join('\n'), 'vocab_anki_import.csv', 'text/csv');
+    }
+
+    function exportJSON() {
+      downloadFile(JSON.stringify(vocabList, null, 2), 'vocab_backup.json', 'application/json');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) {
+            vocabList = imported;
+            saveAndRender();
+            setStatus('Backup restored successfully!');
+          }
+        } catch {
+          alert('Invalid JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
