@@ -496,4 +496,639 @@
       };
     }
 
-    function rowToLoca
+    function rowToLocalItem(row) {
+      const ts = Number(row.added_timestamp) || Number(row.id) || Date.now();
+      return {
+        id: Number(row.id),
+        word: row.word || '',
+        pos: row.pos || 'word',
+        chinese: toTraditionalChinese(row.chinese || ''),
+        definition: row.definition || '',
+        example: row.example || '',
+        collocations: toTraditionalChinese(row.collocations || ''),
+        flagged: typeof row.flagged === 'boolean' ? row.flagged : true,
+        addedTimestamp: ts,
+        addedAt: row.added_at || formatDateTime(ts)
+      };
+    }
+
+    function localItemToRow(item, syncKey) {
+      const ts = Number(item.addedTimestamp) || Number(item.id) || Date.now();
+      return {
+        id: Number(item.id),
+        sync_key: syncKey,
+        word: item.word || '',
+        pos: item.pos || 'word',
+        chinese: toTraditionalChinese(item.chinese || ''),
+        definition: item.definition || '',
+        example: item.example || '',
+        collocations: toTraditionalChinese(item.collocations || ''),
+        flagged: Boolean(item.flagged),
+        added_timestamp: ts,
+        added_at: item.addedAt || formatDateTime(ts),
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    // Pull from Supabase, merge with local words, and upload any local-only words back up
+    async function syncFromCloud(pushLocalOnly = false) {
+      const cfg = getSyncConfig();
+      if (!cfg.url || !cfg.anonKey || !cfg.syncKey) return;
+
+      setSyncBadge('Syncing...');
+      try {
+        const endpoint = `${cfg.url}/rest/v1/vocab_items?sync_key=eq.${encodeURIComponent(cfg.syncKey)}&select=*`;
+        const res = await fetch(endpoint, {
+          method: 'GET',
+          headers: supabaseHeaders(cfg)
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+
+        const remoteRows = await res.json();
+        const remoteMap = new Map();
+        remoteRows.forEach(r => remoteMap.set(Number(r.id), rowToLocalItem(r)));
+
+        const localOnly = [];
+        const mergedMap = new Map(remoteMap);
+
+        vocabList.forEach(localItem => {
+          const id = Number(localItem.id);
+          if (!remoteMap.has(id)) {
+            mergedMap.set(id, localItem);
+            localOnly.push(localItem);
+          }
+        });
+
+        vocabList = Array.from(mergedMap.values());
+        saveLocalAndRender();
+
+        if (pushLocalOnly && localOnly.length > 0) {
+          await upsertRowsToCloud(localOnly);
+        }
+
+        setSyncBadge('Synced ✓', 'ok');
+      } catch (err) {
+        console.error('Supabase sync error:', err);
+        setSyncBadge('Sync error', 'err');
+        setStatus(`Cloud sync error: ${err.message}`);
+      }
+    }
+
+    async function upsertRowsToCloud(items) {
+      const cfg = getSyncConfig();
+      if (!cfg.url || !cfg.anonKey || !cfg.syncKey || !items.length) return;
+
+      setSyncBadge('Saving...');
+      try {
+        const payload = items.map(item => localItemToRow(item, cfg.syncKey));
+        const res = await fetch(`${cfg.url}/rest/v1/vocab_items`, {
+          method: 'POST',
+          headers: supabaseHeaders(cfg, {
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          }),
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+
+        setSyncBadge('Synced ✓', 'ok');
+      } catch (err) {
+        console.error('Supabase upsert error:', err);
+        setSyncBadge('Sync error', 'err');
+        setStatus(`Cloud save error: ${err.message}`);
+      }
+    }
+
+    async function deleteRowFromCloud(id) {
+      const cfg = getSyncConfig();
+      if (!cfg.url || !cfg.anonKey || !cfg.syncKey) return;
+
+      setSyncBadge('Deleting...');
+      try {
+        const endpoint = `${cfg.url}/rest/v1/vocab_items?id=eq.${encodeURIComponent(id)}&sync_key=eq.${encodeURIComponent(cfg.syncKey)}`;
+        const res = await fetch(endpoint, {
+          method: 'DELETE',
+          headers: supabaseHeaders(cfg)
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+
+        setSyncBadge('Synced ✓', 'ok');
+      } catch (err) {
+        console.error('Supabase delete error:', err);
+        setSyncBadge('Sync error', 'err');
+      }
+    }
+
+    function setStatus(msg) {
+      document.getElementById('statusMsg').textContent = msg;
+    }
+
+    function renderBackgroundQueue() {
+      const queueEl = document.getElementById('bgQueue');
+      if (backgroundTasks.size === 0) {
+        queueEl.innerHTML = '';
+        return;
+      }
+      queueEl.innerHTML = Array.from(backgroundTasks.values())
+        .map(label => `<span class="bg-pill">⏳ Generating in background: ${escapeHTML(label)}</span>`)
+        .join('');
+    }
+
+    function handleTyping() {
+      clearTimeout(typingTimer);
+      const query = document.getElementById('wordInput').value.trim();
+      const box = document.getElementById('predictionsBox');
+
+      if (!query) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+
+      typingTimer = setTimeout(() => fetchPredictions(query), 200);
+    }
+
+    async function fetchPredictions(query) {
+      const box = document.getElementById('predictionsBox');
+      try {
+        const res = await fetch(`https://api.datamuse.com/sug?s=${encodeURIComponent(query)}&max=10`);
+        const suggestions = await res.json();
+
+        const exactRes = await fetch(`https://api.datamuse.com/words?sp=${encodeURIComponent(query)}&md=p&max=1`);
+        const exactData = await exactRes.json();
+
+        const options = [];
+        const seen = new Set();
+
+        if (exactData.length > 0 && Array.isArray(exactData[0].tags)) {
+          const word = exactData[0].word;
+          exactData[0].tags.forEach(tag => {
+            if (POS_MAP[tag] && POS_MAP[tag] !== 'other') {
+              const form = POS_MAP[tag];
+              const key = `${word.toLowerCase()}|${form}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                options.push({ word, form });
+              }
+            }
+          });
+        }
+
+        const topWords = suggestions.slice(0, 6).map(s => s.word);
+        if (topWords.length > 0) {
+          const detailPromises = topWords.map(w =>
+            fetch(`https://api.datamuse.com/words?sp=${encodeURIComponent(w)}&md=p&max=1`).then(r => r.json())
+          );
+          const details = await Promise.all(detailPromises);
+
+          details.forEach(arr => {
+            if (arr.length > 0) {
+              const item = arr[0];
+              const tags = Array.isArray(item.tags) ? item.tags.filter(t => POS_MAP[t] && POS_MAP[t] !== 'other') : [];
+              if (tags.length > 0) {
+                tags.forEach(t => {
+                  const form = POS_MAP[t];
+                  const key = `${item.word.toLowerCase()}|${form}`;
+                  if (!seen.has(key) && options.length < 8) {
+                    seen.add(key);
+                    options.push({ word: item.word, form });
+                  }
+                });
+              } else {
+                const key = `${item.word.toLowerCase()}|word`;
+                if (!seen.has(key) && options.length < 8) {
+                  seen.add(key);
+                  options.push({ word: item.word, form: 'word' });
+                }
+              }
+            }
+          });
+        }
+
+        if (options.length === 0) {
+          box.style.display = 'none';
+          return;
+        }
+
+        box.innerHTML = options.map(opt => `
+          <button type="button" class="prediction-item" onclick="selectPrediction('${escapeAttr(opt.word)}', '${escapeAttr(opt.form)}')">
+            <span><strong>${escapeHTML(opt.word)}</strong> (${escapeHTML(opt.form)})</span>
+            <span class="prediction-hint">+ Add & flag</span>
+          </button>
+        `).join('');
+        box.style.display = 'block';
+      } catch (err) {
+        console.error('Prediction error:', err);
+      }
+    }
+
+    async function callOpenRouterForWord(apiKey, prompt) {
+      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'openrouter/free',
+          max_tokens: 600,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      const data = await response.json();
+      if (data.error) {
+        throw new Error(data.error.message || JSON.stringify(data.error));
+      }
+
+      const choice = Array.isArray(data.choices) ? data.choices[0] : null;
+      const msg = choice && choice.message ? choice.message : {};
+
+      let rawContent = '';
+      if (typeof msg.content === 'string' && msg.content.trim()) {
+        rawContent = msg.content;
+      } else if (Array.isArray(msg.content)) {
+        rawContent = msg.content.map(part => (part && typeof part.text === 'string' ? part.text : '')).join('');
+      } else if (typeof msg.reasoning === 'string' && msg.reasoning.trim()) {
+        rawContent = msg.reasoning;
+      }
+
+      const cleaned = String(rawContent || '').trim();
+      if (!cleaned) {
+        throw new Error('EMPTY_RESPONSE');
+      }
+
+      const stripped = cleaned
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```\s*$/i, '')
+        .trim();
+
+      const jsonMatch = stripped.match(/\{[\s\S]*\}/);
+      return JSON.parse(jsonMatch ? jsonMatch[0] : stripped);
+    }
+
+    function selectPrediction(word, chosenForm) {
+      if (!word) return;
+
+      const apiKey = localStorage.getItem('openrouter_api_key');
+      if (!apiKey) {
+        document.getElementById('settingsModal').style.display = 'block';
+        return alert('Please paste your OpenRouter API key first.');
+      }
+
+      const box = document.getElementById('predictionsBox');
+      const wordInput = document.getElementById('wordInput');
+      box.style.display = 'none';
+      box.innerHTML = '';
+      wordInput.value = '';
+      wordInput.focus();
+
+      const taskId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const displayLabel = chosenForm && chosenForm !== 'word' ? `${word} (${chosenForm})` : word;
+      backgroundTasks.set(taskId, displayLabel);
+      renderBackgroundQueue();
+      setStatus(`Queued "${displayLabel}" in background — you can keep typing new words.`);
+
+      const formInstruction = chosenForm && chosenForm !== 'word'
+        ? `Use ONLY as "${chosenForm}". Set "pos" to "${chosenForm}". Give a concise English definition, a Traditional Chinese translation for this "${chosenForm}" meaning, and ONE natural example sentence using "${word}" strictly as a ${chosenForm}.`
+        : `Identify primary part of speech. Give a concise English definition, a Traditional Chinese translation, and ONE natural example sentence.`;
+
+      const prompt = `Analyze the English word "${word}". ${formInstruction}
+Return ONLY valid JSON with no markdown fences:
+{
+  "word": "${word}",
+  "pos": "${chosenForm && chosenForm !== 'word' ? chosenForm : 'part of speech'}",
+  "chinese": "Traditional Chinese translation",
+  "definition": "Concise English definition",
+  "example": "One natural example sentence",
+  "collocations": "2-3 common pairings"
+}`;
+
+      (async () => {
+        try {
+          let parsed;
+          try {
+            parsed = await callOpenRouterForWord(apiKey, prompt);
+          } catch (firstErr) {
+            if (firstErr.message === 'EMPTY_RESPONSE') {
+              parsed = await callOpenRouterForWord(apiKey, prompt);
+            } else {
+              throw firstErr;
+            }
+          }
+
+          const nowTs = Date.now();
+          const newItem = {
+            id: nowTs,
+            word: parsed.word || word,
+            pos: parsed.pos || (chosenForm && chosenForm !== 'word' ? chosenForm : 'word'),
+            chinese: extractChinese(parsed),
+            definition: parsed.definition || '',
+            example: parsed.example || '',
+            collocations: toTraditionalChinese(parsed.collocations || ''),
+            flagged: true,
+            addedTimestamp: nowTs,
+            addedAt: formatDateTime(nowTs)
+          };
+
+          vocabList.unshift(newItem);
+          saveLocalAndRender();
+          upsertRowsToCloud([newItem]);
+          setStatus(`Finished & flagged "${newItem.word}" (${newItem.pos})!`);
+        } catch (err) {
+          console.error(err);
+          const readableErr = err.message === 'EMPTY_RESPONSE'
+            ? 'Free AI model returned an empty reply — please tap the word again.'
+            : err.message;
+          setStatus(`Error generating "${displayLabel}": ${readableErr}`);
+        } finally {
+          backgroundTasks.delete(taskId);
+          renderBackgroundQueue();
+        }
+      })();
+    }
+
+    function handleSearchInput() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const box = document.getElementById('searchPredictionsBox');
+
+      renderWords();
+
+      if (!query) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+
+      const matches = vocabList.filter(item =>
+        item.word.toLowerCase().includes(query) ||
+        (item.chinese && item.chinese.toLowerCase().includes(query)) ||
+        (item.pos && item.pos.toLowerCase().includes(query)) ||
+        (item.definition && item.definition.toLowerCase().includes(query))
+      ).slice(0, 6);
+
+      if (matches.length === 0) {
+        box.style.display = 'none';
+        return;
+      }
+
+      box.innerHTML = matches.map(item => `
+        <button type="button" class="prediction-item" onclick="selectSearchPrediction('${escapeAttr(item.word)}')">
+          <span><strong>${escapeHTML(item.word)}</strong> (${escapeHTML(item.pos || 'word')}) ${item.chinese ? `- ${escapeHTML(toTraditionalChinese(item.chinese))}` : ''}</span>
+          <span class="prediction-hint">${item.flagged ? '🚩 Flagged' : 'Select'}</span>
+        </button>
+      `).join('');
+      box.style.display = 'block';
+    }
+
+    function selectSearchPrediction(word) {
+      const searchInput = document.getElementById('searchInput');
+      const box = document.getElementById('searchPredictionsBox');
+      searchInput.value = word;
+      box.style.display = 'none';
+      renderWords();
+    }
+
+    function toggleFlag(id) {
+      let updatedItem = null;
+      vocabList = vocabList.map(item => {
+        if (item.id === id) {
+          updatedItem = { ...item, flagged: !item.flagged };
+          return updatedItem;
+        }
+        return item;
+      });
+      saveLocalAndRender();
+      if (updatedItem) upsertRowsToCloud([updatedItem]);
+    }
+
+    function deleteWord(id) {
+      if (armedDeleteId === id) armedDeleteId = null;
+      vocabList = vocabList.filter(item => item.id !== id);
+      saveLocalAndRender();
+      deleteRowFromCloud(id);
+    }
+
+    function saveLocalAndRender() {
+      localStorage.setItem('my_vocab_list', JSON.stringify(vocabList));
+      renderWords();
+    }
+
+    function formatSentenceWithBoldWord(sentence, targetWord) {
+      const escapedSentence = escapeHTML(sentence || '');
+      const cleanWord = (targetWord || '').trim();
+      if (!cleanWord) return escapedSentence;
+
+      const escapedTarget = escapeRegex(escapeHTML(cleanWord));
+      const regex = new RegExp(`\\b(${escapedTarget}(?:s|es|ed|ing|ly|d)?)\\b`, 'gi');
+      return escapedSentence.replace(regex, '<strong>$1</strong>');
+    }
+
+    function getFilteredAndSortedWords() {
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const flagFilter = document.getElementById('flagFilter').value;
+      const sortOrder = document.getElementById('sortOrder').value || DEFAULT_SORT;
+
+      const filtered = vocabList.filter(item => {
+        if (flagFilter === 'flagged' && !item.flagged) return false;
+        if (flagFilter === 'unflagged' && item.flagged) return false;
+
+        if (!query) return true;
+        return (
+          item.word.toLowerCase().includes(query) ||
+          (item.chinese && item.chinese.toLowerCase().includes(query)) ||
+          (item.definition && item.definition.toLowerCase().includes(query)) ||
+          (item.pos && item.pos.toLowerCase().includes(query))
+        );
+      });
+
+      return filtered.sort((a, b) => {
+        if (sortOrder === 'date-desc') {
+          return (b.addedTimestamp || 0) - (a.addedTimestamp || 0);
+        }
+        if (sortOrder === 'date-asc') {
+          return (a.addedTimestamp || 0) - (b.addedTimestamp || 0);
+        }
+        return a.word.localeCompare(b.word, undefined, { sensitivity: 'base' });
+      });
+    }
+
+    function attachSlideToDelete(cardEl, containerEl, id) {
+      let startX = 0;
+      let startY = 0;
+      let currentX = 0;
+      let isDragging = false;
+      let lockedHorizontal = false;
+      const revealOffset = -120;
+      const threshold = -55;
+
+      function setOffset(x, animate = false) {
+        if (animate) {
+          cardEl.classList.remove('dragging');
+        } else {
+          cardEl.classList.add('dragging');
+        }
+        cardEl.style.transform = `translateX(${x}px)`;
+      }
+
+      function onStart(clientX, clientY, target) {
+        if (target.closest('button')) return;
+        startX = clientX;
+        startY = clientY;
+        currentX = armedDeleteId === id ? revealOffset : 0;
+        isDragging = true;
+        lockedHorizontal = false;
+      }
+
+      function onMove(clientX, clientY, e) {
+        if (!isDragging) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+
+        if (!lockedHorizontal) {
+          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+            lockedHorizontal = true;
+          } else if (Math.abs(dy) > 10) {
+            isDragging = false;
+            return;
+          } else {
+            return;
+          }
+        }
+
+        if (e && e.cancelable) e.preventDefault();
+        const base = armedDeleteId === id ? revealOffset : 0;
+        const nextX = Math.min(0, Math.max(-150, base + dx));
+        currentX = nextX;
+        setOffset(nextX, false);
+      }
+
+      function onEnd() {
+        if (!isDragging) return;
+        isDragging = false;
+        const delta = currentX - (armedDeleteId === id ? revealOffset : 0);
+
+        if (armedDeleteId === id && delta < -25) {
+          setOffset(-320, true);
+          setTimeout(() => deleteWord(id), 160);
+          return;
+        }
+
+        if (currentX <= threshold) {
+          armedDeleteId = id;
+          containerEl.classList.add('armed');
+          setOffset(revealOffset, true);
+        } else {
+          if (armedDeleteId === id) armedDeleteId = null;
+          containerEl.classList.remove('armed');
+          setOffset(0, true);
+        }
+      }
+
+      cardEl.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        onStart(t.clientX, t.clientY, e.target);
+      }, { passive: true });
+
+      cardEl.addEventListener('touchmove', (e) => {
+        const t = e.touches[0];
+        onMove(t.clientX, t.clientY, e);
+      }, { passive: false });
+
+      cardEl.addEventListener('touchend', onEnd);
+
+      cardEl.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        onStart(e.clientX, e.clientY, e.target);
+
+        const handleMouseMove = (moveEvent) => onMove(moveEvent.clientX, moveEvent.clientY, moveEvent);
+        const handleMouseUp = () => {
+          onEnd();
+          window.removeEventListener('mousemove', handleMouseMove);
+          window.removeEventListener('mouseup', handleMouseUp);
+        };
+
+        window.addEventListener('mousemove', handleMouseMove);
+        window.addEventListener('mouseup', handleMouseUp);
+      });
+    }
+
+    function renderWords() {
+      const container = document.getElementById('wordList');
+      const items = getFilteredAndSortedWords();
+
+      if (items.length === 0) {
+        container.innerHTML = `<p style="text-align:center; color:var(--muted); margin-top:40px;">No matching words found.</p>`;
+        return;
+      }
+
+      container.innerHTML = items.map(item => {
+        const isArmed = armedDeleteId === item.id;
+        const addedLabel = item.addedAt || formatDateTime(item.addedTimestamp);
+        const tradChinese = toTraditionalChinese(item.chinese || '');
+        return `
+          <div class="swipe-container ${isArmed ? 'armed' : ''}" data-card-id="${item.id}">
+            <div class="delete-backdrop" aria-hidden="true">
+              <span class="delete-bin-icon">🗑️</span>
+              <span>${isArmed ? 'Slide again to delete' : 'Slide to delete'}</span>
+            </div>
+            <div class="vocab-card" style="transform: translateX(${isArmed ? -120 : 0}px);">
+              <div class="word-top">
+                <div>
+                  <div>
+                    <span class="word-title">${escapeHTML(item.word)}</span>
+                    <span class="pos">${escapeHTML(item.pos)}</span>
+                  </div>
+                  ${tradChinese ? `<div><span class="chinese-meaning">${escapeHTML(tradChinese)}</span></div>` : ''}
+                  <button type="button" class="btn-flag ${item.flagged ? 'active' : ''}" onclick="toggleFlag(${item.id})">
+                    ${item.flagged ? '🚩 Flagged' : '🏳️ Flag'}
+                  </button>
+                </div>
+              </div>
+              <div class="definition">${escapeHTML(item.definition)}</div>
+              <div class="example-box">${formatSentenceWithBoldWord(item.example, item.word)}</div>
+              <div class="collocations"><strong>Collocations / Notes:</strong> ${escapeHTML(toTraditionalChinese(item.collocations || ''))}</div>
+              <div class="added-time">Added: ${escapeHTML(addedLabel)}</div>
+              <div class="slide-tip">← Slide left once to reveal bin, slide left again to delete</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      items.forEach(item => {
+        const swipeEl = container.querySelector(`[data-card-id="${item.id}"]`);
+        const cardEl = swipeEl ? swipeEl.querySelector('.vocab-card') : null;
+        if (swipeEl && cardEl) {
+          attachSlideToDelete(cardEl, swipeEl, item.id);
+        }
+      });
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      }[tag]));
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function escapeRegex(str) {
+      return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+  </script>
+</body>
+</html>
