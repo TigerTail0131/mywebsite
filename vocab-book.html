@@ -620,7 +620,8 @@
   <script>
     const DEFAULT_SORT = 'alpha-asc';
     const QUIZ_STREAK_STORAGE_KEY = 'vocab_quiz_completed_days';
-    const QUIZ_QUEUE_STORAGE_KEY = 'vocab_quiz_queue_v1';
+    const BASE_VOCAB_STORAGE_KEY = 'my_vocab_list';
+    const BASE_QUEUE_STORAGE_KEY = 'vocab_quiz_queue_v1';
 
     const DISTRACTOR_POOL = [
       'ambiguous', 'candid', 'diligent', 'eloquent', 'frugal', 'hostile',
@@ -727,7 +728,6 @@
     let calendarYear = nowInit.getFullYear();
     let calendarMonth = nowInit.getMonth();
 
-    // Streaks are awarded strictly upon completing a quiz
     function recordDailyQuizCompleted(dateObj = new Date()) {
       const key = toDateKey(dateObj);
       completedQuizDays.add(key);
@@ -879,29 +879,96 @@
       }
     }
 
-    /* ==================== QUIZ ENGINE (QUEUE REORDERING) ==================== */
-    let quizQueueIds = loadQuizQueueIds();
-    let activeQuiz = null;
+    /* ==================== ACCOUNT-SCOPED STORAGE ==================== */
+    function getSyncConfig() {
+      return {
+        url: (localStorage.getItem('sb_project_url') || '').replace(/\/+$/, ''),
+        anonKey: (localStorage.getItem('sb_anon_key') || '').trim(),
+        syncKey: (localStorage.getItem('sb_sync_key') || '').trim()
+      };
+    }
 
-    function loadQuizQueueIds() {
+    function getScopedStorageKey(baseKey, syncKeyOverride = null) {
+      const key = syncKeyOverride !== null ? String(syncKeyOverride).trim() : getSyncConfig().syncKey;
+      const scope = key ? encodeURIComponent(key) : 'default';
+      return `${baseKey}__${scope}`;
+    }
+
+    function loadScopedJson(baseKey, fallback, legacyKey = null) {
+      const scopedKey = getScopedStorageKey(baseKey);
       try {
-        const raw = JSON.parse(localStorage.getItem(QUIZ_QUEUE_STORAGE_KEY) || '[]');
-        if (!Array.isArray(raw)) return [];
-        return raw.map(Number).filter(n => !Number.isNaN(n));
+        const raw = localStorage.getItem(scopedKey);
+        if (raw !== null) {
+          return JSON.parse(raw);
+        }
+        if (legacyKey && localStorage.getItem(legacyKey) !== null) {
+          const legacyVal = JSON.parse(localStorage.getItem(legacyKey));
+          localStorage.setItem(scopedKey, JSON.stringify(legacyVal));
+          return legacyVal;
+        }
+        return fallback;
       } catch {
-        return [];
+        return fallback;
       }
     }
 
+    function saveScopedJson(baseKey, value) {
+      localStorage.setItem(getScopedStorageKey(baseKey), JSON.stringify(value));
+    }
+
+    function extractChinese(parsed) {
+      if (!parsed || typeof parsed !== 'object') return '';
+      const raw = (
+        parsed.chinese ||
+        parsed.chinese_translation ||
+        parsed.chineseTranslation ||
+        parsed.translation_zh ||
+        parsed.translation ||
+        parsed.meaning_zh ||
+        ''
+      ).toString().trim();
+      return toTraditionalChinese(raw);
+    }
+
+    function normalizeVocabItems(rawList, activeSyncKey) {
+      const list = Array.isArray(rawList) ? rawList : [];
+      return list.map((item, idx) => {
+        const singleExample = item.example
+          || (Array.isArray(item.examples) && item.examples[0])
+          || '';
+        const fallbackTs = typeof item.id === 'number' ? item.id : (Date.now() - idx * 60000);
+        const ts = Number(item.addedTimestamp) || fallbackTs;
+        return {
+          ...item,
+          id: Number(item.id) || ts,
+          syncKey: item.syncKey || activeSyncKey || '',
+          chinese: extractChinese(item),
+          example: singleExample,
+          flagged: typeof item.flagged === 'boolean' ? item.flagged : false,
+          addedTimestamp: ts,
+          addedAt: item.addedAt || formatDateTime(ts)
+        };
+      });
+    }
+
+    /* ==================== QUIZ ENGINE (QUEUE REORDERING) ==================== */
+    let quizQueueIds = [];
+    let activeQuiz = null;
+
+    function loadQuizQueueIds() {
+      const raw = loadScopedJson(BASE_QUEUE_STORAGE_KEY, [], BASE_QUEUE_STORAGE_KEY);
+      if (!Array.isArray(raw)) return [];
+      return raw.map(Number).filter(n => !Number.isNaN(n));
+    }
+
     function saveQuizQueueIds() {
-      localStorage.setItem(QUIZ_QUEUE_STORAGE_KEY, JSON.stringify(quizQueueIds));
+      saveScopedJson(BASE_QUEUE_STORAGE_KEY, quizQueueIds);
     }
 
     function syncQuizQueueWithFlaggedWords() {
       const flaggedIds = vocabList.filter(v => Boolean(v.flagged)).map(v => Number(v.id));
       const flaggedSet = new Set(flaggedIds);
 
-      // Keep existing order for words still flagged, remove unflagged/deleted, append newly flagged
       const kept = quizQueueIds.filter(id => flaggedSet.has(id));
       const keptSet = new Set(kept);
       const newlyFlagged = flaggedIds.filter(id => !keptSet.has(id));
@@ -911,7 +978,6 @@
       return quizQueueIds;
     }
 
-    // Reorders wordId within quizQueueIds based on familiarity/result so frequency adapts across quizzes
     function rearrangeWordInQueue(wordId, outcome) {
       const id = Number(wordId);
       syncQuizQueueWithFlaggedWords();
@@ -926,13 +992,10 @@
 
       let targetIndex = 0;
       if (outcome === 'unrecognised') {
-        // Put near the front so it appears again very soon
         targetIndex = 0;
       } else if (outcome === 'not_familiar') {
-        // Put in the upper-middle part of the queue
         targetIndex = Math.min(len, Math.max(1, Math.floor(len * 0.25)));
       } else if (outcome === 'keep_studying') {
-        // Push toward the back so it appears less frequently
         targetIndex = Math.min(len, Math.max(1, Math.floor(len * 0.75)));
       }
 
@@ -1197,7 +1260,6 @@ Return ONLY the sentence text.`;
         return;
       }
 
-      // Fill-in-the-Blank MCQ
       const qData = activeQuiz.mcqQuestions.get(index);
       if (!qData) {
         renderQuizLoading(`Generating sentence for question ${index + 1}...`);
@@ -1370,39 +1432,7 @@ Return ONLY the sentence text.`;
     }
 
     /* ==================== VOCAB BOOK & SYNC ==================== */
-    function extractChinese(parsed) {
-      if (!parsed || typeof parsed !== 'object') return '';
-      const raw = (
-        parsed.chinese ||
-        parsed.chinese_translation ||
-        parsed.chineseTranslation ||
-        parsed.translation_zh ||
-        parsed.translation ||
-        parsed.meaning_zh ||
-        ''
-      ).toString().trim();
-      return toTraditionalChinese(raw);
-    }
-
-    let vocabList = JSON.parse(localStorage.getItem('my_vocab_list') || '[]').map((item, idx) => {
-      const singleExample = item.example
-        || (Array.isArray(item.examples) && item.examples[0])
-        || '';
-      const fallbackTs = typeof item.id === 'number' ? item.id : (Date.now() - idx * 60000);
-      const ts = Number(item.addedTimestamp) || fallbackTs;
-      return {
-        ...item,
-        id: Number(item.id) || ts,
-        chinese: extractChinese(item),
-        example: singleExample,
-        flagged: typeof item.flagged === 'boolean' ? item.flagged : false,
-        addedTimestamp: ts,
-        addedAt: item.addedAt || formatDateTime(ts)
-      };
-    });
-
-    syncQuizQueueWithFlaggedWords();
-
+    let vocabList = [];
     let typingTimer = null;
     let armedDeleteId = null;
     const backgroundTasks = new Map();
@@ -1415,12 +1445,14 @@ Return ONLY the sentence text.`;
       u: 'other'
     };
 
-    function getSyncConfig() {
-      return {
-        url: (localStorage.getItem('sb_project_url') || '').replace(/\/+$/, ''),
-        anonKey: (localStorage.getItem('sb_anon_key') || '').trim(),
-        syncKey: (localStorage.getItem('sb_sync_key') || '').trim()
-      };
+    function loadAccountStateFromStorage() {
+      const cfg = getSyncConfig();
+      const rawVocab = loadScopedJson(BASE_VOCAB_STORAGE_KEY, [], BASE_VOCAB_STORAGE_KEY);
+      vocabList = normalizeVocabItems(rawVocab, cfg.syncKey);
+      quizQueueIds = loadQuizQueueIds();
+      syncQuizQueueWithFlaggedWords();
+      armedDeleteId = null;
+      activeQuiz = null;
     }
 
     function isSyncConfigured() {
@@ -1448,6 +1480,7 @@ Return ONLY the sentence text.`;
         document.getElementById('settingsModal').style.display = 'block';
       }
 
+      loadAccountStateFromStorage();
       saveLocalAndRender();
       renderBackgroundQueue();
       renderStreakTab();
@@ -1498,6 +1531,10 @@ Return ONLY the sentence text.`;
       localStorage.setItem('sb_anon_key', anonKey);
       localStorage.setItem('sb_sync_key', syncKey);
 
+      loadAccountStateFromStorage();
+      saveLocalAndRender();
+      renderQuizHome();
+
       document.getElementById('settingsModal').style.display = 'none';
       await syncFromCloud(true);
     }
@@ -1519,10 +1556,11 @@ Return ONLY the sentence text.`;
       };
     }
 
-    function rowToLocalItem(row) {
+    function rowToLocalItem(row, syncKey) {
       const ts = Number(row.added_timestamp) || Number(row.id) || Date.now();
       return {
         id: Number(row.id),
+        syncKey: row.sync_key || syncKey,
         word: row.word || '',
         pos: row.pos || 'word',
         chinese: toTraditionalChinese(row.chinese || ''),
@@ -1557,9 +1595,10 @@ Return ONLY the sentence text.`;
       const cfg = getSyncConfig();
       if (!cfg.url || !cfg.anonKey || !cfg.syncKey) return;
 
+      const requestedSyncKey = cfg.syncKey;
       setSyncBadge('Syncing...');
       try {
-        const endpoint = `${cfg.url}/rest/v1/vocab_items?sync_key=eq.${encodeURIComponent(cfg.syncKey)}&select=*`;
+        const endpoint = `${cfg.url}/rest/v1/vocab_items?sync_key=eq.${encodeURIComponent(requestedSyncKey)}&select=*`;
         const res = await fetch(endpoint, {
           method: 'GET',
           headers: supabaseHeaders(cfg)
@@ -1571,29 +1610,39 @@ Return ONLY the sentence text.`;
         }
 
         const remoteRows = await res.json();
+        // Guard against race conditions if the user switched sync_key mid-request
+        if (getSyncConfig().syncKey !== requestedSyncKey) return;
+
         const remoteMap = new Map();
-        remoteRows.forEach(r => remoteMap.set(Number(r.id), rowToLocalItem(r)));
+        remoteRows.forEach(r => remoteMap.set(Number(r.id), rowToLocalItem(r, requestedSyncKey)));
 
         const localOnly = [];
         const mergedMap = new Map(remoteMap);
 
         vocabList.forEach(localItem => {
           const id = Number(localItem.id);
-          if (!remoteMap.has(id)) {
-            mergedMap.set(id, localItem);
-            localOnly.push(localItem);
+          const belongsToActiveAccount = !localItem.syncKey || localItem.syncKey === requestedSyncKey;
+          if (belongsToActiveAccount && !remoteMap.has(id)) {
+            const taggedItem = { ...localItem, syncKey: requestedSyncKey };
+            mergedMap.set(id, taggedItem);
+            localOnly.push(taggedItem);
           }
         });
 
         vocabList = Array.from(mergedMap.values());
         syncQuizQueueWithFlaggedWords();
         saveLocalAndRender();
-
-        if (pushLocalOnly && localOnly.length > 0) {
-          await upsertRowsToCloud(localOnly);
+        if (document.getElementById('tab-quiz').classList.contains('active') && !activeQuiz) {
+          renderQuizHome();
         }
 
-        setSyncBadge('Synced ✓', 'ok');
+        if (pushLocalOnly && localOnly.length > 0) {
+          await upsertRowsToCloud(localOnly, requestedSyncKey);
+        }
+
+        if (getSyncConfig().syncKey === requestedSyncKey) {
+          setSyncBadge('Synced ✓', 'ok');
+        }
       } catch (err) {
         console.error('Supabase sync error:', err);
         setSyncBadge('Sync error', 'err');
@@ -1601,13 +1650,17 @@ Return ONLY the sentence text.`;
       }
     }
 
-    async function upsertRowsToCloud(items) {
+    async function upsertRowsToCloud(items, explicitSyncKey = null) {
       const cfg = getSyncConfig();
-      if (!cfg.url || !cfg.anonKey || !cfg.syncKey || !items.length) return;
+      const targetSyncKey = explicitSyncKey || cfg.syncKey;
+      if (!cfg.url || !cfg.anonKey || !targetSyncKey || !items.length) return;
+
+      const matchingItems = items.filter(item => !item.syncKey || item.syncKey === targetSyncKey);
+      if (!matchingItems.length) return;
 
       setSyncBadge('Saving...');
       try {
-        const payload = items.map(item => localItemToRow(item, cfg.syncKey));
+        const payload = matchingItems.map(item => localItemToRow(item, targetSyncKey));
         const res = await fetch(`${cfg.url}/rest/v1/vocab_items`, {
           method: 'POST',
           headers: supabaseHeaders(cfg, {
@@ -1621,7 +1674,9 @@ Return ONLY the sentence text.`;
           throw new Error(`HTTP ${res.status}: ${errText}`);
         }
 
-        setSyncBadge('Synced ✓', 'ok');
+        if (getSyncConfig().syncKey === targetSyncKey) {
+          setSyncBadge('Synced ✓', 'ok');
+        }
       } catch (err) {
         console.error('Supabase upsert error:', err);
         setSyncBadge('Sync error', 'err');
@@ -1629,13 +1684,14 @@ Return ONLY the sentence text.`;
       }
     }
 
-    async function deleteRowFromCloud(id) {
+    async function deleteRowFromCloud(id, explicitSyncKey = null) {
       const cfg = getSyncConfig();
-      if (!cfg.url || !cfg.anonKey || !cfg.syncKey) return;
+      const targetSyncKey = explicitSyncKey || cfg.syncKey;
+      if (!cfg.url || !cfg.anonKey || !targetSyncKey) return;
 
       setSyncBadge('Deleting...');
       try {
-        const endpoint = `${cfg.url}/rest/v1/vocab_items?id=eq.${encodeURIComponent(id)}&sync_key=eq.${encodeURIComponent(cfg.syncKey)}`;
+        const endpoint = `${cfg.url}/rest/v1/vocab_items?id=eq.${encodeURIComponent(id)}&sync_key=eq.${encodeURIComponent(targetSyncKey)}`;
         const res = await fetch(endpoint, {
           method: 'DELETE',
           headers: supabaseHeaders(cfg)
@@ -1646,7 +1702,9 @@ Return ONLY the sentence text.`;
           throw new Error(`HTTP ${res.status}: ${errText}`);
         }
 
-        setSyncBadge('Synced ✓', 'ok');
+        if (getSyncConfig().syncKey === targetSyncKey) {
+          setSyncBadge('Synced ✓', 'ok');
+        }
       } catch (err) {
         console.error('Supabase delete error:', err);
         setSyncBadge('Sync error', 'err');
@@ -1818,6 +1876,7 @@ Return ONLY the sentence text.`;
       wordInput.value = '';
       wordInput.focus();
 
+      const addedForSyncKey = getSyncConfig().syncKey;
       const taskId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const displayLabel = chosenForm && chosenForm !== 'word' ? `${word} (${chosenForm})` : word;
       backgroundTasks.set(taskId, displayLabel);
@@ -1855,6 +1914,7 @@ Return ONLY valid JSON with no markdown fences:
           const nowTs = Date.now();
           const newItem = {
             id: nowTs,
+            syncKey: addedForSyncKey,
             word: parsed.word || word,
             pos: parsed.pos || (chosenForm && chosenForm !== 'word' ? chosenForm : 'word'),
             chinese: extractChinese(parsed),
@@ -1866,11 +1926,24 @@ Return ONLY valid JSON with no markdown fences:
             addedAt: formatDateTime(nowTs)
           };
 
-          vocabList.unshift(newItem);
-          syncQuizQueueWithFlaggedWords();
-          saveLocalAndRender();
-          upsertRowsToCloud([newItem]);
-          setStatus(`Finished & flagged "${newItem.word}" (${newItem.pos})!`);
+          if (getSyncConfig().syncKey === addedForSyncKey) {
+            vocabList.unshift(newItem);
+            syncQuizQueueWithFlaggedWords();
+            saveLocalAndRender();
+            setStatus(`Finished & flagged "${newItem.word}" (${newItem.pos})!`);
+          } else {
+            const existingForAccount = normalizeVocabItems(
+              loadScopedJson(BASE_VOCAB_STORAGE_KEY, [], null),
+              addedForSyncKey
+            );
+            existingForAccount.unshift(newItem);
+            localStorage.setItem(
+              getScopedStorageKey(BASE_VOCAB_STORAGE_KEY, addedForSyncKey),
+              JSON.stringify(existingForAccount)
+            );
+          }
+
+          upsertRowsToCloud([newItem], addedForSyncKey);
         } catch (err) {
           console.error(err);
           const readableErr = err.message === 'EMPTY_RESPONSE'
@@ -1926,29 +1999,31 @@ Return ONLY valid JSON with no markdown fences:
     }
 
     function toggleFlag(id) {
+      const activeSyncKey = getSyncConfig().syncKey;
       let updatedItem = null;
       vocabList = vocabList.map(item => {
         if (item.id === id) {
-          updatedItem = { ...item, flagged: !item.flagged };
+          updatedItem = { ...item, flagged: !item.flagged, syncKey: item.syncKey || activeSyncKey };
           return updatedItem;
         }
         return item;
       });
       syncQuizQueueWithFlaggedWords();
       saveLocalAndRender();
-      if (updatedItem) upsertRowsToCloud([updatedItem]);
+      if (updatedItem) upsertRowsToCloud([updatedItem], activeSyncKey);
     }
 
     function deleteWord(id) {
+      const activeSyncKey = getSyncConfig().syncKey;
       if (armedDeleteId === id) armedDeleteId = null;
       vocabList = vocabList.filter(item => item.id !== id);
       syncQuizQueueWithFlaggedWords();
       saveLocalAndRender();
-      deleteRowFromCloud(id);
+      deleteRowFromCloud(id, activeSyncKey);
     }
 
     function saveLocalAndRender() {
-      localStorage.setItem('my_vocab_list', JSON.stringify(vocabList));
+      saveScopedJson(BASE_VOCAB_STORAGE_KEY, vocabList);
       renderWords();
     }
 
