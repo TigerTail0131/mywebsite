@@ -13,13 +13,14 @@
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
-      --danger: #ef4444;
+      --danger: #dc2626;
+      --danger-dark: #991b1b;
       --flag: #d97706;
       --flag-bg: #fef3c7;
     }
 
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); margin: 0; padding: 20px; line-height: 1.5; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 20px; line-height: 1.5; overflow-x: hidden; }
     .container { max-width: 800px; margin: 0 auto; }
 
     header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
@@ -33,28 +34,28 @@
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-outline { background: white; color: var(--text); border: 1px solid var(--border); text-decoration: none; }
     .btn-outline:hover { background: #f1f5f9; }
-    .btn-danger { background: transparent; color: var(--danger); border: 1px solid #fecaca; padding: 4px 10px; font-size: 0.8rem; }
-    .btn-danger:hover { background: #fef2f2; }
 
     .btn-flag {
       background: white; color: var(--muted); border: 1px solid var(--border);
-      padding: 4px 10px; font-size: 0.8rem; border-radius: 8px; cursor: pointer; font-weight: 600;
+      padding: 5px 12px; font-size: 0.82rem; border-radius: 8px; cursor: pointer; font-weight: 600;
+      margin-top: 8px; display: inline-flex; align-items: center; gap: 5px;
     }
     .btn-flag.active {
       background: var(--flag-bg); color: var(--flag); border-color: #fcd34d;
     }
 
-    .card {
+    .panel {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
 
     .input-wrapper { position: relative; }
-    input[type="text"], input[type="password"] {
-      flex: 1; width: 100%; padding: 12px 14px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 1rem;
+    input[type="text"], input[type="password"], select {
+      padding: 11px 14px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.98rem; background: #ffffff; color: var(--text);
     }
-    input[type="text"]:focus, input[type="password"]:focus {
+    input[type="text"], input[type="password"] { flex: 1; width: 100%; }
+    input[type="text"]:focus, input[type="password"]:focus, select:focus {
       outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
 
@@ -87,18 +88,68 @@
     .prediction-item:hover { background: #eff6ff; color: var(--primary); }
     .prediction-hint { font-size: 0.8rem; color: var(--muted); margin-left: 10px; white-space: nowrap; }
 
-    .toolbar { margin-bottom: 16px; position: relative; }
+    .controls-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      margin-bottom: 16px; position: relative;
+    }
+    .search-wrap { flex: 2; min-width: 210px; position: relative; }
+    .filter-group { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 240px; }
+    .filter-group select { flex: 1; min-width: 130px; }
 
-    .word-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-    .word-actions { display: flex; align-items: center; gap: 8px; }
+    /* Slide-to-Delete Vocab Card */
+    .swipe-container {
+      position: relative;
+      margin-bottom: 16px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--danger);
+    }
+    .swipe-container.armed {
+      background: var(--danger-dark);
+    }
+    .delete-backdrop {
+      position: absolute;
+      top: 0; right: 0; bottom: 0;
+      width: 132px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      gap: 4px;
+      pointer-events: none;
+    }
+    .delete-bin-icon { font-size: 1.5rem; line-height: 1; }
+
+    .vocab-card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      transform: translateX(0px);
+      transition: transform 0.2s ease;
+      touch-action: pan-y;
+      user-select: none;
+    }
+    .vocab-card.dragging { transition: none; }
+
+    .word-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
     .word-title { font-size: 1.35rem; font-weight: 700; margin: 0; }
     .pos { font-size: 0.85rem; color: var(--primary); font-weight: 600; background: #eff6ff; padding: 2px 8px; border-radius: 6px; margin-left: 8px; }
-    .definition { font-weight: 500; margin: 8px 0 12px; }
+    .chinese-meaning { font-size: 1.05rem; font-weight: 600; color: #0f766e; background: #f0fdfa; border: 1px solid #ccfbf1; padding: 4px 10px; border-radius: 8px; }
+    .added-time { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+
+    .definition { font-weight: 500; margin: 12px 0; }
     .example-box {
       background: #f8fafc; border-left: 3px solid var(--primary);
       padding: 10px 14px; border-radius: 6px; margin: 10px 0; color: #1e293b;
     }
     .collocations { font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
+    .slide-tip { font-size: 0.76rem; color: var(--muted); margin-top: 8px; }
 
     #apiModal { display: none; background: #fffbeb; border: 1px solid #fde68a; }
     .status { font-size: 0.9rem; color: var(--muted); margin-top: 10px; }
@@ -115,19 +166,19 @@
     </header>
 
     <!-- API Key Setup Box -->
-    <div id="apiModal" class="card">
+    <div id="apiModal" class="panel">
       <strong>OpenRouter API Key (Saved locally in your browser only)</strong>
       <p style="font-size: 0.85rem; color: var(--muted); margin: 6px 0 12px;">
         Get a free key at <strong>openrouter.ai</strong>. Your key is stored in your browser's LocalStorage and never uploaded to GitHub.
       </p>
-      <div class="input-group" style="display: flex; gap: 10px;">
+      <div style="display: flex; gap: 10px;">
         <input type="password" id="apiKeyInput" placeholder="Paste your sk-or-v1-... key here" />
         <button class="btn" onclick="saveApiKey()">Save Key</button>
       </div>
     </div>
 
     <!-- Type Word & Live Predictions Box -->
-    <div class="card">
+    <div class="panel">
       <div class="input-wrapper">
         <input
           type="text"
@@ -142,17 +193,31 @@
       <div id="statusMsg" class="status"></div>
     </div>
 
-    <!-- Search Saved Words with Search Predictions -->
-    <div class="toolbar">
-      <input
-        type="text"
-        id="searchInput"
-        placeholder="Search saved words..."
-        autocomplete="off"
-        oninput="handleSearchInput()"
-        onfocus="handleSearchInput()"
-      />
-      <div id="searchPredictionsBox" class="predictions-box"></div>
+    <!-- Search, Flag Filter & Date/Alphabetical Sort -->
+    <div class="controls-bar">
+      <div class="search-wrap">
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search saved words or Chinese..."
+          autocomplete="off"
+          oninput="handleSearchInput()"
+          onfocus="handleSearchInput()"
+        />
+        <div id="searchPredictionsBox" class="predictions-box"></div>
+      </div>
+      <div class="filter-group">
+        <select id="flagFilter" onchange="renderWords()" aria-label="Filter by flag">
+          <option value="all">All Words</option>
+          <option value="flagged">🚩 Flagged Only</option>
+          <option value="unflagged">🏳️ Unflagged Only</option>
+        </select>
+        <select id="sortOrder" onchange="renderWords()" aria-label="Sort vocabulary">
+          <option value="alpha-asc" selected>Sort: A → Z (Default)</option>
+          <option value="date-desc">Sort: Newest Added</option>
+          <option value="date-asc">Sort: Oldest Added</option>
+        </select>
+      </div>
     </div>
 
     <!-- Word List -->
@@ -160,20 +225,40 @@
   </div>
 
   <script>
-    // Normalize legacy data so every word has a boolean `flagged` property and a single `example` string
-    let vocabList = JSON.parse(localStorage.getItem('my_vocab_list') || '[]').map(item => {
+    const DEFAULT_SORT = 'alpha-asc';
+
+    function formatDateTime(ts) {
+      const d = new Date(ts || Date.now());
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleString([], {
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    let vocabList = JSON.parse(localStorage.getItem('my_vocab_list') || '[]').map((item, idx) => {
       const singleExample = item.example
         || (Array.isArray(item.examples) && item.examples[0])
         || '';
+      const fallbackTs = typeof item.id === 'number' ? item.id : (Date.now() - idx * 60000);
+      const ts = item.addedTimestamp || fallbackTs;
       return {
         ...item,
+        chinese: item.chinese || '',
         example: singleExample,
-        flagged: typeof item.flagged === 'boolean' ? item.flagged : false
+        flagged: typeof item.flagged === 'boolean' ? item.flagged : false,
+        addedTimestamp: ts,
+        addedAt: item.addedAt || formatDateTime(ts)
       };
     });
 
     let typingTimer = null;
     let isGenerating = false;
+    // Tracks card IDs currently revealing the delete bin after a first left-slide
+    let armedDeleteId = null;
 
     const POS_MAP = {
       n: 'noun',
@@ -184,6 +269,7 @@
     };
 
     window.onload = () => {
+      document.getElementById('sortOrder').value = DEFAULT_SORT;
       const savedKey = localStorage.getItem('openrouter_api_key');
       if (!savedKey) {
         document.getElementById('apiModal').style.display = 'block';
@@ -193,12 +279,17 @@
       saveAndRender();
     };
 
-    // Hide search predictions when clicking outside the search area
     document.addEventListener('click', (e) => {
       const searchBox = document.getElementById('searchPredictionsBox');
       const searchInput = document.getElementById('searchInput');
       if (!searchBox.contains(e.target) && e.target !== searchInput) {
         searchBox.style.display = 'none';
+      }
+
+      // Reset armed delete state if clicking outside an armed card
+      if (armedDeleteId !== null && !e.target.closest(`[data-card-id="${armedDeleteId}"]`)) {
+        armedDeleteId = null;
+        renderWords();
       }
     });
 
@@ -324,18 +415,19 @@
       isGenerating = true;
       wordInput.disabled = true;
       const formLabel = chosenForm && chosenForm !== 'word' ? ` as a ${chosenForm}` : '';
-      setStatus(`Saving & flagging "${word}" and generating one sentence${formLabel}...`);
+      setStatus(`Saving & flagging "${word}" and generating Chinese meaning + one sentence${formLabel}...`);
 
       const formInstruction = chosenForm && chosenForm !== 'word'
-        ? `Specifically analyze and use it ONLY as a "${chosenForm}". Set "pos" to "${chosenForm}", give the definition for its "${chosenForm}" meaning, and write ONLY ONE natural example sentence where "${word}" is used strictly as a ${chosenForm}.`
-        : `Identify its primary part of speech, give a clear definition, and write ONLY ONE natural example sentence.`;
+        ? `Specifically analyze and use it ONLY as a "${chosenForm}". Set "pos" to "${chosenForm}", give the English definition and Chinese translation for its "${chosenForm}" meaning, and write ONLY ONE natural example sentence where "${word}" is used strictly as a ${chosenForm}.`
+        : `Identify its primary part of speech, give a clear English definition, concise Chinese translation, and write ONLY ONE natural example sentence.`;
 
       const prompt = `Analyze the English vocabulary word or phrase: "${word}". ${formInstruction}
 Return ONLY valid JSON with no markdown code fences and no extra text, using this exact structure:
 {
   "word": "${word}",
   "pos": "${chosenForm && chosenForm !== 'word' ? chosenForm : 'part of speech (e.g., adjective, verb, noun)'}",
-  "definition": "clear, concise definition",
+  "chinese": "concise Chinese translation (Traditional/Simplified matching meaning)",
+  "definition": "clear, concise English definition",
   "example": "one single natural example sentence using the word",
   "collocations": "2-3 common word pairings or synonyms"
 }`;
@@ -360,16 +452,19 @@ Return ONLY valid JSON with no markdown code fences and no extra text, using thi
         rawText = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
 
         const parsed = JSON.parse(rawText);
+        const nowTs = Date.now();
 
-        // Flag every newly added word automatically for future quiz use
         vocabList.unshift({
-          id: Date.now(),
+          id: nowTs,
           word: parsed.word || word,
           pos: parsed.pos || (chosenForm !== 'word' ? chosenForm : 'word'),
+          chinese: parsed.chinese || '',
           definition: parsed.definition || '',
           example: parsed.example || '',
           collocations: parsed.collocations || '',
-          flagged: true
+          flagged: true,
+          addedTimestamp: nowTs,
+          addedAt: formatDateTime(nowTs)
         });
 
         saveAndRender();
@@ -399,6 +494,7 @@ Return ONLY valid JSON with no markdown code fences and no extra text, using thi
 
       const matches = vocabList.filter(item =>
         item.word.toLowerCase().includes(query) ||
+        (item.chinese && item.chinese.toLowerCase().includes(query)) ||
         (item.pos && item.pos.toLowerCase().includes(query)) ||
         (item.definition && item.definition.toLowerCase().includes(query))
       ).slice(0, 6);
@@ -410,7 +506,7 @@ Return ONLY valid JSON with no markdown code fences and no extra text, using thi
 
       box.innerHTML = matches.map(item => `
         <button type="button" class="prediction-item" onclick="selectSearchPrediction('${escapeAttr(item.word)}')">
-          <span><strong>${escapeHTML(item.word)}</strong> (${escapeHTML(item.pos || 'word')})</span>
+          <span><strong>${escapeHTML(item.word)}</strong> (${escapeHTML(item.pos || 'word')}) ${item.chinese ? `- ${escapeHTML(item.chinese)}` : ''}</span>
           <span class="prediction-hint">${item.flagged ? '🚩 Flagged' : 'Select'}</span>
         </button>
       `).join('');
@@ -433,7 +529,7 @@ Return ONLY valid JSON with no markdown code fences and no extra text, using thi
     }
 
     function deleteWord(id) {
-      if (!confirm('Delete this word?')) return;
+      if (armedDeleteId === id) armedDeleteId = null;
       vocabList = vocabList.filter(item => item.id !== id);
       saveAndRender();
     }
@@ -443,53 +539,197 @@ Return ONLY valid JSON with no markdown code fences and no extra text, using thi
       renderWords();
     }
 
-    // Bold occurrences of the target word (and common inflected extensions) inside the example sentence
     function formatSentenceWithBoldWord(sentence, targetWord) {
       const escapedSentence = escapeHTML(sentence || '');
       const cleanWord = (targetWord || '').trim();
       if (!cleanWord) return escapedSentence;
 
       const escapedTarget = escapeRegex(escapeHTML(cleanWord));
-      // Match whole word or word + common suffixes (e.g., s, es, ed, ing, ly, d)
       const regex = new RegExp(`\\b(${escapedTarget}(?:s|es|ed|ing|ly|d)?)\\b`, 'gi');
       return escapedSentence.replace(regex, '<strong>$1</strong>');
     }
 
-    function renderWords() {
+    function getFilteredAndSortedWords() {
       const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const flagFilter = document.getElementById('flagFilter').value;
+      const sortOrder = document.getElementById('sortOrder').value || DEFAULT_SORT;
+
+      const filtered = vocabList.filter(item => {
+        if (flagFilter === 'flagged' && !item.flagged) return false;
+        if (flagFilter === 'unflagged' && item.flagged) return false;
+
+        if (!query) return true;
+        return (
+          item.word.toLowerCase().includes(query) ||
+          (item.chinese && item.chinese.toLowerCase().includes(query)) ||
+          (item.definition && item.definition.toLowerCase().includes(query)) ||
+          (item.pos && item.pos.toLowerCase().includes(query))
+        );
+      });
+
+      return filtered.sort((a, b) => {
+        if (sortOrder === 'date-desc') {
+          return (b.addedTimestamp || 0) - (a.addedTimestamp || 0);
+        }
+        if (sortOrder === 'date-asc') {
+          return (a.addedTimestamp || 0) - (b.addedTimestamp || 0);
+        }
+        // Default: Alphabetical order (A -> Z)
+        return a.word.localeCompare(b.word, undefined, { sensitivity: 'base' });
+      });
+    }
+
+    function attachSlideToDelete(cardEl, containerEl, id) {
+      let startX = 0;
+      let startY = 0;
+      let currentX = 0;
+      let isDragging = false;
+      let lockedHorizontal = false;
+      const revealOffset = -120;
+      const threshold = -55;
+
+      function setOffset(x, animate = false) {
+        if (animate) {
+          cardEl.classList.remove('dragging');
+        } else {
+          cardEl.classList.add('dragging');
+        }
+        cardEl.style.transform = `translateX(${x}px)`;
+      }
+
+      function onStart(clientX, clientY, target) {
+        if (target.closest('button')) return;
+        startX = clientX;
+        startY = clientY;
+        currentX = armedDeleteId === id ? revealOffset : 0;
+        isDragging = true;
+        lockedHorizontal = false;
+      }
+
+      function onMove(clientX, clientY, e) {
+        if (!isDragging) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+
+        if (!lockedHorizontal) {
+          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+            lockedHorizontal = true;
+          } else if (Math.abs(dy) > 10) {
+            isDragging = false;
+            return;
+          } else {
+            return;
+          }
+        }
+
+        if (e && e.cancelable) e.preventDefault();
+        const base = armedDeleteId === id ? revealOffset : 0;
+        const nextX = Math.min(0, Math.max(-150, base + dx));
+        currentX = nextX;
+        setOffset(nextX, false);
+      }
+
+      function onEnd() {
+        if (!isDragging) return;
+        isDragging = false;
+        const delta = currentX - (armedDeleteId === id ? revealOffset : 0);
+
+        // Second left slide while already armed -> confirm deletion
+        if (armedDeleteId === id && delta < -25) {
+          setOffset(-320, true);
+          setTimeout(() => deleteWord(id), 160);
+          return;
+        }
+
+        // First left slide past threshold -> show red bin panel
+        if (currentX <= threshold) {
+          armedDeleteId = id;
+          containerEl.classList.add('armed');
+          setOffset(revealOffset, true);
+        } else {
+          if (armedDeleteId === id) armedDeleteId = null;
+          containerEl.classList.remove('armed');
+          setOffset(0, true);
+        }
+      }
+
+      cardEl.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        onStart(t.clientX, t.clientY, e.target);
+      }, { passive: true });
+
+      cardEl.addEventListener('touchmove', (e) => {
+        const t = e.touches[0];
+        onMove(t.clientX, t.clientY, e);
+      }, { passive: false });
+
+      cardEl.addEventListener('touchend', onEnd);
+
+      cardEl.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        onStart(e.clientX, e.clientY, e.target);
+
+        const handleMouseMove = (moveEvent) => onMove(moveEvent.clientX, moveEvent.clientY, moveEvent);
+        const handleMouseUp = () => {
+          onEnd();
+          window.removeEventListener('mousemove', handleMouseMove);
+          window.removeEventListener('mouseup', handleMouseUp);
+        };
+
+        window.addEventListener('mousemove', handleMouseMove);
+        window.addEventListener('mouseup', handleMouseUp);
+      });
+    }
+
+    function renderWords() {
       const container = document.getElementById('wordList');
+      const items = getFilteredAndSortedWords();
 
-      const filtered = vocabList.filter(item =>
-        !query ||
-        item.word.toLowerCase().includes(query) ||
-        item.definition.toLowerCase().includes(query) ||
-        (item.pos && item.pos.toLowerCase().includes(query))
-      );
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<p style="text-align:center; color:var(--muted); margin-top:40px;">No words found. Start typing above to add your first word!</p>`;
+      if (items.length === 0) {
+        container.innerHTML = `<p style="text-align:center; color:var(--muted); margin-top:40px;">No matching words found.</p>`;
         return;
       }
 
-      container.innerHTML = filtered.map(item => `
-        <div class="card">
-          <div class="word-header">
-            <div>
-              <span class="word-title">${escapeHTML(item.word)}</span>
-              <span class="pos">${escapeHTML(item.pos)}</span>
+      container.innerHTML = items.map(item => {
+        const isArmed = armedDeleteId === item.id;
+        return `
+          <div class="swipe-container ${isArmed ? 'armed' : ''}" data-card-id="${item.id}">
+            <div class="delete-backdrop" aria-hidden="true">
+              <span class="delete-bin-icon">🗑️</span>
+              <span>${isArmed ? 'Slide again to delete' : 'Slide to delete'}</span>
             </div>
-            <div class="word-actions">
-              <button type="button" class="btn-flag ${item.flagged ? 'active' : ''}" onclick="toggleFlag(${item.id})">
-                ${item.flagged ? '🚩 Flagged' : '🏳️ Flag'}
-              </button>
-              <button type="button" class="btn btn-danger" onclick="deleteWord(${item.id})">Delete</button>
+            <div class="vocab-card" style="transform: translateX(${isArmed ? -120 : 0}px);">
+              <div class="word-top">
+                <div>
+                  <div>
+                    <span class="word-title">${escapeHTML(item.word)}</span>
+                    <span class="pos">${escapeHTML(item.pos)}</span>
+                  </div>
+                  <button type="button" class="btn-flag ${item.flagged ? 'active' : ''}" onclick="toggleFlag(${item.id})">
+                    ${item.flagged ? '🚩 Flagged' : '🏳️ Flag'}
+                  </button>
+                </div>
+                <div style="text-align: right;">
+                  ${item.chinese ? `<div class="chinese-meaning">${escapeHTML(item.chinese)}</div>` : ''}
+                  <div class="added-time" style="margin-top: 4px;">Added: ${escapeHTML(item.addedAt || formatDateTime(item.addedTimestamp))}</div>
+                </div>
+              </div>
+              <div class="definition">${escapeHTML(item.definition)}</div>
+              <div class="example-box">${formatSentenceWithBoldWord(item.example, item.word)}</div>
+              <div class="collocations"><strong>Collocations / Notes:</strong> ${escapeHTML(item.collocations || '')}</div>
+              <div class="slide-tip">← Slide left once to reveal bin, slide left again to delete</div>
             </div>
           </div>
-          <div class="definition">${escapeHTML(item.definition)}</div>
-          <div class="example-box">${formatSentenceWithBoldWord(item.example, item.word)}</div>
-          <div class="collocations"><strong>Collocations / Notes:</strong> ${escapeHTML(item.collocations || '')}</div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+
+      items.forEach(item => {
+        const swipeEl = container.querySelector(`[data-card-id="${item.id}"]`);
+        const cardEl = swipeEl ? swipeEl.querySelector('.vocab-card') : null;
+        if (swipeEl && cardEl) {
+          attachSlideToDelete(cardEl, swipeEl, item.id);
+        }
+      });
     }
 
     function escapeHTML(str) {
