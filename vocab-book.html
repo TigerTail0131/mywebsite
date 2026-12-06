@@ -39,14 +39,45 @@
       padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
 
-    .input-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    .input-wrapper { position: relative; }
+    .input-group { display: flex; gap: 10px; }
     input[type="text"], input[type="password"] {
-      flex: 1; min-width: 200px; padding: 10px 14px; border: 1px solid var(--border);
+      flex: 1; width: 100%; padding: 12px 14px; border: 1px solid var(--border);
       border-radius: 8px; font-size: 1rem;
     }
+    input[type="text"]:focus, input[type="password"]:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
 
-    .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
-    .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    /* Live Prediction Dropdown */
+    .predictions-box {
+      display: none;
+      margin-top: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    }
+    .prediction-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      padding: 10px 14px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 0.98rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .prediction-item:last-child { border-bottom: none; }
+    .prediction-item:hover { background: #eff6ff; color: var(--primary); }
+    .prediction-hint { font-size: 0.8rem; color: var(--muted); }
+
+    .toolbar { margin-bottom: 16px; }
 
     .word-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
     .word-title { font-size: 1.35rem; font-weight: 700; margin: 0; }
@@ -56,11 +87,8 @@
     .examples li { margin-bottom: 6px; }
     .collocations { font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
 
-    .hidden-study .study-hide { filter: blur(6px); user-select: none; cursor: pointer; transition: filter 0.2s; }
-    .hidden-study .study-hide:hover { filter: blur(0); }
-
     #apiModal { display: none; background: #fffbeb; border: 1px solid #fde68a; }
-    .status { font-size: 0.9rem; color: var(--muted); margin-top: 8px; }
+    .status { font-size: 0.9rem; color: var(--muted); margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -85,28 +113,25 @@
       </div>
     </div>
 
-    <!-- Add New Word Box -->
+    <!-- Type Word & Live Predictions Box -->
     <div class="card">
-      <div class="input-group">
-        <input type="text" id="wordInput" placeholder="Enter an English word or phrase (e.g., ephemeral)..." onkeydown="if(event.key==='Enter') addWord()" />
-        <input type="text" id="contextInput" placeholder="Optional context (e.g., formal essay, science)" onkeydown="if(event.key==='Enter') addWord()" />
-        <button class="btn" id="addBtn" onclick="addWord()">✨ Add & Generate</button>
+      <div class="input-wrapper">
+        <input
+          type="text"
+          id="wordInput"
+          placeholder="Start typing a word (e.g., ephem...)..."
+          autocomplete="off"
+          oninput="handleTyping()"
+          onkeydown="if(event.key==='Enter') selectPrediction(this.value.trim(), '')"
+        />
+        <div id="predictionsBox" class="predictions-box"></div>
       </div>
       <div id="statusMsg" class="status"></div>
     </div>
 
-    <!-- Search & Tools -->
+    <!-- Search Saved Words -->
     <div class="toolbar">
-      <input type="text" id="searchInput" placeholder="Search saved words..." oninput="renderWords()" style="max-width: 260px;" />
-      <div class="toolbar-actions">
-        <button class="btn btn-outline" id="studyBtn" onclick="toggleStudyMode()">🙈 Study Mode: OFF</button>
-        <button class="btn btn-outline" onclick="exportCSV()">📥 Export Anki CSV</button>
-        <button class="btn btn-outline" onclick="exportJSON()">💾 Backup JSON</button>
-        <label class="btn btn-outline" style="margin:0; cursor: pointer;">
-          📤 Restore
-          <input type="file" accept=".json" onchange="importJSON(event)" style="display:none;" />
-        </label>
-      </div>
+      <input type="text" id="searchInput" placeholder="Search saved words..." oninput="renderWords()" />
     </div>
 
     <!-- Word List -->
@@ -115,7 +140,16 @@
 
   <script>
     let vocabList = JSON.parse(localStorage.getItem('my_vocab_list') || '[]');
-    let studyMode = false;
+    let typingTimer = null;
+    let isGenerating = false;
+
+    const POS_MAP = {
+      n: 'noun',
+      v: 'verb',
+      adj: 'adjective',
+      adv: 'adverb',
+      u: 'other'
+    };
 
     window.onload = () => {
       const savedKey = localStorage.getItem('openrouter_api_key');
@@ -144,29 +178,126 @@
       document.getElementById('statusMsg').textContent = msg;
     }
 
-    async function addWord() {
+    function handleTyping() {
+      clearTimeout(typingTimer);
+      const query = document.getElementById('wordInput').value.trim();
+      const box = document.getElementById('predictionsBox');
+
+      if (!query) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+
+      typingTimer = setTimeout(() => fetchPredictions(query), 250);
+    }
+
+    async function fetchPredictions(query) {
+      const box = document.getElementById('predictionsBox');
+      try {
+        // Fetch prefix matches + part-of-speech tags from Datamuse
+        const res = await fetch(`https://api.datamuse.com/sug?s=${encodeURIComponent(query)}&max=10`);
+        const suggestions = await res.json();
+
+        // Also fetch exact word parts of speech if the user typed a complete word
+        const exactRes = await fetch(`https://api.datamuse.com/words?sp=${encodeURIComponent(query)}&md=p&max=1`);
+        const exactData = await exactRes.json();
+
+        const options = [];
+        const seen = new Set();
+
+        // Expand exact match into all its valid word forms (e.g. "run (verb)", "run (noun)")
+        if (exactData.length > 0 && Array.isArray(exactData[0].tags)) {
+          const word = exactData[0].word;
+          exactData[0].tags.forEach(tag => {
+            if (POS_MAP[tag] && POS_MAP[tag] !== 'other') {
+              const form = POS_MAP[tag];
+              const key = `${word.toLowerCase()}|${form}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                options.push({ word, form });
+              }
+            }
+          });
+        }
+
+        // Fetch part-of-speech tags for top prefix predictions
+        const topWords = suggestions.slice(0, 6).map(s => s.word);
+        if (topWords.length > 0) {
+          const detailPromises = topWords.map(w =>
+            fetch(`https://api.datamuse.com/words?sp=${encodeURIComponent(w)}&md=p&max=1`).then(r => r.json())
+          );
+          const details = await Promise.all(detailPromises);
+
+          details.forEach(arr => {
+            if (arr.length > 0) {
+              const item = arr[0];
+              const tags = Array.isArray(item.tags) ? item.tags.filter(t => POS_MAP[t] && POS_MAP[t] !== 'other') : [];
+              if (tags.length > 0) {
+                tags.forEach(t => {
+                  const form = POS_MAP[t];
+                  const key = `${item.word.toLowerCase()}|${form}`;
+                  if (!seen.has(key) && options.length < 8) {
+                    seen.add(key);
+                    options.push({ word: item.word, form });
+                  }
+                });
+              } else {
+                const key = `${item.word.toLowerCase()}|word`;
+                if (!seen.has(key) && options.length < 8) {
+                  seen.add(key);
+                  options.push({ word: item.word, form: 'word' });
+                }
+              }
+            }
+          });
+        }
+
+        if (options.length === 0) {
+          box.style.display = 'none';
+          return;
+        }
+
+        box.innerHTML = options.map(opt => `
+          <button type="button" class="prediction-item" onclick="selectPrediction('${escapeAttr(opt.word)}', '${escapeAttr(opt.form)}')">
+            <span><strong>${escapeHTML(opt.word)}</strong> (${escapeHTML(opt.form)})</span>
+            <span class="prediction-hint">+ Save & generate</span>
+          </button>
+        `).join('');
+        box.style.display = 'block';
+      } catch (err) {
+        console.error('Prediction error:', err);
+      }
+    }
+
+    async function selectPrediction(word, chosenForm) {
+      if (!word || isGenerating) return;
+
       const apiKey = localStorage.getItem('openrouter_api_key');
       if (!apiKey) {
         document.getElementById('apiModal').style.display = 'block';
         return alert('Please paste your OpenRouter API key first.');
       }
 
+      const box = document.getElementById('predictionsBox');
       const wordInput = document.getElementById('wordInput');
-      const contextInput = document.getElementById('contextInput');
-      const word = wordInput.value.trim();
-      const context = contextInput.value.trim();
+      box.style.display = 'none';
+      wordInput.value = chosenForm && chosenForm !== 'word' ? `${word} (${chosenForm})` : word;
 
-      if (!word) return;
+      isGenerating = true;
+      wordInput.disabled = true;
+      const formLabel = chosenForm && chosenForm !== 'word' ? ` as a ${chosenForm}` : '';
+      setStatus(`Saving "${word}" and generating sentences${formLabel}...`);
 
-      const btn = document.getElementById('addBtn');
-      btn.disabled = true;
-      setStatus(`Generating definition and sentences for "${word}"...`);
+      const formInstruction = chosenForm && chosenForm !== 'word'
+        ? `Specifically analyze and use it ONLY as a "${chosenForm}". Set "pos" to "${chosenForm}", give the definition for its "${chosenForm}" meaning, and write 3 example sentences where "${word}" is used strictly as a ${chosenForm}.`
+        : `Identify its primary part of speech, give a clear definition, and write 3 natural example sentences.`;
 
-      const prompt = `Analyze the vocabulary word or phrase: "${word}". ${context ? `Target context/register: ${context}.` : ''}
+      const prompt = `Analyze the English vocabulary word or phrase: "${word}". ${formInstruction}
 Return ONLY valid JSON with no markdown code fences and no extra text, using this exact structure:
 {
   "word": "${word}",
-  "pos": "part of speech (e.g., adjective, verb, noun)",
+  "pos": "${chosenForm && chosenForm !== 'word' ? chosenForm : 'part of speech (e.g., adjective, verb, noun)'}",
   "definition": "clear, concise definition",
   "examples": [
     "natural example sentence 1",
@@ -193,9 +324,8 @@ Return ONLY valid JSON with no markdown code fences and no extra text, using thi
         if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
 
         let rawText = data.choices[0].message.content.trim();
-        // Strip markdown backticks if the model includes them
         rawText = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
-        
+
         const parsed = JSON.parse(rawText);
 
         vocabList.unshift({
@@ -205,13 +335,14 @@ Return ONLY valid JSON with no markdown code fences and no extra text, using thi
 
         saveAndRender();
         wordInput.value = '';
-        contextInput.value = '';
-        setStatus(`Added "${parsed.word}"!`);
+        setStatus(`Added "${parsed.word}" (${parsed.pos})!`);
       } catch (err) {
         console.error(err);
         setStatus(`Error: ${err.message}`);
       } finally {
-        btn.disabled = false;
+        isGenerating = false;
+        wordInput.disabled = false;
+        wordInput.focus();
       }
     }
 
@@ -226,25 +357,18 @@ Return ONLY valid JSON with no markdown code fences and no extra text, using thi
       renderWords();
     }
 
-    function toggleStudyMode() {
-      studyMode = !studyMode;
-      const btn = document.getElementById('studyBtn');
-      btn.textContent = studyMode ? '👁️ Study Mode: ON (Tap to peek)' : '🙈 Study Mode: OFF';
-      renderWords();
-    }
-
     function renderWords() {
       const query = document.getElementById('searchInput').value.toLowerCase();
       const container = document.getElementById('wordList');
-      container.className = studyMode ? 'hidden-study' : '';
 
       const filtered = vocabList.filter(item =>
         item.word.toLowerCase().includes(query) ||
-        item.definition.toLowerCase().includes(query)
+        item.definition.toLowerCase().includes(query) ||
+        (item.pos && item.pos.toLowerCase().includes(query))
       );
 
       if (filtered.length === 0) {
-        container.innerHTML = `<p style="text-align:center; color:var(--muted); margin-top:40px;">No words found. Add your first word above!</p>`;
+        container.innerHTML = `<p style="text-align:center; color:var(--muted); margin-top:40px;">No words found. Start typing above to add your first word!</p>`;
         return;
       }
 
@@ -257,11 +381,11 @@ Return ONLY valid JSON with no markdown code fences and no extra text, using thi
             </div>
             <button class="btn btn-danger" onclick="deleteWord(${item.id})">Delete</button>
           </div>
-          <div class="definition study-hide">${escapeHTML(item.definition)}</div>
-          <ul class="examples study-hide">
+          <div class="definition">${escapeHTML(item.definition)}</div>
+          <ul class="examples">
             ${item.examples.map(ex => `<li>${escapeHTML(ex)}</li>`).join('')}
           </ul>
-          <div class="collocations study-hide"><strong>Collocations / Notes:</strong> ${escapeHTML(item.collocations || '')}</div>
+          <div class="collocations"><strong>Collocations / Notes:</strong> ${escapeHTML(item.collocations || '')}</div>
         </div>
       `).join('');
     }
@@ -272,48 +396,8 @@ Return ONLY valid JSON with no markdown code fences and no extra text, using thi
       }[tag]));
     }
 
-    function exportCSV() {
-      if (vocabList.length === 0) return alert('No words to export!');
-      const rows = vocabList.map(item => {
-        const front = `"${item.word.replace(/"/g, '""')} (${item.pos})"`;
-        const backContent = `${item.definition}<br><br><ul>${item.examples.map(e => `<li>${e}</li>`).join('')}</ul>`;
-        const back = `"${backContent.replace(/"/g, '""')}"`;
-        return `${front},${back}`;
-      });
-      downloadFile(rows.join('\n'), 'vocab_anki_import.csv', 'text/csv');
-    }
-
-    function exportJSON() {
-      downloadFile(JSON.stringify(vocabList, null, 2), 'vocab_backup.json', 'application/json');
-    }
-
-    function importJSON(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const imported = JSON.parse(e.target.result);
-          if (Array.isArray(imported)) {
-            vocabList = imported;
-            saveAndRender();
-            setStatus('Backup restored successfully!');
-          }
-        } catch {
-          alert('Invalid JSON backup file.');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function downloadFile(content, filename, type) {
-      const blob = new Blob([content], { type });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
+    function escapeAttr(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
   </script>
 </body>
