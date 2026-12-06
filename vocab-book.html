@@ -248,7 +248,10 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+    }
+    .flashcard-stage:hover {
+      border-color: #cbd5e1;
     }
     .flashcard-word {
       font-size: 2rem;
@@ -266,7 +269,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 10px;
     }
     .familiarity-btn {
       width: 100%;
@@ -416,16 +419,6 @@
     .fire-icon {
       font-size: 1.15rem;
       line-height: 1;
-    }
-    .streak-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
     }
 
     /* Bottom Navigation Bar */
@@ -599,13 +592,10 @@
         </div>
         <div class="calendar-grid" id="calendarDays"></div>
 
-        <div class="streak-actions">
+        <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
           <span id="streakStatusText" class="settings-hint" style="margin: 0;">
-            Complete a daily quiz to light up 🔥 on today's date and keep your streak going.
+            Complete a quiz round each day to earn 🔥 and keep your streak going.
           </span>
-          <button type="button" id="toggleTodayQuizBtn" class="btn btn-sm" onclick="toggleTodayQuizCompletion()">
-            Mark Today's Quiz Done
-          </button>
         </div>
       </div>
     </section>
@@ -630,13 +620,7 @@
   <script>
     const DEFAULT_SORT = 'alpha-asc';
     const QUIZ_STREAK_STORAGE_KEY = 'vocab_quiz_completed_days';
-    const REVIEW_SCHEDULE_STORAGE_KEY = 'vocab_review_schedule_v1';
-
-    const FAMILIARITY_DELAY_MS = {
-      unrecognised: 10 * 60 * 1000,         // 10 mins
-      not_familiar: 60 * 60 * 1000,         // 1 hour
-      keep_studying: 24 * 60 * 60 * 1000    // 24 hours
-    };
+    const QUIZ_QUEUE_STORAGE_KEY = 'vocab_quiz_queue_v1';
 
     const DISTRACTOR_POOL = [
       'ambiguous', 'candid', 'diligent', 'eloquent', 'frugal', 'hostile',
@@ -743,20 +727,10 @@
     let calendarYear = nowInit.getFullYear();
     let calendarMonth = nowInit.getMonth();
 
+    // Streaks are awarded strictly upon completing a quiz
     function recordDailyQuizCompleted(dateObj = new Date()) {
       const key = toDateKey(dateObj);
       completedQuizDays.add(key);
-      localStorage.setItem(QUIZ_STREAK_STORAGE_KEY, JSON.stringify(Array.from(completedQuizDays).sort()));
-      renderStreakTab();
-    }
-
-    function toggleTodayQuizCompletion() {
-      const todayKey = toDateKey(new Date());
-      if (completedQuizDays.has(todayKey)) {
-        completedQuizDays.delete(todayKey);
-      } else {
-        completedQuizDays.add(todayKey);
-      }
       localStorage.setItem(QUIZ_STREAK_STORAGE_KEY, JSON.stringify(Array.from(completedQuizDays).sort()));
       renderStreakTab();
     }
@@ -828,15 +802,12 @@
 
       const todayKey = toDateKey(new Date());
       const doneToday = completedQuizDays.has(todayKey);
-      const btn = document.getElementById('toggleTodayQuizBtn');
       const statusText = document.getElementById('streakStatusText');
 
       if (doneToday) {
-        btn.textContent = "Today's Quiz Completed ✓";
-        statusText.textContent = `Today (${todayKey}) is marked with 🔥. Complete a quiz tomorrow to keep the streak alive.`;
+        statusText.textContent = `Today (${todayKey}) earned 🔥 by completing a quiz. Complete a quiz tomorrow to keep your streak alive.`;
       } else {
-        btn.textContent = "Mark Today's Quiz Done";
-        statusText.textContent = `Today (${todayKey}) is not completed yet. Complete a quiz today to earn 🔥.`;
+        statusText.textContent = `Today (${todayKey}) does not have 🔥 yet. Complete a quiz round to earn today's streak.`;
       }
 
       renderStreakCalendar();
@@ -908,48 +879,73 @@
       }
     }
 
-    /* ==================== QUIZ ENGINE ==================== */
-    let reviewSchedule = JSON.parse(localStorage.getItem(REVIEW_SCHEDULE_STORAGE_KEY) || '{}');
+    /* ==================== QUIZ ENGINE (QUEUE REORDERING) ==================== */
+    let quizQueueIds = loadQuizQueueIds();
     let activeQuiz = null;
 
-    function saveReviewSchedule() {
-      localStorage.setItem(REVIEW_SCHEDULE_STORAGE_KEY, JSON.stringify(reviewSchedule));
+    function loadQuizQueueIds() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(QUIZ_QUEUE_STORAGE_KEY) || '[]');
+        if (!Array.isArray(raw)) return [];
+        return raw.map(Number).filter(n => !Number.isNaN(n));
+      } catch {
+        return [];
+      }
     }
 
-    function scheduleWordReview(wordId, level) {
-      const delay = FAMILIARITY_DELAY_MS[level] || FAMILIARITY_DELAY_MS.keep_studying;
-      const nextReviewAt = Date.now() + delay;
-      reviewSchedule[String(wordId)] = {
-        level,
-        nextReviewAt,
-        updatedAt: Date.now()
-      };
-      saveReviewSchedule();
-      return nextReviewAt;
+    function saveQuizQueueIds() {
+      localStorage.setItem(QUIZ_QUEUE_STORAGE_KEY, JSON.stringify(quizQueueIds));
     }
 
-    function formatShortDuration(ms) {
-      const mins = Math.max(1, Math.round(ms / 60000));
-      if (mins < 60) return `${mins} min`;
-      const hrs = Math.round(mins / 60);
-      if (hrs < 24) return `${hrs} hr`;
-      const days = Math.round(hrs / 24);
-      return `${days} day${days > 1 ? 's' : ''}`;
+    function syncQuizQueueWithFlaggedWords() {
+      const flaggedIds = vocabList.filter(v => Boolean(v.flagged)).map(v => Number(v.id));
+      const flaggedSet = new Set(flaggedIds);
+
+      // Keep existing order for words still flagged, remove unflagged/deleted, append newly flagged
+      const kept = quizQueueIds.filter(id => flaggedSet.has(id));
+      const keptSet = new Set(kept);
+      const newlyFlagged = flaggedIds.filter(id => !keptSet.has(id));
+
+      quizQueueIds = [...kept, ...newlyFlagged];
+      saveQuizQueueIds();
+      return quizQueueIds;
+    }
+
+    // Reorders wordId within quizQueueIds based on familiarity/result so frequency adapts across quizzes
+    function rearrangeWordInQueue(wordId, outcome) {
+      const id = Number(wordId);
+      syncQuizQueueWithFlaggedWords();
+      if (outcome === 'familiar_unflag') {
+        quizQueueIds = quizQueueIds.filter(x => x !== id);
+        saveQuizQueueIds();
+        return;
+      }
+
+      const withoutId = quizQueueIds.filter(x => x !== id);
+      const len = withoutId.length;
+
+      let targetIndex = 0;
+      if (outcome === 'unrecognised') {
+        // Put near the front so it appears again very soon
+        targetIndex = 0;
+      } else if (outcome === 'not_familiar') {
+        // Put in the upper-middle part of the queue
+        targetIndex = Math.min(len, Math.max(1, Math.floor(len * 0.25)));
+      } else if (outcome === 'keep_studying') {
+        // Push toward the back so it appears less frequently
+        targetIndex = Math.min(len, Math.max(1, Math.floor(len * 0.75)));
+      }
+
+      withoutId.splice(targetIndex, 0, id);
+      quizQueueIds = withoutId;
+      saveQuizQueueIds();
     }
 
     function getFlaggedVocabBatch(count = 5) {
-      const flagged = vocabList.filter(item => Boolean(item.flagged));
-      const now = Date.now();
-      const sorted = [...flagged].sort((a, b) => {
-        const aDue = (reviewSchedule[String(a.id)] && reviewSchedule[String(a.id)].nextReviewAt) || 0;
-        const bDue = (reviewSchedule[String(b.id)] && reviewSchedule[String(b.id)].nextReviewAt) || 0;
-        const aOverdue = aDue <= now ? 0 : 1;
-        const bOverdue = bDue <= now ? 0 : 1;
-        if (aOverdue !== bOverdue) return aOverdue - bOverdue;
-        if (aDue !== bDue) return aDue - bDue;
-        return Math.random() - 0.5;
-      });
-      return sorted.slice(0, count);
+      const orderedIds = syncQuizQueueWithFlaggedWords();
+      const byId = new Map(vocabList.filter(v => Boolean(v.flagged)).map(v => [Number(v.id), v]));
+      const orderedItems = orderedIds.map(id => byId.get(id)).filter(Boolean);
+      return orderedItems.slice(0, count);
     }
 
     function isSameWordFamily(a, b) {
@@ -1064,21 +1060,21 @@ Return ONLY the sentence text.`;
       }
 
       container.innerHTML = `
-        <h2 style="margin:0 0 6px;">📝 Choose a Quiz Type</h2>
+        <h2 style="margin:0 0 6px;">📝 Choose a Quiz</h2>
         <p class="settings-hint" style="margin:0 0 12px;">
           Each round includes up to 5 flagged words (${flaggedCount} flagged available).
         </p>
         <div class="quiz-mode-grid">
           <button type="button" class="quiz-mode-card" onclick="startQuiz('flashcard')">
-            <strong>Quiz Type 1: Flashcard Recall</strong>
+            <strong>Flashcard Recall</strong>
             <span class="settings-hint" style="margin:0;">
-              See the English word, flip the card, then rate familiarity across 4 levels to reschedule or unflag.
+              Tap the card to flip, then choose how familiar you are with the word to adjust how often it appears.
             </span>
           </button>
           <button type="button" class="quiz-mode-card" onclick="startQuiz('mcq')">
-            <strong>Quiz Type 2: Fill-in-the-Blank MCQ</strong>
+            <strong>Fill-in-the-Blank</strong>
             <span class="settings-hint" style="margin:0;">
-              Choose from 4 options for a generated blank sentence, with instant green/red feedback and next-question prefetching.
+              Pick one of four words to complete the sentence, with instant green/red feedback and next-question prefetching.
             </span>
           </button>
         </div>
@@ -1163,21 +1159,14 @@ Return ONLY the sentence text.`;
 
       if (mode === 'flashcard') {
         const tradChinese = toTraditionalChinese(currentItem.chinese || '');
-        const scheduleInfo = reviewSchedule[String(currentItem.id)];
-        const badgeText = scheduleInfo && scheduleInfo.nextReviewAt > Date.now()
-          ? `Next review in ~${formatShortDuration(scheduleInfo.nextReviewAt - Date.now())}`
-          : 'Due now';
 
-        containerHtml = `
+        const containerHtml = `
           <div class="quiz-progress-row">
             <span>Flashcard ${index + 1} of ${total}</span>
-            <span>${escapeHTML(badgeText)}</span>
+            <span>${activeQuiz.flipped ? 'Tap card to hide meaning' : 'Tap card to flip'}</span>
           </div>
 
           <div class="flashcard-stage" onclick="flipFlashcard()">
-            <div style="font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;">
-              ${activeQuiz.flipped ? 'Tap to view front' : 'Tap card to flip & reveal meaning'}
-            </div>
             <div class="flashcard-word">${escapeHTML(currentItem.word)}</div>
             <span class="pos">${escapeHTML(currentItem.pos || 'word')}</span>
             ${activeQuiz.flipped ? `
@@ -1189,27 +1178,18 @@ Return ONLY the sentence text.`;
             ` : ''}
           </div>
 
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <span class="settings-hint" style="margin:0;">
-              ${activeQuiz.flipped ? 'Choose how familiar you are with this word:' : 'Flip the card first to enable rating buttons.'}
-            </span>
-            <button type="button" class="btn btn-outline btn-sm" onclick="flipFlashcard()">
-              ${activeQuiz.flipped ? 'Show Word Only' : 'Flip Card'}
-            </button>
-          </div>
-
           <div class="familiarity-stack">
             <button type="button" class="familiarity-btn" ${activeQuiz.flipped ? '' : 'disabled'} onclick="rateFlashcard('unrecognised')">
-              1. You don't recognise the word <span style="float:right; color:var(--muted); font-size:0.8rem;">~10m</span>
+              1. You don't recognise the word
             </button>
             <button type="button" class="familiarity-btn" ${activeQuiz.flipped ? '' : 'disabled'} onclick="rateFlashcard('not_familiar')">
-              2. You know the word, but not familiar with it <span style="float:right; color:var(--muted); font-size:0.8rem;">~1h</span>
+              2. You know the word, but not familiar with it
             </button>
             <button type="button" class="familiarity-btn" ${activeQuiz.flipped ? '' : 'disabled'} onclick="rateFlashcard('keep_studying')">
-              3. You recognise it, and want to keep studying <span style="float:right; color:var(--muted); font-size:0.8rem;">~1d</span>
+              3. You recognise it, and want to keep studying
             </button>
             <button type="button" class="familiarity-btn" ${activeQuiz.flipped ? '' : 'disabled'} onclick="rateFlashcard('familiar_unflag')">
-              4. You're familiar and want to unflag the word <span style="float:right; color:var(--flag); font-size:0.8rem;">Unflag</span>
+              4. You're familiar and want to unflag the word
             </button>
           </div>
         `;
@@ -1217,7 +1197,7 @@ Return ONLY the sentence text.`;
         return;
       }
 
-      // Quiz Type 2: MCQ
+      // Fill-in-the-Blank MCQ
       const qData = activeQuiz.mcqQuestions.get(index);
       if (!qData) {
         renderQuizLoading(`Generating sentence for question ${index + 1}...`);
@@ -1259,7 +1239,7 @@ Return ONLY the sentence text.`;
         const tradChinese = toTraditionalChinese(currentItem.chinese || '');
         feedbackHtml = `
           <div style="margin-top:14px; padding:12px 14px; border-radius:10px; background:${isCorrect ? 'var(--correct-bg)' : 'var(--danger-bg)'}; border:1px solid ${isCorrect ? '#86efac' : '#fecaca'};">
-            <strong>${isCorrect ? '✓ Correct! Scheduled to keep studying (~1d).' : `✕ Wrong — answer: "${escapeHTML(correctWord)}". Scheduled as not familiar (~1h).`}</strong>
+            <strong>${isCorrect ? '✓ Correct! Will appear less often in future rounds.' : `✕ Wrong — answer: "${escapeHTML(correctWord)}". Will appear sooner in future rounds.`}</strong>
             ${tradChinese ? `<div style="margin-top:4px; font-size:0.9rem;">Meaning: ${escapeHTML(tradChinese)} — ${escapeHTML(currentItem.definition || '')}</div>` : ''}
           </div>
           <div style="margin-top:14px; text-align:right;">
@@ -1272,8 +1252,8 @@ Return ONLY the sentence text.`;
 
       document.getElementById('quizContainer').innerHTML = `
         <div class="quiz-progress-row">
-          <span>Fill-in-the-Blank ${index + 1} of ${total}</span>
-          <span>Multiple Choice</span>
+          <span>Question ${index + 1} of ${total}</span>
+          <span>Fill in the Blank</span>
         </div>
         <div class="mcq-sentence">${escapeHTML(qData.sentence)}</div>
         <div class="mcq-options">${optionButtonsHtml}</div>
@@ -1306,15 +1286,14 @@ Return ONLY the sentence text.`;
         });
         saveLocalAndRender();
         if (updatedItem) upsertRowsToCloud([updatedItem]);
-        delete reviewSchedule[String(item.id)];
-        saveReviewSchedule();
+        rearrangeWordInQueue(item.id, 'familiar_unflag');
         activeQuiz.results.push({ word: item.word, outcome: 'Unflagged (Familiar)' });
       } else {
-        scheduleWordReview(item.id, choice);
+        rearrangeWordInQueue(item.id, choice);
         const labels = {
-          unrecognised: "Don't recognise (~10m)",
-          not_familiar: 'Not familiar (~1h)',
-          keep_studying: 'Keep studying (~1d)'
+          unrecognised: "Don't recognise (shown sooner)",
+          not_familiar: 'Not familiar (shown fairly soon)',
+          keep_studying: 'Keep studying (shown later)'
         };
         activeQuiz.results.push({ word: item.word, outcome: labels[choice] || choice });
       }
@@ -1337,11 +1316,11 @@ Return ONLY the sentence text.`;
       activeQuiz.selectedOption = chosenOption;
 
       if (isCorrect) {
-        scheduleWordReview(item.id, 'keep_studying');
-        activeQuiz.results.push({ word: item.word, outcome: 'Correct (Keep studying ~1d)' });
+        rearrangeWordInQueue(item.id, 'keep_studying');
+        activeQuiz.results.push({ word: item.word, outcome: 'Correct (shown later)' });
       } else {
-        scheduleWordReview(item.id, 'not_familiar');
-        activeQuiz.results.push({ word: item.word, outcome: 'Wrong (Not familiar ~1h)' });
+        rearrangeWordInQueue(item.id, 'not_familiar');
+        activeQuiz.results.push({ word: item.word, outcome: 'Wrong (shown fairly soon)' });
       }
 
       renderCurrentQuizQuestion();
@@ -1363,6 +1342,7 @@ Return ONLY the sentence text.`;
 
       const completedMode = activeQuiz.mode;
       const summaryItems = activeQuiz.results;
+      syncQuizQueueWithFlaggedWords();
       recordDailyQuizCompleted(new Date());
 
       const listHtml = summaryItems.map(r => `
@@ -1372,15 +1352,15 @@ Return ONLY the sentence text.`;
       document.getElementById('quizContainer').innerHTML = `
         <h2 style="margin:0 0 6px;">🎉 Quiz Complete!</h2>
         <p class="settings-hint" style="margin:0 0 12px;">
-          Today's quiz streak (🔥) has been updated on your Streak tab.
+          Word order has been updated for future rounds and today's streak (🔥) is recorded.
         </p>
         <ul style="margin:0 0 16px; padding-left:20px;">${listHtml}</ul>
         <div class="quiz-summary-actions">
           <button type="button" class="btn" onclick="startQuiz('${completedMode}')">
-            Do Another 5-Item Quiz
+            Do Another 5-Word Quiz
           </button>
           <button type="button" class="btn btn-outline" onclick="renderQuizHome()">
-            Switch Quiz Type
+            Choose Another Quiz
           </button>
           <button type="button" class="btn btn-outline" onclick="switchTab('vocab')">
             Back to Vocab Book
@@ -1420,6 +1400,8 @@ Return ONLY the sentence text.`;
         addedAt: item.addedAt || formatDateTime(ts)
       };
     });
+
+    syncQuizQueueWithFlaggedWords();
 
     let typingTimer = null;
     let armedDeleteId = null;
@@ -1604,6 +1586,7 @@ Return ONLY the sentence text.`;
         });
 
         vocabList = Array.from(mergedMap.values());
+        syncQuizQueueWithFlaggedWords();
         saveLocalAndRender();
 
         if (pushLocalOnly && localOnly.length > 0) {
@@ -1884,6 +1867,7 @@ Return ONLY valid JSON with no markdown fences:
           };
 
           vocabList.unshift(newItem);
+          syncQuizQueueWithFlaggedWords();
           saveLocalAndRender();
           upsertRowsToCloud([newItem]);
           setStatus(`Finished & flagged "${newItem.word}" (${newItem.pos})!`);
@@ -1950,6 +1934,7 @@ Return ONLY valid JSON with no markdown fences:
         }
         return item;
       });
+      syncQuizQueueWithFlaggedWords();
       saveLocalAndRender();
       if (updatedItem) upsertRowsToCloud([updatedItem]);
     }
@@ -1957,6 +1942,7 @@ Return ONLY valid JSON with no markdown fences:
     function deleteWord(id) {
       if (armedDeleteId === id) armedDeleteId = null;
       vocabList = vocabList.filter(item => item.id !== id);
+      syncQuizQueueWithFlaggedWords();
       saveLocalAndRender();
       deleteRowFromCloud(id);
     }
