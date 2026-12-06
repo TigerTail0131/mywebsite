@@ -1085,97 +1085,115 @@
       });
     }
 
-    function parseOcrWordsFromText(rawText) {
-      const cleaned = String(rawText || '')
-        .trim()
-        .replace(/^```(?:json|text)?\s*/i, '')
-        .replace(/```\s*$/i, '')
-        .trim();
+   function parseOcrWordsFromText(rawText) {
+  const cleaned = String(rawText || '')
+    .trim()
+    .replace(/^```(?:json|text)?\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
 
-      if (!cleaned) return [];
+  if (!cleaned) return [];
 
-      const arrayMatch = cleaned.match(/\[[\s\S]*\]/);
-      if (arrayMatch) {
-        try {
-          const parsed = JSON.parse(arrayMatch[0]);
-          if (Array.isArray(parsed)) {
-            return parsed.map(w => String(w).trim()).filter(Boolean);
-          }
-        } catch {
-          // Fall through to line/token parsing
-        }
+  const arrayMatch = cleaned.match(/\[[\s\S]*\]/);
+  if (arrayMatch) {
+    try {
+      const parsed = JSON.parse(arrayMatch[0]);
+      if (Array.isArray(parsed)) {
+        const items = parsed
+          .map(w => String(w || '').trim())
+          .filter(Boolean);
+        if (items.length > 0) return items;
       }
-
-      return cleaned
-        .split(/[\r\n,;]+/)
-        .map(line =>
-          line
-            .replace(/^[\s\-*•\d.)]+/, '')
-            .replace(/^["']|["']$/g, '')
-            .trim()
-        )
-        .filter(token => /[A-Za-z]/.test(token));
+    } catch {
+      // Fall through to line/token parsing
     }
+  }
 
-    async function callOpenRouterVision(apiKey, model, imageUrl) {
-      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model,
-          max_tokens: 1200,
-          messages: [
+  return cleaned
+    .split(/[\r\n,;]+/)
+    .map(line =>
+      line
+        .replace(/^[\s\-*•\d.)]+/, '')
+        .replace(/^["']|["']$/g, '')
+        .trim()
+    )
+    .filter(token => token.length > 0 && /[A-Za-z0-9]/.test(token));
+}
+
+async function callOpenRouterVision(apiKey, model, imageUrl) {
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: 1200,
+      messages: [
+        {
+          role: 'user',
+          content: [
             {
-              role: 'user',
-              content: [
-                {
-                  type: 'text',
-                  text: 'Read every English vocabulary word or phrase shown in this image, even if there are many of them. Return ONLY a JSON array of strings, e.g. ["word1","word2"].'
-                },
-                {
-                  type: 'image_url',
-                  image_url: { url: imageUrl }
-                }
-              ]
+              type: 'text',
+              text: 'Extract every English vocabulary word or phrase visible in this image. Output ONLY a JSON array of strings like ["word1","word2"]. Do not add commentary.'
+            },
+            {
+              type: 'image_url',
+              image_url: { url: imageUrl }
             }
           ]
-        })
-      });
-
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        throw new Error(data.error?.message || `HTTP ${res.status}`);
-      }
-
-      const msg = data.choices?.[0]?.message || {};
-      if (typeof msg.content === 'string') return msg.content;
-      if (Array.isArray(msg.content)) {
-        return msg.content.map(p => (p && typeof p.text === 'string' ? p.text : '')).join('\n');
-      }
-      return '';
-    }
-
-    async function extractWordsFromImageWithOpenRouter(file, apiKey) {
-      const imageUrl = await resizeImageToDataUrl(file, 1800, 0.85);
-      const candidateModels = ['openrouter/free'];
-
-      let lastError = null;
-      for (const model of candidateModels) {
-        try {
-          const raw = await callOpenRouterVision(apiKey, model, imageUrl);
-          const words = parseOcrWordsFromText(raw);
-          if (words.length > 0) return words;
-          lastError = new Error('Model returned no recognizable English words.');
-        } catch (err) {
-          lastError = err;
         }
-      }
+      ]
+    })
+  });
 
-      throw lastError || new Error('OCR failed.');
+  const data = await res.json();
+  if (!res.ok || data.error) {
+    throw new Error(data.error?.message || `HTTP ${res.status}`);
+  }
+
+  const msg = data.choices?.[0]?.message || {};
+  if (typeof msg.content === 'string') return msg.content;
+  if (Array.isArray(msg.content)) {
+    return msg.content
+      .map(p => (p && typeof p.text === 'string' ? p.text : ''))
+      .join('\n');
+  }
+  return '';
+}
+
+async function extractWordsFromImageWithOpenRouter(file, apiKey) {
+  const imageUrl = await resizeImageToDataUrl(file, 1800, 0.85);
+  const candidateModels = [
+    'google/gemma-3-27b-it:free',
+    'qwen/qwen2.5-vl-32b-instruct:free',
+    'openrouter/free'
+  ];
+
+  let lastRawPreview = '';
+  let lastError = null;
+
+  for (const model of candidateModels) {
+    try {
+      const raw = await callOpenRouterVision(apiKey, model, imageUrl);
+      if (raw && raw.trim()) {
+        lastRawPreview = raw.trim().slice(0, 80);
+      }
+      const words = parseOcrWordsFromText(raw);
+      if (words.length > 0) return words;
+      lastError = new Error(
+        lastRawPreview
+          ? `Model returned no recognizable English words ("${lastRawPreview}").`
+          : 'Model returned an empty response.'
+      );
+    } catch (err) {
+      lastError = err;
     }
+  }
+
+  throw lastError || new Error('OCR failed.');
+}
 
     async function handleOcrFileSelected(event) {
       const file = event.target.files && event.target.files[0];
