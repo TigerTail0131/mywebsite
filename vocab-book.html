@@ -612,7 +612,7 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="toggleBulkPopup()">✕ Close</button>
           </div>
           <p class="settings-hint">
-            Enter one word per line (or separated by commas), or use <strong>📷 Camera OCR</strong> / <strong>🖼️ Upload Photo</strong> to scan words into the box and review them before adding.
+            Enter one word per line (or separated by commas), or tap <strong>📷 Photo / File</strong> to take a photo, upload an image, or pick a file to scan words into the box for review.
           </p>
           <textarea
             id="bulkTextarea"
@@ -620,25 +620,14 @@
           ></textarea>
           <input
             type="file"
-            id="ocrCameraInput"
-            accept="image/*"
-            capture="environment"
-            style="display: none;"
-            onchange="handleOcrFileSelected(event)"
-          />
-          <input
-            type="file"
-            id="ocrUploadInput"
+            id="ocrFileInput"
             accept="image/*"
             style="display: none;"
             onchange="handleOcrFileSelected(event)"
           />
           <div class="bulk-actions">
-            <button type="button" class="btn btn-outline btn-sm" id="cameraOcrBtn" onclick="triggerCameraOcr()">
-              📷 Camera OCR
-            </button>
-            <button type="button" class="btn btn-outline btn-sm" id="uploadPhotoBtn" onclick="triggerUploadPhoto()">
-              🖼️ Upload Photo
+            <button type="button" class="btn btn-outline btn-sm" id="photoOcrBtn" onclick="triggerPhotoOcr()">
+              📷 Photo / File
             </button>
             <button type="button" class="btn btn-sm" onclick="submitBulkEntries()">
               ✓ Add All Words
@@ -1199,7 +1188,7 @@
       }
     }
 
-    /* ==================== BULK ENTRIES & CAMERA / PHOTO OCR ==================== */
+    /* ==================== BULK ENTRIES & PHOTO / FILE OCR ==================== */
     function toggleBulkPopup(forceOpen = null) {
       const popup = document.getElementById('bulkEntriesPopup');
       if (!popup) return;
@@ -1211,24 +1200,13 @@
       }
     }
 
-    function triggerCameraOcr() {
+    function triggerPhotoOcr() {
       const apiKey = localStorage.getItem('openrouter_api_key');
       if (!apiKey) {
         document.getElementById('settingsModal').style.display = 'block';
         return alert('Please paste your OpenRouter API key first.');
       }
-      const input = document.getElementById('ocrCameraInput');
-      input.value = '';
-      input.click();
-    }
-
-    function triggerUploadPhoto() {
-      const apiKey = localStorage.getItem('openrouter_api_key');
-      if (!apiKey) {
-        document.getElementById('settingsModal').style.display = 'block';
-        return alert('Please paste your OpenRouter API key first.');
-      }
-      const input = document.getElementById('ocrUploadInput');
+      const input = document.getElementById('ocrFileInput');
       input.value = '';
       input.click();
     }
@@ -1389,13 +1367,11 @@
         return alert('Please paste your OpenRouter API key first.');
       }
 
-      const ocrBtn = document.getElementById('cameraOcrBtn');
-      const uploadBtn = document.getElementById('uploadPhotoBtn');
+      const photoBtn = document.getElementById('photoOcrBtn');
       const ocrStatus = document.getElementById('ocrStatusText');
       const textarea = document.getElementById('bulkTextarea');
 
-      if (ocrBtn) ocrBtn.disabled = true;
-      if (uploadBtn) uploadBtn.disabled = true;
+      if (photoBtn) photoBtn.disabled = true;
       ocrStatus.textContent = 'Scanning image with OCR...';
 
       try {
@@ -1421,8 +1397,7 @@
         console.error('OCR error:', err);
         ocrStatus.textContent = `OCR error: ${err.message}`;
       } finally {
-        if (ocrBtn) ocrBtn.disabled = false;
-        if (uploadBtn) uploadBtn.disabled = false;
+        if (photoBtn) photoBtn.disabled = false;
       }
     }
 
