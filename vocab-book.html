@@ -529,9 +529,9 @@ background: #eff6ff;
 </div>
 <div class="header-actions">
 <span id="syncStatusBadge" class="sync-badge">Local only</span>
-<button class="btn btn-outline btn-sm" onclick="manualSync()" title="Sync now">🔄 Sync</button>
+<button type="button" class="btn btn-outline btn-sm" onclick="manualSync()" title="Sync now">🔄 Sync</button>
 <a href="index.html" class="btn btn-outline btn-sm" title="Go to Home">🏠 Home</a>
-<button class="btn btn-outline btn-sm" onclick="toggleSettingsModal()">⚙️ Settings</button>
+<button type="button" class="btn btn-outline btn-sm" onclick="toggleSettingsModal()">⚙️ Settings</button>
 </div>
 </header>
 <!-- API Key & Cross-Device Supabase Sync Settings -->
@@ -542,7 +542,7 @@ Get a free key at <strong>openrouter.ai</strong>. Stored in LocalStorage only.
 </p>
 <div style="display: flex; gap: 10px;">
 <input type="password" id="apiKeyInput" placeholder="Paste your sk-or-v1-... key here" />
-<button class="btn" onclick="saveApiKey()">Save Key</button>
+<button type="button" class="btn" onclick="saveApiKey()">Save Key</button>
 </div>
 <div class="settings-section-title">2. Cross-Device Cloud Sync (Supabase)</div>
 <p class="settings-hint">
@@ -553,8 +553,8 @@ Enter the same Project URL, Publishable Key, and Personal Sync Key on all your d
 <input type="password" id="sbKeyInput" placeholder="Supabase Publishable / Anon Key" />
 <input type="text" id="sbSyncKeyInput" placeholder="Personal Sync Key (any secret passcode you choose)" />
 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-<button class="btn" onclick="saveSyncSettings()">Save & Sync Now</button>
-<button class="btn btn-outline" onclick="toggleSettingsModal()">Close</button>
+<button type="button" class="btn" onclick="saveSyncSettings()">Save & Sync Now</button>
+<button type="button" class="btn btn-outline" onclick="toggleSettingsModal()">Close</button>
 </div>
 </div>
 </div>
@@ -817,11 +817,27 @@ return new Set(raw.filter(k => /^\d{4}-\d{2}-\d{2}$/.test(String(k))));
 return new Set();
 }
 }
+/* ==================== STATE VARIABLES ==================== */
 let completedQuizDays = loadCompletedQuizDays();
 const nowInit = new Date();
 let calendarYear = nowInit.getFullYear();
 let calendarMonth = nowInit.getMonth();
 let currentTab = 'vocab';
+let vocabList = [];
+let quizQueueIds = [];
+let activeQuiz = null;
+let typingTimer = null;
+let armedDeleteId = null;
+let selectMode = false;
+const selectedWordIds = new Set();
+const backgroundTasks = new Map();
+const POS_MAP = {
+n: 'noun',
+v: 'verb',
+adj: 'adjective',
+adv: 'adverb',
+u: 'other'
+};
 function updateHeaderBackButton() {
 const backBtn = document.getElementById('quizBackBtn');
 if (!backBtn) return;
@@ -1024,8 +1040,6 @@ addedAt: item.addedAt || formatDateTime(ts)
 });
 }
 /* ==================== BULK SELECT & MULTI-DELETE ==================== */
-let selectMode = false;
-const selectedWordIds = new Set();
 function updateBulkDeleteBar() {
 const bar = document.getElementById('bulkDeleteBar');
 const toggleBtn = document.getElementById('selectModeBtn');
@@ -1251,6 +1265,9 @@ lastRawPreview
 );
 } catch (err) {
 lastError = err;
+if (/free-models-per-day|rate limit/i.test(String(err.message || ''))) {
+throw err;
+}
 }
 if (i < candidateModels.length - 1) {
 await sleepMs(600);
@@ -1335,8 +1352,6 @@ selectPrediction(word, '');
 setStatus(⁠Queued ${words.length} bulk word(s) in background.⁠);
 }
 /* ==================== QUIZ ENGINE (QUEUE REORDERING) ==================== */
-let quizQueueIds = [];
-let activeQuiz = null;
 function loadQuizQueueIds() {
 const raw = loadScopedJson(BASE_QUEUE_STORAGE_KEY, [], BASE_QUEUE_STORAGE_KEY);
 if (!Array.isArray(raw)) return [];
@@ -1679,17 +1694,6 @@ const listHtml = summaryItems.map(r => ⁠<li style="margin-bottom:4px;"><strong
 document.getElementById('quizContainer').innerHTML = ⁠<h2 style="margin:0 0 6px;">🎉 Quiz Complete!</h2> <p class="settings-hint" style="margin:0 0 12px;"> Word order has been updated for future rounds and today's streak (🔥) is recorded. </p> <ul style="margin:0 0 16px; padding-left:20px;">${listHtml}</ul> <div class="quiz-summary-actions"> <button type="button" class="btn" onclick="startQuiz('${completedMode}')"> Do Another 5-Word Quiz </button> <button type="button" class="btn btn-outline" onclick="renderQuizHome()"> Choose Another Quiz </button> <button type="button" class="btn btn-outline" onclick="switchTab('vocab')"> Back to Vocab Book </button> </div>⁠;
 }
 /* ==================== VOCAB BOOK & SYNC ==================== */
-let vocabList = [];
-let typingTimer = null;
-let armedDeleteId = null;
-const backgroundTasks = new Map();
-const POS_MAP = {
-n: 'noun',
-v: 'verb',
-adj: 'adjective',
-adv: 'adverb',
-u: 'other'
-};
 function loadAccountStateFromStorage() {
 const cfg = getSyncConfig();
 const rawVocab = loadScopedJson(BASE_VOCAB_STORAGE_KEY, [], BASE_VOCAB_STORAGE_KEY);
@@ -1737,7 +1741,7 @@ setSyncBadge('Local only');
 document.addEventListener('click', (e) => {
 const searchBox = document.getElementById('searchPredictionsBox');
 const searchInput = document.getElementById('searchInput');
-if (!searchBox.contains(e.target) && e.target !== searchInput) {
+if (searchBox && searchInput && !searchBox.contains(e.target) && e.target !== searchInput) {
 searchBox.style.display = 'none';
 }
 if (armedDeleteId !== null && !e.target.closest(⁠[data-card-id="${armedDeleteId}"]⁠)) {
@@ -1747,7 +1751,7 @@ renderWords();
 });
 function toggleSettingsModal() {
 const modal = document.getElementById('settingsModal');
-modal.style.display = modal.style.display === 'none' ? 'block' : 'none';
+modal.style.display = modal.style.display === 'block' ? 'none' : 'block';
 }
 function saveApiKey() {
 const key = document.getElementById('apiKeyInput').value.trim();
