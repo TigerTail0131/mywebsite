@@ -1389,7 +1389,7 @@ const w2 = String(b || '').toLowerCase().trim();
 if (!w1 || !w2) return false;
 if (w1 === w2) return true;
 const stem1 = w1.replace(/(ing|ed|es|s|ly|ment|tion|ations|ness|ity|ies)￼
-const stem2 = w2.replace(/(ing|ed|es|s|ly|ment|tion|ations|ness|ity|ies)/, '');
+￼/, '');
 if (stem1.length >= 4 && stem2.length >= 4 && (stem1 === stem2 || w1.startsWith(stem2) || w2.startsWith(stem1))) {
 return true;
 }
