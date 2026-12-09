@@ -757,6 +757,31 @@
     const BASE_VOCAB_STORAGE_KEY = 'my_vocab_list';
     const BASE_QUEUE_STORAGE_KEY = 'vocab_quiz_queue_v1';
 
+    const PLACEHOLDER_STRINGS = new Set([
+      'traditional chinese translation',
+      'concise english definition',
+      'one natural example sentence',
+      '2-3 common pairings',
+      'part of speech',
+      'word'
+    ]);
+
+    function isPlaceholderValue(val, allowWordPos = false) {
+      const norm = String(val || '').trim().toLowerCase().replace(/\.+$/, '');
+      if (!norm) return true;
+      if (PLACEHOLDER_STRINGS.has(norm)) {
+        if (allowWordPos && norm === 'word') return false;
+        return true;
+      }
+      return false;
+    }
+
+    function sanitizeField(val, { allowWordPos = false, trad = false } = {}) {
+      const str = String(val || '').trim();
+      if (!str || isPlaceholderValue(str, allowWordPos)) return '';
+      return trad ? toTraditionalChinese(str) : str;
+    }
+
     const DISTRACTOR_POOL = [
       'ambiguous', 'candid', 'diligent', 'eloquent', 'frugal', 'hostile',
       'imminent', 'lucid', 'meticulous', 'novice', 'obsolete', 'pragmatic',
@@ -1077,13 +1102,13 @@
         parsed.meaning_zh ||
         ''
       ).toString().trim();
-      return toTraditionalChinese(raw);
+      return sanitizeField(raw, { trad: true });
     }
 
     function normalizeVocabItems(rawList, activeSyncKey) {
       const list = Array.isArray(rawList) ? rawList : [];
       return list.map((item, idx) => {
-        const singleExample = item.example
+        const rawExample = item.example
           || (Array.isArray(item.examples) && item.examples[0])
           || '';
         const fallbackTs = typeof item.id === 'number' ? item.id : (Date.now() - idx * 60000);
@@ -1092,8 +1117,11 @@
           ...item,
           id: Number(item.id) || ts,
           syncKey: item.syncKey || activeSyncKey || '',
-          chinese: extractChinese(item),
-          example: singleExample,
+          pos: sanitizeField(item.pos, { allowWordPos: true }) || 'word',
+          chinese: sanitizeField(extractChinese(item), { trad: true }),
+          definition: sanitizeField(item.definition),
+          example: sanitizeField(rawExample),
+          collocations: sanitizeField(item.collocations, { trad: true }),
           flagged: typeof item.flagged === 'boolean' ? item.flagged : false,
           addedTimestamp: ts,
           addedAt: item.addedAt || formatDateTime(ts)
@@ -1439,7 +1467,7 @@
       words.forEach((word, idx) => {
         setTimeout(() => {
           selectPrediction(word, '');
-        }, idx * 350);
+        }, idx * 1200);
       });
 
       setStatus(`Queued ${words.length} bulk word(s) in background.`);
@@ -1718,7 +1746,9 @@ Return ONLY the sentence text.`;
       const total = items.length;
 
       if (mode === 'flashcard') {
-        const tradChinese = toTraditionalChinese(currentItem.chinese || '');
+        const tradChinese = sanitizeField(currentItem.chinese || '', { trad: true });
+        const defText = sanitizeField(currentItem.definition || '');
+        const exText = sanitizeField(currentItem.example || '');
 
         const containerHtml = `
           <div class="quiz-progress-row">
@@ -1728,12 +1758,12 @@ Return ONLY the sentence text.`;
 
           <div class="flashcard-stage" onclick="flipFlashcard()">
             <div class="flashcard-word">${escapeHTML(currentItem.word)}</div>
-            <span class="pos">${escapeHTML(currentItem.pos || 'word')}</span>
+            <span class="pos">${escapeHTML(sanitizeField(currentItem.pos || '', { allowWordPos: true }) || 'word')}</span>
             ${activeQuiz.flipped ? `
               <div class="flashcard-back">
                 ${tradChinese ? `<div><span class="chinese-meaning">${escapeHTML(tradChinese)}</span></div>` : ''}
-                <div class="definition">${escapeHTML(currentItem.definition || '')}</div>
-                ${currentItem.example ? `<div class="example-box">${formatSentenceWithBoldWord(currentItem.example, currentItem.word)}</div>` : ''}
+                ${defText ? `<div class="definition">${escapeHTML(defText)}</div>` : ''}
+                ${exText ? `<div class="example-box">${formatSentenceWithBoldWord(exText, currentItem.word)}</div>` : ''}
               </div>
             ` : ''}
           </div>
@@ -1795,11 +1825,12 @@ Return ONLY the sentence text.`;
       if (activeQuiz.answered) {
         const isCorrect = activeQuiz.selectedOption &&
           activeQuiz.selectedOption.toLowerCase() === correctWord.toLowerCase();
-        const tradChinese = toTraditionalChinese(currentItem.chinese || '');
+        const tradChinese = sanitizeField(currentItem.chinese || '', { trad: true });
+        const defText = sanitizeField(currentItem.definition || '');
         feedbackHtml = `
           <div style="margin-top:14px; padding:12px 14px; border-radius:10px; background:${isCorrect ? 'var(--correct-bg)' : 'var(--danger-bg)'}; border:1px solid ${isCorrect ? '#86efac' : '#fecaca'};">
             <strong>${isCorrect ? '✓ Correct! Will appear less often in future rounds.' : `✕ Wrong — answer: "${escapeHTML(correctWord)}". Will appear sooner in future rounds.`}</strong>
-            ${tradChinese ? `<div style="margin-top:4px; font-size:0.9rem;">Meaning: ${escapeHTML(tradChinese)} — ${escapeHTML(currentItem.definition || '')}</div>` : ''}
+            ${(tradChinese || defText) ? `<div style="margin-top:4px; font-size:0.9rem;">Meaning: ${escapeHTML([tradChinese, defText].filter(Boolean).join(' — '))}</div>` : ''}
           </div>
           <div style="margin-top:14px; text-align:right;">
             <button type="button" class="btn" onclick="advanceQuizQuestion()">
@@ -2065,11 +2096,11 @@ Return ONLY the sentence text.`;
         id: Number(row.id),
         syncKey: row.sync_key || syncKey,
         word: row.word || '',
-        pos: row.pos || 'word',
-        chinese: toTraditionalChinese(row.chinese || ''),
-        definition: row.definition || '',
-        example: row.example || '',
-        collocations: toTraditionalChinese(row.collocations || ''),
+        pos: sanitizeField(row.pos, { allowWordPos: true }) || 'word',
+        chinese: sanitizeField(row.chinese, { trad: true }),
+        definition: sanitizeField(row.definition),
+        example: sanitizeField(row.example),
+        collocations: sanitizeField(row.collocations, { trad: true }),
         flagged: typeof row.flagged === 'boolean' ? row.flagged : true,
         addedTimestamp: ts,
         addedAt: row.added_at || formatDateTime(ts)
@@ -2082,11 +2113,11 @@ Return ONLY the sentence text.`;
         id: Number(item.id),
         sync_key: syncKey,
         word: item.word || '',
-        pos: item.pos || 'word',
-        chinese: toTraditionalChinese(item.chinese || ''),
-        definition: item.definition || '',
-        example: item.example || '',
-        collocations: toTraditionalChinese(item.collocations || ''),
+        pos: sanitizeField(item.pos, { allowWordPos: true }) || 'word',
+        chinese: sanitizeField(item.chinese, { trad: true }),
+        definition: sanitizeField(item.definition),
+        example: sanitizeField(item.example),
+        collocations: sanitizeField(item.collocations, { trad: true }),
         flagged: Boolean(item.flagged),
         added_timestamp: ts,
         added_at: item.addedAt || formatDateTime(ts),
@@ -2325,14 +2356,14 @@ Return ONLY the sentence text.`;
         },
         body: JSON.stringify({
           model: 'openrouter/free',
-          max_tokens: 600,
+          max_tokens: 700,
           messages: [{ role: 'user', content: prompt }]
         })
       });
 
       const data = await response.json();
-      if (data.error) {
-        throw new Error(data.error.message || JSON.stringify(data.error));
+      if (!response.ok || data.error) {
+        throw new Error(data.error?.message || `HTTP ${response.status}`);
       }
 
       const choice = Array.isArray(data.choices) ? data.choices[0] : null;
@@ -2386,19 +2417,13 @@ Return ONLY the sentence text.`;
       setStatus(`Queued "${displayLabel}" in background — you can keep typing new words.`);
 
       const formInstruction = chosenForm && chosenForm !== 'word'
-        ? `Use ONLY as "${chosenForm}". Set "pos" to "${chosenForm}". Give a concise English definition, a Traditional Chinese translation for this "${chosenForm}" meaning, and ONE natural example sentence using "${word}" strictly as a ${chosenForm}.`
-        : `Identify primary part of speech. Give a concise English definition, a Traditional Chinese translation, and ONE natural example sentence.`;
+        ? `Explain "${word}" strictly as a "${chosenForm}" (pos = "${chosenForm}").`
+        : `Identify the primary part of speech of "${word}".`;
 
-      const prompt = `Analyze the English word "${word}". ${formInstruction}
-Return ONLY valid JSON with no markdown fences:
-{
-  "word": "${word}",
-  "pos": "${chosenForm && chosenForm !== 'word' ? chosenForm : 'part of speech'}",
-  "chinese": "Traditional Chinese translation",
-  "definition": "Concise English definition",
-  "example": "One natural example sentence",
-  "collocations": "2-3 common pairings"
-}`;
+      const prompt = `Define the English word "${word}" for a vocabulary book. ${formInstruction}
+Fill each JSON value with actual content for "${word}" — do NOT copy template labels or placeholder text.
+Return ONLY raw JSON:
+{"word":"${word}","pos":"${chosenForm && chosenForm !== 'word' ? chosenForm : 'noun/verb/adjective/adverb'}","chinese":"actual Traditional Chinese meaning of ${word}","definition":"actual clear English definition of ${word}","example":"actual natural English sentence containing ${word}","collocations":"actual common collocations with ${word}"}`;
 
       (async () => {
         try {
@@ -2407,22 +2432,40 @@ Return ONLY valid JSON with no markdown fences:
             parsed = await callOpenRouterForWord(apiKey, prompt);
           } catch (firstErr) {
             if (firstErr.message === 'EMPTY_RESPONSE') {
+              await sleepMs(800);
               parsed = await callOpenRouterForWord(apiKey, prompt);
             } else {
               throw firstErr;
             }
           }
 
+          let cleanPos = sanitizeField(parsed.pos, { allowWordPos: true })
+            || (chosenForm && chosenForm !== 'word' ? chosenForm : 'word');
+          let cleanChinese = extractChinese(parsed);
+          let cleanDef = sanitizeField(parsed.definition);
+          let cleanExample = sanitizeField(parsed.example);
+          let cleanCollocations = sanitizeField(parsed.collocations, { trad: true });
+
+          if (!cleanDef && !cleanChinese) {
+            await sleepMs(700);
+            const retryParsed = await callOpenRouterForWord(apiKey, prompt);
+            cleanPos = sanitizeField(retryParsed.pos, { allowWordPos: true }) || cleanPos;
+            cleanChinese = extractChinese(retryParsed) || cleanChinese;
+            cleanDef = sanitizeField(retryParsed.definition) || cleanDef;
+            cleanExample = sanitizeField(retryParsed.example) || cleanExample;
+            cleanCollocations = sanitizeField(retryParsed.collocations, { trad: true }) || cleanCollocations;
+          }
+
           const nowTs = Date.now();
           const newItem = {
             id: nowTs,
             syncKey: addedForSyncKey,
-            word: parsed.word || word,
-            pos: parsed.pos || (chosenForm && chosenForm !== 'word' ? chosenForm : 'word'),
-            chinese: extractChinese(parsed),
-            definition: parsed.definition || '',
-            example: parsed.example || '',
-            collocations: toTraditionalChinese(parsed.collocations || ''),
+            word: sanitizeField(parsed.word) || word,
+            pos: cleanPos,
+            chinese: cleanChinese,
+            definition: cleanDef,
+            example: cleanExample,
+            collocations: cleanCollocations,
             flagged: true,
             addedTimestamp: nowTs,
             addedAt: formatDateTime(nowTs)
@@ -2432,7 +2475,11 @@ Return ONLY valid JSON with no markdown fences:
             vocabList.unshift(newItem);
             syncQuizQueueWithFlaggedWords();
             saveLocalAndRender();
-            setStatus(`Finished & flagged "${newItem.word}" (${newItem.pos})!`);
+            if (!cleanDef && !cleanChinese) {
+              setStatus(`Added "${newItem.word}", but AI returned incomplete details — try re-adding if needed.`);
+            } else {
+              setStatus(`Finished & flagged "${newItem.word}" (${newItem.pos})!`);
+            }
           } else {
             const existingForAccount = normalizeVocabItems(
               loadScopedJson(BASE_VOCAB_STORAGE_KEY, [], null),
@@ -2449,7 +2496,7 @@ Return ONLY valid JSON with no markdown fences:
         } catch (err) {
           console.error(err);
           const readableErr = err.message === 'EMPTY_RESPONSE'
-            ? 'Free AI model returned an empty reply — please tap the word again.'
+            ? 'Free AI model returned an empty reply — please try again.'
             : err.message;
           setStatus(`Error generating "${displayLabel}": ${readableErr}`);
         } finally {
@@ -2684,7 +2731,12 @@ Return ONLY valid JSON with no markdown fences:
         const isArmed = !selectMode && armedDeleteId === item.id;
         const isSelected = selectMode && selectedWordIds.has(Number(item.id));
         const addedLabel = item.addedAt || formatDateTime(item.addedTimestamp);
-        const tradChinese = toTraditionalChinese(item.chinese || '');
+        const tradChinese = sanitizeField(item.chinese || '', { trad: true });
+        const defText = sanitizeField(item.definition || '');
+        const exText = sanitizeField(item.example || '');
+        const collText = sanitizeField(item.collocations || '', { trad: true });
+        const posText = sanitizeField(item.pos || '', { allowWordPos: true }) || 'word';
+
         return `
           <div class="swipe-container ${isArmed ? 'armed' : ''} ${isSelected ? 'selected-card' : ''}" data-card-id="${item.id}">
             <div class="delete-backdrop" aria-hidden="true">
@@ -2706,7 +2758,7 @@ Return ONLY valid JSON with no markdown fences:
                     ` : ''}
                     <div>
                       <span class="word-title">${escapeHTML(item.word)}</span>
-                      <span class="pos">${escapeHTML(item.pos)}</span>
+                      <span class="pos">${escapeHTML(posText)}</span>
                     </div>
                   </div>
                   ${tradChinese ? `<div><span class="chinese-meaning">${escapeHTML(tradChinese)}</span></div>` : ''}
@@ -2715,9 +2767,9 @@ Return ONLY valid JSON with no markdown fences:
                   </button>
                 </div>
               </div>
-              <div class="definition">${escapeHTML(item.definition)}</div>
-              <div class="example-box">${formatSentenceWithBoldWord(item.example, item.word)}</div>
-              <div class="collocations"><strong>Collocations / Notes:</strong> ${escapeHTML(toTraditionalChinese(item.collocations || ''))}</div>
+              ${defText ? `<div class="definition">${escapeHTML(defText)}</div>` : ''}
+              ${exText ? `<div class="example-box">${formatSentenceWithBoldWord(exText, item.word)}</div>` : ''}
+              ${collText ? `<div class="collocations"><strong>Collocations / Notes:</strong> ${escapeHTML(collText)}</div>` : ''}
               <div class="added-time">Added: ${escapeHTML(addedLabel)}</div>
               <div class="slide-tip">← Slide left once to reveal bin, slide left again to delete</div>
             </div>
