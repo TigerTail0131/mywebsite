@@ -23,6 +23,8 @@
       --flag-bg: #fef3c7;
       --fire-bg: #fff7ed;
       --fire-border: #fdba74;
+      --daily-bg: #eff6ff;
+      --daily-border: #bfdbfe;
     }
 
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Noto Sans HK", Roboto, sans-serif; }
@@ -75,20 +77,37 @@
       align-items: flex-start;
     }
     .input-wrapper { position: relative; flex: 1; }
-    input[type="text"], input[type="password"], select, textarea {
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
       padding: 11px 14px; border: 1px solid var(--border);
       border-radius: 8px; font-size: 0.98rem; background: #ffffff; color: var(--text);
     }
     input[type="text"], input[type="password"] { flex: 1; width: 100%; }
+    input[type="number"] { width: 84px; padding: 7px 10px; font-size: 0.86rem; }
     textarea {
       width: 100%;
-      min-height: 150px;
+      min-height: 140px;
       resize: vertical;
       line-height: 1.5;
     }
-    input[type="text"]:focus, input[type="password"]:focus, select:focus, textarea:focus {
+    input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
       outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
+
+    .active-filter-banner {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .active-filter-banner.visible { display: flex; }
 
     .bulk-popup {
       display: none;
@@ -112,6 +131,91 @@
       flex-wrap: wrap;
       margin-top: 10px;
       align-items: center;
+    }
+    .pace-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* Day-by-Day Schedule List */
+    .schedule-panel {
+      display: none;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .schedule-panel.visible { display: block; }
+    .schedule-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .schedule-day-group {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #ffffff;
+      margin-bottom: 10px;
+    }
+    .schedule-day-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .est-day-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--daily-bg);
+      border: 1px solid var(--daily-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .schedule-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid #f1f5f9;
+      flex-wrap: wrap;
+    }
+    .schedule-item-row:last-child { border-bottom: none; }
+    .schedule-word-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .schedule-word-text {
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+    .schedule-edit-input {
+      padding: 5px 9px !important;
+      font-size: 0.9rem !important;
+      width: auto !important;
+      min-width: 150px;
+    }
+    .schedule-item-actions {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-wrap: wrap;
     }
 
     .settings-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
@@ -140,6 +244,16 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
       z-index: 20;
     }
+    .prediction-section-label {
+      padding: 6px 14px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
     .prediction-item {
       display: flex;
       justify-content: space-between;
@@ -156,13 +270,25 @@
     }
     .prediction-item:last-child { border-bottom: none; }
     .prediction-item:hover { background: #eff6ff; color: var(--primary); }
+    .prediction-item.existing-item { background: #f0fdf4; }
+    .prediction-item.existing-item:hover { background: #dcfce7; }
     .prediction-hint { font-size: 0.8rem; color: var(--muted); margin-left: 10px; white-space: nowrap; }
+    .existing-badge {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--success);
+      background: #ffffff;
+      border: 1px solid #99f6e4;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 10px;
+      white-space: nowrap;
+    }
 
     .controls-bar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
       margin-bottom: 12px; position: relative;
     }
-    .search-wrap { flex: 2; min-width: 210px; position: relative; }
     .filter-group { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 240px; align-items: center; }
     .filter-group select { flex: 1; min-width: 130px; }
 
@@ -251,6 +377,20 @@
     .word-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
     .word-title { font-size: 1.35rem; font-weight: 700; margin: 0; }
     .pos { font-size: 0.85rem; color: var(--primary); font-weight: 600; background: #eff6ff; padding: 2px 8px; border-radius: 6px; margin-left: 8px; }
+    .daily-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--daily-bg);
+      border: 1px solid var(--daily-border);
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
 
     .chinese-meaning {
       display: inline-block;
@@ -316,6 +456,7 @@
       font-size: 0.88rem;
       color: var(--muted);
       font-weight: 600;
+      flex-wrap: wrap;
     }
     .flashcard-stage {
       border: 1px solid var(--border);
@@ -588,7 +729,7 @@
       </div>
     </div>
 
-    <!-- LEFT TAB: Vocab Book (Original Main Page) -->
+    <!-- LEFT TAB: Vocab Book -->
     <section id="tab-vocab" class="tab-view active" aria-label="Vocab Book">
       <div class="panel">
         <div class="entry-row">
@@ -596,27 +737,34 @@
             <input
               type="text"
               id="wordInput"
-              placeholder="Start typing a word (e.g., ephem...)..."
+              placeholder="Search saved words or enter a new word (e.g., ephem...)..."
               autocomplete="off"
-              oninput="handleTyping()"
-              onkeydown="if(event.key==='Enter') selectPrediction(this.value.trim(), '')"
+              oninput="handleCombinedInput()"
+              onfocus="handleCombinedInput()"
+              onkeydown="handleCombinedKeydown(event)"
             />
             <div id="predictionsBox" class="predictions-box"></div>
           </div>
           <button type="button" class="btn btn-outline" onclick="toggleBulkPopup()">📋 Bulk Entries</button>
+          <button type="button" id="toggleScheduleBtn" class="btn btn-outline" onclick="toggleSchedulePanel()">📅 Daily Queue</button>
+        </div>
+
+        <div id="activeFilterBanner" class="active-filter-banner">
+          <span id="activeFilterText"></span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="clearWordFilter()">Show All</button>
         </div>
 
         <div id="bulkEntriesPopup" class="bulk-popup">
           <div class="bulk-popup-header">
-            <strong>Bulk Entries (Multi-line)</strong>
+            <strong>Bulk Entries (Add Now or Day-by-Day)</strong>
             <button type="button" class="btn btn-outline btn-sm" onclick="toggleBulkPopup()">✕ Close</button>
           </div>
           <p class="settings-hint">
-            Enter one word per line (or separated by commas), or tap <strong>📷 Photo / File</strong> to take a photo, upload an image, or pick a file to scan words into the box for review.
+            Enter one word per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words. Add them immediately or queue them to drip-feed day by day.
           </p>
           <textarea
             id="bulkTextarea"
-            placeholder="ephemeral&#10;candid&#10;meticulous"
+            placeholder="ephemeral&#10;candid&#10;meticulous&#10;pragmatic&#10;resilient"
           ></textarea>
           <input
             type="file"
@@ -629,11 +777,33 @@
             <button type="button" class="btn btn-outline btn-sm" id="photoOcrBtn" onclick="triggerPhotoOcr()">
               📷 Photo / File
             </button>
-            <button type="button" class="btn btn-sm" onclick="submitBulkEntries()">
+            <button type="button" class="btn btn-sm" onclick="submitBulkEntries('now')">
               ✓ Add All Words
             </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="submitBulkEntries('daily')">
+              📅 Queue Day-by-Day
+            </button>
+            <span class="pace-inline">
+              <span>Words/day:</span>
+              <input type="number" id="dailyPaceInput" min="1" max="50" value="3" onchange="updateDailyPace(this.value)" />
+            </span>
             <span id="ocrStatusText" class="settings-hint" style="margin: 0;"></span>
           </div>
+        </div>
+
+        <!-- Day-by-Day Scheduled Vocab List (No sentences, shows estimated add day, editable) -->
+        <div id="dailySchedulePanel" class="schedule-panel">
+          <div class="schedule-header">
+            <div>
+              <strong>📅 Day-by-Day Vocab Queue</strong>
+              <span id="scheduleSummaryHint" class="settings-hint" style="margin-left: 8px;"></span>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="releaseDueDailyWords(true)">⚡ Add Today's Batch Now</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="toggleSchedulePanel(false)">Hide</button>
+            </div>
+          </div>
+          <div id="dailyScheduleList"></div>
         </div>
 
         <div id="statusMsg" class="status"></div>
@@ -641,17 +811,6 @@
       </div>
 
       <div class="controls-bar">
-        <div class="search-wrap">
-          <input
-            type="text"
-            id="searchInput"
-            placeholder="Search saved words or Chinese..."
-            autocomplete="off"
-            oninput="handleSearchInput()"
-            onfocus="handleSearchInput()"
-          />
-          <div id="searchPredictionsBox" class="predictions-box"></div>
-        </div>
         <div class="filter-group">
           <select id="flagFilter" onchange="renderWords()" aria-label="Filter by flag">
             <option value="all">All Words</option>
@@ -756,6 +915,7 @@
     const QUIZ_STREAK_STORAGE_KEY = 'vocab_quiz_completed_days';
     const BASE_VOCAB_STORAGE_KEY = 'my_vocab_list';
     const BASE_QUEUE_STORAGE_KEY = 'vocab_quiz_queue_v1';
+    const BASE_DAILY_PLAN_STORAGE_KEY = 'vocab_daily_plan_v1';
 
     const PLACEHOLDER_STRINGS = new Set([
       'traditional chinese translation',
@@ -872,6 +1032,24 @@
       return new Date(y, (m || 1) - 1, d || 1);
     }
 
+    function addDaysToDate(dateObj, days) {
+      return new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + Number(days || 0));
+    }
+
+    function formatShortDate(dateObj) {
+      const todayKey = toDateKey(new Date());
+      const tomorrowKey = toDateKey(addDaysToDate(new Date(), 1));
+      const key = toDateKey(dateObj);
+      const label = dateObj.toLocaleDateString('en-HK', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      });
+      if (key === todayKey) return `${label} (Today)`;
+      if (key === tomorrowKey) return `${label} (Tomorrow)`;
+      return label;
+    }
+
     function loadCompletedQuizDays() {
       try {
         const raw = JSON.parse(localStorage.getItem(QUIZ_STREAK_STORAGE_KEY) || '[]');
@@ -887,6 +1065,7 @@
     let calendarYear = nowInit.getFullYear();
     let calendarMonth = nowInit.getMonth();
     let currentTab = 'vocab';
+    let exactWordFilter = '';
 
     function updateHeaderBackButton() {
       const backBtn = document.getElementById('quizBackBtn');
@@ -1123,10 +1302,281 @@
           example: sanitizeField(rawExample),
           collocations: sanitizeField(item.collocations, { trad: true }),
           flagged: typeof item.flagged === 'boolean' ? item.flagged : false,
+          isDaily: Boolean(item.isDaily),
+          dailyDate: item.dailyDate || '',
           addedTimestamp: ts,
           addedAt: item.addedAt || formatDateTime(ts)
         };
       });
+    }
+
+    /* ==================== DAY-BY-DAY DAILY VOCAB QUEUE ==================== */
+    let dailyPlan = {
+      wordsPerDay: 3,
+      lastAutoReleaseDate: '',
+      queue: [] // [{ id, word, queuedAt }]
+    };
+    let editingScheduleId = null;
+
+    function loadDailyPlan() {
+      const raw = loadScopedJson(BASE_DAILY_PLAN_STORAGE_KEY, null);
+      if (raw && typeof raw === 'object') {
+        const pace = Math.max(1, Math.min(50, Number(raw.wordsPerDay) || 3));
+        const q = Array.isArray(raw.queue)
+          ? raw.queue
+              .map((entry, idx) => ({
+                id: Number(entry.id) || (Date.now() + idx),
+                word: String(entry.word || '').trim(),
+                queuedAt: entry.queuedAt || toDateKey(new Date())
+              }))
+              .filter(e => e.word.length > 0)
+          : [];
+        dailyPlan = {
+          wordsPerDay: pace,
+          lastAutoReleaseDate: String(raw.lastAutoReleaseDate || ''),
+          queue: q
+        };
+      } else {
+        dailyPlan = {
+          wordsPerDay: 3,
+          lastAutoReleaseDate: '',
+          queue: []
+        };
+      }
+      const paceInput = document.getElementById('dailyPaceInput');
+      if (paceInput) paceInput.value = String(dailyPlan.wordsPerDay);
+    }
+
+    function saveDailyPlan() {
+      saveScopedJson(BASE_DAILY_PLAN_STORAGE_KEY, dailyPlan);
+      renderDailySchedulePanel();
+      updateScheduleButtonLabel();
+    }
+
+    function updateDailyPace(val) {
+      const pace = Math.max(1, Math.min(50, Number(val) || 3));
+      dailyPlan.wordsPerDay = pace;
+      const input = document.getElementById('dailyPaceInput');
+      if (input) input.value = String(pace);
+      saveDailyPlan();
+    }
+
+    function updateScheduleButtonLabel() {
+      const btn = document.getElementById('toggleScheduleBtn');
+      if (!btn) return;
+      const count = dailyPlan.queue.length;
+      btn.textContent = count > 0 ? `📅 Daily Queue (${count})` : '📅 Daily Queue';
+    }
+
+    function toggleSchedulePanel(forceState = null) {
+      const panel = document.getElementById('dailySchedulePanel');
+      if (!panel) return;
+      const shouldShow = forceState !== null ? Boolean(forceState) : !panel.classList.contains('visible');
+      panel.classList.toggle('visible', shouldShow);
+      if (shouldShow) {
+        renderDailySchedulePanel();
+      }
+    }
+
+    function enqueueWordsDayByDay(words) {
+      if (!Array.isArray(words) || words.length === 0) return;
+      const todayKey = toDateKey(new Date());
+      const queuedSet = new Set(dailyPlan.queue.map(q => q.word.toLowerCase()));
+      const existingVocabSet = new Set(vocabList.map(v => String(v.word || '').toLowerCase()));
+
+      let addedCount = 0;
+      words.forEach((rawWord, idx) => {
+        const clean = String(rawWord || '').trim();
+        if (!clean) return;
+        const low = clean.toLowerCase();
+        if (queuedSet.has(low) || existingVocabSet.has(low)) return;
+        queuedSet.add(low);
+        dailyPlan.queue.push({
+          id: Date.now() + idx + Math.floor(Math.random() * 1000),
+          word: clean,
+          queuedAt: todayKey
+        });
+        addedCount += 1;
+      });
+
+      saveDailyPlan();
+      toggleSchedulePanel(true);
+      setStatus(`Queued ${addedCount} word(s) day-by-day (${dailyPlan.wordsPerDay}/day).`);
+    }
+
+    function getEstimatedDateForQueueIndex(index) {
+      const pace = Math.max(1, Number(dailyPlan.wordsPerDay) || 3);
+      const todayKey = toDateKey(new Date());
+      const alreadyReleasedToday = dailyPlan.lastAutoReleaseDate === todayKey;
+      const dayOffset = alreadyReleasedToday
+        ? Math.floor(index / pace) + 1
+        : Math.floor(index / pace);
+      return addDaysToDate(new Date(), dayOffset);
+    }
+
+    function renderDailySchedulePanel() {
+      const listEl = document.getElementById('dailyScheduleList');
+      const hintEl = document.getElementById('scheduleSummaryHint');
+      if (!listEl) return;
+
+      const queue = dailyPlan.queue;
+      if (hintEl) {
+        hintEl.textContent = queue.length > 0
+          ? `${queue.length} word(s) scheduled at ${dailyPlan.wordsPerDay}/day`
+          : 'No scheduled words yet';
+      }
+
+      if (queue.length === 0) {
+        listEl.innerHTML = `<p class="settings-hint" style="margin:6px 0;">Your day-by-day queue is empty. Use <strong>📋 Bulk Entries → Queue Day-by-Day</strong> to schedule words.</p>`;
+        return;
+      }
+
+      const groups = new Map();
+      queue.forEach((entry, idx) => {
+        const estDate = getEstimatedDateForQueueIndex(idx);
+        const dayKey = toDateKey(estDate);
+        const dayNum = Math.floor(idx / Math.max(1, dailyPlan.wordsPerDay)) + 1;
+        if (!groups.has(dayKey)) {
+          groups.set(dayKey, {
+            dayKey,
+            dayNum,
+            estLabel: formatShortDate(estDate),
+            items: []
+          });
+        }
+        groups.get(dayKey).items.push({ entry, idx });
+      });
+
+      listEl.innerHTML = Array.from(groups.values()).map(grp => {
+        const rowsHtml = grp.items.map(({ entry, idx }) => {
+          const isEditing = editingScheduleId === entry.id;
+          return `
+            <div class="schedule-item-row">
+              <div class="schedule-word-main">
+                ${isEditing ? `
+                  <input
+                    type="text"
+                    class="schedule-edit-input"
+                    id="editScheduleInput_${entry.id}"
+                    value="${escapeAttr(entry.word)}"
+                    onkeydown="if(event.key==='Enter') saveScheduleEdit(${entry.id}); if(event.key==='Escape') cancelScheduleEdit();"
+                  />
+                ` : `
+                  <span class="schedule-word-text">${escapeHTML(entry.word)}</span>
+                `}
+                <span class="est-day-pill">Est. ${escapeHTML(grp.estLabel)}</span>
+              </div>
+              <div class="schedule-item-actions">
+                ${isEditing ? `
+                  <button type="button" class="btn btn-sm" onclick="saveScheduleEdit(${entry.id})">Save</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="cancelScheduleEdit()">Cancel</button>
+                ` : `
+                  <button type="button" class="btn btn-outline btn-sm" onclick="startScheduleEdit(${entry.id})" title="Edit word">✏️ Edit</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="moveScheduleItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="Move earlier">↑</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="moveScheduleItem(${idx}, 1)" ${idx === queue.length - 1 ? 'disabled' : ''} title="Move later">↓</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="addScheduledWordNow(${entry.id})" title="Add to Vocab Book now">+ Add Now</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="removeScheduledWord(${entry.id})" title="Remove">✕</button>
+                `}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="schedule-day-group">
+            <div class="schedule-day-title">
+              <span>Day ${grp.dayNum}</span>
+              <span class="est-day-pill">Est. Add Day: ${escapeHTML(grp.estLabel)}</span>
+            </div>
+            ${rowsHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function startScheduleEdit(id) {
+      editingScheduleId = Number(id);
+      renderDailySchedulePanel();
+      const input = document.getElementById(`editScheduleInput_${id}`);
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }
+
+    function cancelScheduleEdit() {
+      editingScheduleId = null;
+      renderDailySchedulePanel();
+    }
+
+    function saveScheduleEdit(id) {
+      const input = document.getElementById(`editScheduleInput_${id}`);
+      if (!input) return;
+      const nextWord = input.value.trim();
+      if (!nextWord) {
+        alert('Word cannot be empty.');
+        return;
+      }
+      dailyPlan.queue = dailyPlan.queue.map(item =>
+        Number(item.id) === Number(id) ? { ...item, word: nextWord } : item
+      );
+      editingScheduleId = null;
+      saveDailyPlan();
+    }
+
+    function moveScheduleItem(index, delta) {
+      const targetIndex = index + delta;
+      if (targetIndex < 0 || targetIndex >= dailyPlan.queue.length) return;
+      const copy = [...dailyPlan.queue];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(targetIndex, 0, moved);
+      dailyPlan.queue = copy;
+      saveDailyPlan();
+    }
+
+    function removeScheduledWord(id) {
+      if (Number(editingScheduleId) === Number(id)) editingScheduleId = null;
+      dailyPlan.queue = dailyPlan.queue.filter(item => Number(item.id) !== Number(id));
+      saveDailyPlan();
+    }
+
+    function addScheduledWordNow(id) {
+      const target = dailyPlan.queue.find(item => Number(item.id) === Number(id));
+      if (!target) return;
+      dailyPlan.queue = dailyPlan.queue.filter(item => Number(item.id) !== Number(id));
+      saveDailyPlan();
+      selectPrediction(target.word, '', { isDaily: true, dailyDate: toDateKey(new Date()) });
+    }
+
+    function releaseDueDailyWords(forceTodayBatch = false) {
+      const apiKey = localStorage.getItem('openrouter_api_key');
+      if (!apiKey) {
+        document.getElementById('settingsModal').style.display = 'block';
+        return alert('Please paste your OpenRouter API key first.');
+      }
+      if (dailyPlan.queue.length === 0) {
+        if (forceTodayBatch) setStatus('No words in the daily queue to add.');
+        return;
+      }
+
+      const todayKey = toDateKey(new Date());
+      if (!forceTodayBatch && dailyPlan.lastAutoReleaseDate === todayKey) {
+        return;
+      }
+
+      const pace = Math.max(1, Number(dailyPlan.wordsPerDay) || 3);
+      const batch = dailyPlan.queue.slice(0, pace);
+      dailyPlan.queue = dailyPlan.queue.slice(pace);
+      dailyPlan.lastAutoReleaseDate = todayKey;
+      saveDailyPlan();
+
+      batch.forEach((entry, idx) => {
+        setTimeout(() => {
+          selectPrediction(entry.word, '', { isDaily: true, dailyDate: todayKey });
+        }, idx * 1200);
+      });
+
+      setStatus(`Adding today's ${batch.length} daily vocab word(s)...`);
     }
 
     /* ==================== BULK SELECT & MULTI-DELETE ==================== */
@@ -1429,7 +1879,7 @@
       }
     }
 
-    function submitBulkEntries() {
+    function submitBulkEntries(mode = 'now') {
       const textarea = document.getElementById('bulkTextarea');
       const ocrStatus = document.getElementById('ocrStatusText');
       if (!textarea) return;
@@ -1454,6 +1904,14 @@
         return;
       }
 
+      if (mode === 'daily') {
+        textarea.value = '';
+        ocrStatus.textContent = '';
+        toggleBulkPopup(false);
+        enqueueWordsDayByDay(words);
+        return;
+      }
+
       const apiKey = localStorage.getItem('openrouter_api_key');
       if (!apiKey) {
         document.getElementById('settingsModal').style.display = 'block';
@@ -1473,7 +1931,7 @@
       setStatus(`Queued ${words.length} bulk word(s) in background.`);
     }
 
-    /* ==================== QUIZ ENGINE (QUEUE REORDERING) ==================== */
+    /* ==================== QUIZ ENGINE (DAILY VOCAB PRIORITY + QUEUE) ==================== */
     let quizQueueIds = [];
     let activeQuiz = null;
 
@@ -1485,6 +1943,12 @@
 
     function saveQuizQueueIds() {
       saveScopedJson(BASE_QUEUE_STORAGE_KEY, quizQueueIds);
+    }
+
+    function isDailyVocabItem(item) {
+      if (!item) return false;
+      const todayKey = toDateKey(new Date());
+      return Boolean(item.isDaily && item.dailyDate === todayKey);
     }
 
     function syncQuizQueueWithFlaggedWords() {
@@ -1530,7 +1994,10 @@
       const orderedIds = syncQuizQueueWithFlaggedWords();
       const byId = new Map(vocabList.filter(v => Boolean(v.flagged)).map(v => [Number(v.id), v]));
       const orderedItems = orderedIds.map(id => byId.get(id)).filter(Boolean);
-      return orderedItems.slice(0, count);
+
+      const dailyItems = orderedItems.filter(item => isDailyVocabItem(item));
+      const otherItems = orderedItems.filter(item => !isDailyVocabItem(item));
+      return [...dailyItems, ...otherItems].slice(0, count);
     }
 
     function isSameWordFamily(a, b) {
@@ -1635,6 +2102,8 @@ Return ONLY the sentence text.`;
       if (!container) return;
 
       const flaggedCount = vocabList.filter(v => Boolean(v.flagged)).length;
+      const dailyFlaggedCount = vocabList.filter(v => Boolean(v.flagged) && isDailyVocabItem(v)).length;
+
       if (flaggedCount === 0) {
         container.innerHTML = `
           <h2 style="margin:0 0 8px;">📝 Flagged Vocabulary Quiz</h2>
@@ -1649,7 +2118,7 @@ Return ONLY the sentence text.`;
       container.innerHTML = `
         <h2 style="margin:0 0 6px;">📝 Choose a Quiz</h2>
         <p class="settings-hint" style="margin:0 0 12px;">
-          Each round includes up to 5 flagged words (${flaggedCount} flagged available).
+          Each round includes up to 5 flagged words (${flaggedCount} flagged available${dailyFlaggedCount > 0 ? ` · ${dailyFlaggedCount} Daily Vocab shown first` : ''}).
         </p>
         <div class="quiz-mode-grid">
           <button type="button" class="quiz-mode-card" onclick="startQuiz('flashcard')">
@@ -1744,6 +2213,9 @@ Return ONLY the sentence text.`;
 
       const currentItem = items[index];
       const total = items.length;
+      const dailyBadge = isDailyVocabItem(currentItem)
+        ? `<span class="daily-tag">📅 Daily Vocab</span>`
+        : '';
 
       if (mode === 'flashcard') {
         const tradChinese = sanitizeField(currentItem.chinese || '', { trad: true });
@@ -1752,7 +2224,7 @@ Return ONLY the sentence text.`;
 
         const containerHtml = `
           <div class="quiz-progress-row">
-            <span>Flashcard ${index + 1} of ${total}</span>
+            <span>Flashcard ${index + 1} of ${total} ${dailyBadge}</span>
             <span>${activeQuiz.flipped ? 'Tap card to hide meaning' : 'Tap card to flip'}</span>
           </div>
 
@@ -1842,7 +2314,7 @@ Return ONLY the sentence text.`;
 
       document.getElementById('quizContainer').innerHTML = `
         <div class="quiz-progress-row">
-          <span>Question ${index + 1} of ${total}</span>
+          <span>Question ${index + 1} of ${total} ${dailyBadge}</span>
           <span>Fill in the Blank</span>
         </div>
         <div class="mcq-sentence">${escapeHTML(qData.sentence)}</div>
@@ -1864,6 +2336,8 @@ Return ONLY the sentence text.`;
       const item = activeQuiz.items[activeQuiz.index];
       if (!item) return;
 
+      const isDaily = isDailyVocabItem(item);
+
       if (choice === 'familiar_unflag') {
         item.flagged = false;
         let updatedItem = null;
@@ -1877,7 +2351,7 @@ Return ONLY the sentence text.`;
         saveLocalAndRender();
         if (updatedItem) upsertRowsToCloud([updatedItem]);
         rearrangeWordInQueue(item.id, 'familiar_unflag');
-        activeQuiz.results.push({ word: item.word, outcome: 'Unflagged (Familiar)' });
+        activeQuiz.results.push({ word: item.word, isDaily, outcome: 'Unflagged (Familiar)' });
       } else {
         rearrangeWordInQueue(item.id, choice);
         const labels = {
@@ -1885,7 +2359,7 @@ Return ONLY the sentence text.`;
           not_familiar: 'Not familiar (shown fairly soon)',
           keep_studying: 'Keep studying (shown later)'
         };
-        activeQuiz.results.push({ word: item.word, outcome: labels[choice] || choice });
+        activeQuiz.results.push({ word: item.word, isDaily, outcome: labels[choice] || choice });
       }
 
       activeQuiz.index += 1;
@@ -1899,6 +2373,7 @@ Return ONLY the sentence text.`;
       if (!qData) return;
 
       const item = qData.item;
+      const isDaily = isDailyVocabItem(item);
       const correctWord = String(item.word || '').trim();
       const isCorrect = String(chosenOption || '').toLowerCase() === correctWord.toLowerCase();
 
@@ -1907,10 +2382,10 @@ Return ONLY the sentence text.`;
 
       if (isCorrect) {
         rearrangeWordInQueue(item.id, 'keep_studying');
-        activeQuiz.results.push({ word: item.word, outcome: 'Correct (shown later)' });
+        activeQuiz.results.push({ word: item.word, isDaily, outcome: 'Correct (shown later)' });
       } else {
         rearrangeWordInQueue(item.id, 'not_familiar');
-        activeQuiz.results.push({ word: item.word, outcome: 'Wrong (shown fairly soon)' });
+        activeQuiz.results.push({ word: item.word, isDaily, outcome: 'Wrong (shown fairly soon)' });
       }
 
       renderCurrentQuizQuestion();
@@ -1938,7 +2413,11 @@ Return ONLY the sentence text.`;
       recordDailyQuizCompleted(new Date());
 
       const listHtml = summaryItems.map(r => `
-        <li style="margin-bottom:4px;"><strong>${escapeHTML(r.word)}</strong> — <span style="color:var(--muted);">${escapeHTML(r.outcome)}</span></li>
+        <li style="margin-bottom:4px;">
+          <strong>${escapeHTML(r.word)}</strong>
+          ${r.isDaily ? `<span class="daily-tag">📅 Daily Vocab</span>` : ''}
+          — <span style="color:var(--muted);">${escapeHTML(r.outcome)}</span>
+        </li>
       `).join('');
 
       document.getElementById('quizContainer').innerHTML = `
@@ -1979,8 +2458,11 @@ Return ONLY the sentence text.`;
       const cfg = getSyncConfig();
       const rawVocab = loadScopedJson(BASE_VOCAB_STORAGE_KEY, [], BASE_VOCAB_STORAGE_KEY);
       vocabList = normalizeVocabItems(rawVocab, cfg.syncKey);
+      loadDailyPlan();
       quizQueueIds = loadQuizQueueIds();
       syncQuizQueueWithFlaggedWords();
+      exactWordFilter = '';
+      updateFilterBanner();
       armedDeleteId = null;
       selectedWordIds.clear();
       selectMode = false;
@@ -2020,6 +2502,10 @@ Return ONLY the sentence text.`;
       renderStreakTab();
       renderQuizHome();
 
+      if (savedKey && dailyPlan.queue.length > 0) {
+        releaseDueDailyWords(false);
+      }
+
       if (isSyncConfigured()) {
         syncFromCloud(true);
       } else {
@@ -2028,10 +2514,10 @@ Return ONLY the sentence text.`;
     };
 
     document.addEventListener('click', (e) => {
-      const searchBox = document.getElementById('searchPredictionsBox');
-      const searchInput = document.getElementById('searchInput');
-      if (!searchBox.contains(e.target) && e.target !== searchInput) {
-        searchBox.style.display = 'none';
+      const box = document.getElementById('predictionsBox');
+      const input = document.getElementById('wordInput');
+      if (box && input && !box.contains(e.target) && e.target !== input) {
+        box.style.display = 'none';
       }
 
       if (armedDeleteId !== null && !e.target.closest(`[data-card-id="${armedDeleteId}"]`)) {
@@ -2102,6 +2588,8 @@ Return ONLY the sentence text.`;
         example: sanitizeField(row.example),
         collocations: sanitizeField(row.collocations, { trad: true }),
         flagged: typeof row.flagged === 'boolean' ? row.flagged : true,
+        isDaily: Boolean(row.is_daily),
+        dailyDate: row.daily_date || '',
         addedTimestamp: ts,
         addedAt: row.added_at || formatDateTime(ts)
       };
@@ -2119,6 +2607,8 @@ Return ONLY the sentence text.`;
         example: sanitizeField(item.example),
         collocations: sanitizeField(item.collocations, { trad: true }),
         flagged: Boolean(item.flagged),
+        is_daily: Boolean(item.isDaily),
+        daily_date: item.dailyDate || '',
         added_timestamp: ts,
         added_at: item.addedAt || formatDateTime(ts),
         updated_at: new Date().toISOString()
@@ -2259,10 +2749,74 @@ Return ONLY the sentence text.`;
         .join('');
     }
 
-    function handleTyping() {
+    function findSavedMatches(query) {
+      const q = String(query || '').trim().toLowerCase();
+      if (!q) return [];
+      return vocabList.filter(item =>
+        item.word.toLowerCase().includes(q) ||
+        (item.chinese && item.chinese.toLowerCase().includes(q)) ||
+        (item.definition && item.definition.toLowerCase().includes(q))
+      ).slice(0, 5);
+    }
+
+    function hasExactSavedWord(word) {
+      const low = String(word || '').trim().toLowerCase();
+      if (!low) return false;
+      return vocabList.some(item => String(item.word || '').trim().toLowerCase() === low);
+    }
+
+    function updateFilterBanner() {
+      const banner = document.getElementById('activeFilterBanner');
+      const textEl = document.getElementById('activeFilterText');
+      if (!banner || !textEl) return;
+      if (exactWordFilter) {
+        textEl.textContent = `Showing saved entry for "${exactWordFilter}"`;
+        banner.classList.add('visible');
+      } else {
+        banner.classList.remove('visible');
+      }
+    }
+
+    function clearWordFilter() {
+      exactWordFilter = '';
+      document.getElementById('wordInput').value = '';
+      document.getElementById('predictionsBox').style.display = 'none';
+      updateFilterBanner();
+      renderWords();
+    }
+
+    function handleCombinedKeydown(event) {
+      if (event.key === 'Enter') {
+        const val = document.getElementById('wordInput').value.trim();
+        if (!val) return;
+        const exactMatch = vocabList.find(v => v.word.toLowerCase() === val.toLowerCase());
+        if (exactMatch) {
+          focusExistingWord(exactMatch.word);
+        } else {
+          selectPrediction(val, '');
+        }
+      }
+    }
+
+    function focusExistingWord(word) {
+      exactWordFilter = word;
+      document.getElementById('predictionsBox').style.display = 'none';
+      updateFilterBanner();
+      renderWords();
+      setStatus(`"${word}" is already in your Vocab Book.`);
+    }
+
+    function handleCombinedInput() {
       clearTimeout(typingTimer);
       const query = document.getElementById('wordInput').value.trim();
       const box = document.getElementById('predictionsBox');
+
+      if (exactWordFilter && query.toLowerCase() !== exactWordFilter.toLowerCase()) {
+        exactWordFilter = '';
+        updateFilterBanner();
+      }
+
+      renderWords();
 
       if (!query) {
         box.style.display = 'none';
@@ -2270,11 +2824,60 @@ Return ONLY the sentence text.`;
         return;
       }
 
-      typingTimer = setTimeout(() => fetchPredictions(query), 200);
+      const savedMatches = findSavedMatches(query);
+      renderCombinedDropdown(savedMatches, []);
+
+      typingTimer = setTimeout(() => fetchPredictions(query, savedMatches), 200);
     }
 
-    async function fetchPredictions(query) {
+    function renderCombinedDropdown(savedMatches, newOptions) {
       const box = document.getElementById('predictionsBox');
+      let html = '';
+
+      if (savedMatches.length > 0) {
+        html += `<div class="prediction-section-label">Already in Vocab Book</div>`;
+        html += savedMatches.map(item => `
+          <button type="button" class="prediction-item existing-item" onclick="focusExistingWord('${escapeAttr(item.word)}')">
+            <span>
+              <strong>${escapeHTML(item.word)}</strong> (${escapeHTML(item.pos || 'word')})
+              ${item.chinese ? `<span style="color:var(--muted);">— ${escapeHTML(item.chinese)}</span>` : ''}
+            </span>
+            <span class="existing-badge">✓ Already in Vocab Book</span>
+          </button>
+        `).join('');
+      }
+
+      if (newOptions.length > 0) {
+        html += `<div class="prediction-section-label">Add New Word</div>`;
+        html += newOptions.map(opt => {
+          const alreadyAdded = hasExactSavedWord(opt.word);
+          if (alreadyAdded) {
+            return `
+              <button type="button" class="prediction-item existing-item" onclick="focusExistingWord('${escapeAttr(opt.word)}')">
+                <span><strong>${escapeHTML(opt.word)}</strong> (${escapeHTML(opt.form)})</span>
+                <span class="existing-badge">✓ Already in Vocab Book</span>
+              </button>
+            `;
+          }
+          return `
+            <button type="button" class="prediction-item" onclick="selectPrediction('${escapeAttr(opt.word)}', '${escapeAttr(opt.form)}')">
+              <span><strong>${escapeHTML(opt.word)}</strong> (${escapeHTML(opt.form)})</span>
+              <span class="prediction-hint">+ Add & flag</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      if (!html) {
+        box.style.display = 'none';
+        return;
+      }
+
+      box.innerHTML = html;
+      box.style.display = 'block';
+    }
+
+    async function fetchPredictions(query, savedMatches) {
       try {
         const res = await fetch(`https://api.datamuse.com/sug?s=${encodeURIComponent(query)}&max=10`);
         const suggestions = await res.json();
@@ -2330,18 +2933,11 @@ Return ONLY the sentence text.`;
           });
         }
 
-        if (options.length === 0) {
-          box.style.display = 'none';
+        if (document.getElementById('wordInput').value.trim().toLowerCase() !== query.toLowerCase()) {
           return;
         }
 
-        box.innerHTML = options.map(opt => `
-          <button type="button" class="prediction-item" onclick="selectPrediction('${escapeAttr(opt.word)}', '${escapeAttr(opt.form)}')">
-            <span><strong>${escapeHTML(opt.word)}</strong> (${escapeHTML(opt.form)})</span>
-            <span class="prediction-hint">+ Add & flag</span>
-          </button>
-        `).join('');
-        box.style.display = 'block';
+        renderCombinedDropdown(savedMatches, options);
       } catch (err) {
         console.error('Prediction error:', err);
       }
@@ -2393,7 +2989,7 @@ Return ONLY the sentence text.`;
       return JSON.parse(jsonMatch ? jsonMatch[0] : stripped);
     }
 
-    function selectPrediction(word, chosenForm) {
+    function selectPrediction(word, chosenForm, meta = {}) {
       if (!word) return;
 
       const apiKey = localStorage.getItem('openrouter_api_key');
@@ -2406,10 +3002,16 @@ Return ONLY the sentence text.`;
       const wordInput = document.getElementById('wordInput');
       box.style.display = 'none';
       box.innerHTML = '';
-      wordInput.value = '';
+      if (!meta.keepInput) {
+        wordInput.value = '';
+        exactWordFilter = '';
+        updateFilterBanner();
+      }
       wordInput.focus();
 
       const addedForSyncKey = getSyncConfig().syncKey;
+      const isDaily = Boolean(meta.isDaily);
+      const dailyDate = meta.dailyDate || (isDaily ? toDateKey(new Date()) : '');
       const taskId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const displayLabel = chosenForm && chosenForm !== 'word' ? `${word} (${chosenForm})` : word;
       backgroundTasks.set(taskId, displayLabel);
@@ -2467,6 +3069,8 @@ Return ONLY raw JSON:
             example: cleanExample,
             collocations: cleanCollocations,
             flagged: true,
+            isDaily,
+            dailyDate,
             addedTimestamp: nowTs,
             addedAt: formatDateTime(nowTs)
           };
@@ -2506,47 +3110,6 @@ Return ONLY raw JSON:
       })();
     }
 
-    function handleSearchInput() {
-      const query = document.getElementById('searchInput').value.trim().toLowerCase();
-      const box = document.getElementById('searchPredictionsBox');
-
-      renderWords();
-
-      if (!query) {
-        box.style.display = 'none';
-        box.innerHTML = '';
-        return;
-      }
-
-      const matches = vocabList.filter(item =>
-        item.word.toLowerCase().includes(query) ||
-        (item.chinese && item.chinese.toLowerCase().includes(query)) ||
-        (item.pos && item.pos.toLowerCase().includes(query)) ||
-        (item.definition && item.definition.toLowerCase().includes(query))
-      ).slice(0, 6);
-
-      if (matches.length === 0) {
-        box.style.display = 'none';
-        return;
-      }
-
-      box.innerHTML = matches.map(item => `
-        <button type="button" class="prediction-item" onclick="selectSearchPrediction('${escapeAttr(item.word)}')">
-          <span><strong>${escapeHTML(item.word)}</strong> (${escapeHTML(item.pos || 'word')}) ${item.chinese ? `- ${escapeHTML(toTraditionalChinese(item.chinese))}` : ''}</span>
-          <span class="prediction-hint">${item.flagged ? '🚩 Flagged' : 'Select'}</span>
-        </button>
-      `).join('');
-      box.style.display = 'block';
-    }
-
-    function selectSearchPrediction(word) {
-      const searchInput = document.getElementById('searchInput');
-      const box = document.getElementById('searchPredictionsBox');
-      searchInput.value = word;
-      box.style.display = 'none';
-      renderWords();
-    }
-
     function toggleFlag(id) {
       const activeSyncKey = getSyncConfig().syncKey;
       let updatedItem = null;
@@ -2576,6 +3139,7 @@ Return ONLY raw JSON:
     function saveLocalAndRender() {
       saveScopedJson(BASE_VOCAB_STORAGE_KEY, vocabList);
       renderWords();
+      updateScheduleButtonLabel();
     }
 
     function formatSentenceWithBoldWord(sentence, targetWord) {
@@ -2589,13 +3153,17 @@ Return ONLY raw JSON:
     }
 
     function getFilteredAndSortedWords() {
-      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const query = document.getElementById('wordInput').value.toLowerCase().trim();
       const flagFilter = document.getElementById('flagFilter').value;
       const sortOrder = document.getElementById('sortOrder').value || DEFAULT_SORT;
 
       const filtered = vocabList.filter(item => {
         if (flagFilter === 'flagged' && !item.flagged) return false;
         if (flagFilter === 'unflagged' && item.flagged) return false;
+
+        if (exactWordFilter) {
+          return item.word.toLowerCase() === exactWordFilter.toLowerCase();
+        }
 
         if (!query) return true;
         return (
@@ -2736,6 +3304,7 @@ Return ONLY raw JSON:
         const exText = sanitizeField(item.example || '');
         const collText = sanitizeField(item.collocations || '', { trad: true });
         const posText = sanitizeField(item.pos || '', { allowWordPos: true }) || 'word';
+        const dailyBadge = isDailyVocabItem(item) ? `<span class="daily-tag">📅 Daily Vocab</span>` : '';
 
         return `
           <div class="swipe-container ${isArmed ? 'armed' : ''} ${isSelected ? 'selected-card' : ''}" data-card-id="${item.id}">
@@ -2759,6 +3328,7 @@ Return ONLY raw JSON:
                     <div>
                       <span class="word-title">${escapeHTML(item.word)}</span>
                       <span class="pos">${escapeHTML(posText)}</span>
+                      ${dailyBadge}
                     </div>
                   </div>
                   ${tradChinese ? `<div><span class="chinese-meaning">${escapeHTML(tradChinese)}</span></div>` : ''}
