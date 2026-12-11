@@ -1715,6 +1715,14 @@
       return new Promise(resolve => setTimeout(resolve, ms));
     }
 
+    const OCR_PROSE_NOISE = new Set([
+      'so', 'let', 'lets', 'look', 'at', 'the', 'image', 'title', 'is', 'we', 'need',
+      'to', 'extract', 'all', 'visible', 'english', 'words', 'phrases', 'list', 'them',
+      'first', 'second', 'third', 'fourth', 'column', 'columns', 'light', 'blue',
+      'yellow', 'pink', 'green', 'red', 'black', 'text', 'number', 'part', 'of',
+      'task', 'problem', 'say', 'says', 'wait', 'no', 'now', 'check', 'each', 'top'
+    ]);
+
     function parseOcrWordsFromText(rawText) {
       const cleaned = String(rawText || '')
         .trim()
@@ -1724,21 +1732,23 @@
 
       if (!cleaned) return [];
 
-      const arrayMatch = cleaned.match(/\[[\s\S]*\]/);
-      if (arrayMatch) {
+      // 1. Prefer a JSON array of strings (handles reasoning before/after [...] as well)
+      const arrayMatches = cleaned.match(/\[[\s\S]*?\]/g) || [];
+      for (const match of arrayMatches) {
         try {
-          const parsed = JSON.parse(arrayMatch[0]);
-          if (Array.isArray(parsed)) {
+          const parsed = JSON.parse(match);
+          if (Array.isArray(parsed) && parsed.length > 0) {
             const items = parsed
               .map(w => String(w || '').trim())
               .filter(Boolean);
             if (items.length > 0) return items;
           }
         } catch {
-          // Fall through to line/token parsing
+          // Try next array match if any
         }
       }
 
+      // 2. Fallback only if no valid JSON array was found: filter out prose sentences
       return cleaned
         .split(/[\r\n,;]+/)
         .map(line =>
@@ -1747,7 +1757,17 @@
             .replace(/^["']|["']$/g, '')
             .trim()
         )
-        .filter(token => token.length > 0 && /[A-Za-z0-9]/.test(token));
+        .filter(token => {
+          if (!token || !/[A-Za-z]/.test(token)) return false;
+          // Reject multi-word sentences or colon-prefixed reasoning lines
+          if (token.includes(':')) return false;
+          const wordsInToken = token.toLowerCase().split(/\s+/).filter(Boolean);
+          if (wordsInToken.length > 4) return false;
+          if (wordsInToken.length === 1 && OCR_PROSE_NOISE.has(wordsInToken[0].replace(/[^a-z]/g, ''))) {
+            return false;
+          }
+          return true;
+        });
     }
 
     async function callOpenRouterVision(apiKey, model, imageUrl) {
@@ -1759,14 +1779,14 @@
         },
         body: JSON.stringify({
           model,
-          max_tokens: 1400,
+          max_tokens: 1600,
           messages: [
             {
               role: 'user',
               content: [
                 {
                   type: 'text',
-                  text: 'Extract every English vocabulary word or phrase visible in this image. Output ONLY a JSON array of strings like ["word1","word2"]. Do not add commentary.'
+                  text: 'Extract every English vocabulary word or phrase visible in this image. Return ONLY a valid JSON array of strings like ["word1","word2"]. Do not include explanations, headings, or markdown.'
                 },
                 {
                   type: 'image_url',
@@ -1783,17 +1803,17 @@
         throw new Error(data.error?.message || `HTTP ${res.status}`);
       }
 
+      // Intentionally read ONLY `content` (never `reasoning`) so model chain-of-thought never leaks
       const msg = data.choices?.[0]?.message || {};
-      if (typeof msg.content === 'string' && msg.content.trim()) return msg.content;
+      if (typeof msg.content === 'string' && msg.content.trim()) {
+        return msg.content;
+      }
       if (Array.isArray(msg.content)) {
         const joined = msg.content
           .map(p => (p && typeof p.text === 'string' ? p.text : ''))
           .join('\n')
           .trim();
         if (joined) return joined;
-      }
-      if (typeof msg.reasoning === 'string' && msg.reasoning.trim()) {
-        return msg.reasoning;
       }
       return '';
     }
@@ -1806,23 +1826,15 @@
         'openrouter/free'
       ];
 
-      let lastRawPreview = '';
       let lastError = null;
 
       for (let i = 0; i < candidateModels.length; i++) {
         const model = candidateModels[i];
         try {
           const raw = await callOpenRouterVision(apiKey, model, imageUrl);
-          if (raw && raw.trim()) {
-            lastRawPreview = raw.trim().slice(0, 80);
-          }
           const words = parseOcrWordsFromText(raw);
           if (words.length > 0) return words;
-          lastError = new Error(
-            lastRawPreview
-              ? `Model returned no recognizable English words ("${lastRawPreview}").`
-              : 'Model returned an empty response (likely free rate limit or unclear text).'
-          );
+          lastError = new Error('Model returned no clean word list (likely empty output or rate limit).');
         } catch (err) {
           lastError = err;
         }
