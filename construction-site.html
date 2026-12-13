@@ -22,48 +22,135 @@
       overflow: hidden;
     }
 
-    /* 1. 全白密碼輸入層 */
+    /* 1. 聖誕冬日密碼輸入層 */
     #lockScreen {
       position: fixed;
       inset: 0;
-      background: #ffffff;
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #f8fafc 58%, #eef2f6 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       z-index: 40;
+      overflow: hidden;
     }
+
+    /* 密碼頁聖誕裝飾層 */
+    #lockChristmasDecor {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+    .lock-corner-branch {
+      position: absolute;
+      width: 190px;
+      height: 190px;
+      opacity: 0.92;
+    }
+    .lock-corner-tl { top: -8px; left: -8px; }
+    .lock-corner-tr { top: -8px; right: -8px; transform: scaleX(-1); }
+    .lock-corner-bl { bottom: -8px; left: -8px; transform: scaleY(-1); }
+    .lock-corner-br { bottom: -8px; right: -8px; transform: scale(-1, -1); }
+
+    .snowflake {
+      position: absolute;
+      top: -24px;
+      color: #cbd5e1;
+      user-select: none;
+      pointer-events: none;
+      animation: snowFall linear infinite;
+    }
+    @keyframes snowFall {
+      0% {
+        transform: translateY(-20px) translateX(0) rotate(0deg);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.85;
+      }
+      85% {
+        opacity: 0.85;
+      }
+      100% {
+        transform: translateY(108vh) translateX(var(--snow-drift)) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    .lock-card {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(6px);
+      padding: 28px 34px 30px;
+      border-radius: 16px;
+      border: 1.5px solid #e2e8f0;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06), 0 0 0 4px rgba(220, 38, 38, 0.04);
+    }
+
+    /* 密碼框右上角的迷你聖誕帽 */
+    .santa-hat-badge {
+      position: absolute;
+      top: -24px;
+      right: -18px;
+      width: 52px;
+      height: 52px;
+      transform: rotate(16deg);
+      pointer-events: none;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.12));
+    }
+
+    .lock-holly-top {
+      width: 46px;
+      height: 26px;
+      margin-bottom: 6px;
+    }
+
     #promptLabel {
       font-size: 1.2rem;
       margin-bottom: 14px;
-      font-weight: 400;
+      font-weight: 500;
       letter-spacing: 0.5px;
+      color: #1e293b;
     }
     #pwInput {
       width: 220px;
-      padding: 8px 12px;
+      padding: 9px 12px;
       font-size: 1rem;
       text-align: center;
       background: #ffffff;
       color: #111111;
-      border: 1px solid #d1d5db;
-      border-radius: 4px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
       outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
     #pwInput:focus {
-      border-color: #111111;
+      border-color: #dc2626;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
     }
     .lock-back-link {
       position: fixed;
       top: 14px;
       left: 18px;
-      color: #d1d5db;
+      color: #64748b;
+      background: rgba(255, 255, 255, 0.78);
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
       text-decoration: none;
       font-size: 0.82rem;
-      transition: color 0.2s;
+      z-index: 10;
+      transition: color 0.2s, border-color 0.2s;
     }
     .lock-back-link:hover {
-      color: #6b7280;
+      color: #dc2626;
+      border-color: #fca5a5;
     }
 
     /* 2. 滿版 yyy... 錯誤畫面 */
@@ -93,6 +180,66 @@
       justify-content: center;
       z-index: 10;
       overflow: hidden;
+    }
+
+    /* 四邊聖誕彩帶與松枝裝飾框 */
+    #christmasGarlandFrame {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 18;
+      overflow: hidden;
+    }
+    .garland-edge {
+      position: absolute;
+      pointer-events: none;
+    }
+    .garland-top {
+      top: -4px;
+      left: 0;
+      width: 100%;
+      height: 54px;
+    }
+    .garland-bottom {
+      bottom: -4px;
+      left: 0;
+      width: 100%;
+      height: 54px;
+      transform: scaleY(-1);
+    }
+    .garland-left {
+      top: 0;
+      left: -4px;
+      width: 54px;
+      height: 100%;
+    }
+    .garland-right {
+      top: 0;
+      right: -4px;
+      width: 54px;
+      height: 100%;
+      transform: scaleX(-1);
+    }
+    .garland-corner-bow {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      z-index: 2;
+      filter: drop-shadow(0 4px 8px rgba(136, 19, 55, 0.25));
+    }
+    .bow-tl { top: -4px; left: -4px; }
+    .bow-tr { top: -4px; right: -4px; transform: scaleX(-1); }
+    .bow-bl { bottom: -4px; left: -4px; transform: scaleY(-1); }
+    .bow-br { bottom: -4px; right: -4px; transform: scale(-1, -1); }
+
+    @keyframes fairyGlow {
+      0%, 100% { opacity: 0.45; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+    .fairy-bulb {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: fairyGlow 2.2s ease-in-out infinite;
     }
 
     /* 浪漫背景裝飾層（光暈泡泡、閃爍星光） */
@@ -143,8 +290,8 @@
       z-index: 60;
     }
     .nav-pill {
-      background: rgba(255, 255, 255, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.65);
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.9);
       border-radius: 999px;
       color: #9d174d;
       text-decoration: none;
@@ -152,12 +299,12 @@
       padding: 5px 13px;
       font-size: 0.82rem;
       font-weight: 500;
-      backdrop-filter: blur(5px);
+      backdrop-filter: blur(6px);
       transition: all 0.2s;
-      box-shadow: 0 2px 8px rgba(157, 23, 77, 0.08);
+      box-shadow: 0 2px 10px rgba(157, 23, 77, 0.14);
     }
     .nav-pill:hover {
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.95);
       transform: translateY(-1px);
     }
 
@@ -270,13 +417,10 @@
       perspective: 1000px;
       transition: transform 0.7s ease;
     }
-    /* 當信紙抽出來時，信封微微往下退讓，讓信紙高高展示在信封上方 */
     .envelope.paper-extracted {
       transform: translateY(65px);
     }
 
-    /* 信封內部信紙：平常安穩收在信封裡面（z-index: 2，在口袋 z-index: 3 後方），
-       等信封完全掀開後（paper-extracted），才向上抽出並升到信封最上方（z-index: 6）完整展示 */
     .envelope-inner-paper {
       position: absolute;
       left: 20px;
@@ -346,13 +490,11 @@
       filter: drop-shadow(0 4px 6px rgba(120, 90, 60, 0.18));
     }
 
-    /* 第一步：信封上蓋完全打開（180度掀開並退到信封後方 z-index: 1） */
     .envelope.is-open .envelope-flap {
       transform: rotateX(180deg);
       z-index: 1;
     }
 
-    /* 第二步：信封完全打開後，信紙向上抽出並升到信封最上方（z-index: 6）完整展示 */
     .envelope.paper-extracted .envelope-inner-paper {
       z-index: 6;
       transform: translateY(-165px) scale(1.06);
@@ -423,7 +565,7 @@
       position: relative;
       width: 100%;
       max-width: 560px;
-      max-height: 85vh;
+      max-height: 82vh;
       overflow-y: auto;
       background-color: #fbf5e8;
       background-image: repeating-linear-gradient(
@@ -595,7 +737,7 @@
     .timeline-box {
       width: 100%;
       max-width: 620px;
-      max-height: 84vh;
+      max-height: 82vh;
       overflow-y: auto;
       background: rgba(253, 248, 238, 0.94);
       backdrop-filter: blur(8px);
@@ -682,11 +824,80 @@
 </head>
 <body>
 
-  <!-- 1. 全白密碼輸入畫面（含返回主頁按鈕） -->
+  <!-- 1. 聖誕冬日密碼輸入畫面（含返回主頁按鈕與聖誕裝飾） -->
   <div id="lockScreen">
+    <div id="lockChristmasDecor">
+      <!-- 四角聖誕松枝與紅果裝飾 -->
+      <svg class="lock-corner-branch lock-corner-tl" viewBox="0 0 200 200">
+        <path d="M0,0 Q85,15 160,5" stroke="#15803d" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M0,0 Q15,85 5,160" stroke="#166534" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M0,0 Q65,65 115,115" stroke="#15803d" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <g stroke="#22c55e" stroke-width="3" stroke-linecap="round">
+          <line x1="30" y1="6" x2="22" y2="24"/><line x1="55" y1="9" x2="45" y2="28"/><line x1="85" y1="10" x2="75" y2="28"/><line x1="115" y1="9" x2="105" y2="26"/>
+          <line x1="6" y1="30" x2="24" y2="22"/><line x1="9" y1="55" x2="28" y2="45"/><line x1="10" y1="85" x2="28" y2="75"/><line x1="9" y1="115" x2="26" y2="105"/>
+          <line x1="35" y1="35" x2="52" y2="26"/><line x1="35" y1="35" x2="26" y2="52"/><line x1="65" y1="65" x2="82" y2="55"/><line x1="65" y1="65" x2="55" y2="82"/>
+        </g>
+        <circle cx="42" cy="42" r="6" fill="#dc2626"/><circle cx="53" cy="36" r="5" fill="#ef4444"/><circle cx="36" cy="53" r="5" fill="#b91c1c"/>
+        <circle cx="95" cy="18" r="6" fill="#f59e0b"/><circle cx="18" cy="95" r="6" fill="#dc2626"/>
+      </svg>
+      <svg class="lock-corner-branch lock-corner-tr" viewBox="0 0 200 200">
+        <path d="M0,0 Q85,15 160,5" stroke="#15803d" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M0,0 Q15,85 5,160" stroke="#166534" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M0,0 Q65,65 115,115" stroke="#15803d" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <g stroke="#22c55e" stroke-width="3" stroke-linecap="round">
+          <line x1="30" y1="6" x2="22" y2="24"/><line x1="55" y1="9" x2="45" y2="28"/><line x1="85" y1="10" x2="75" y2="28"/><line x1="115" y1="9" x2="105" y2="26"/>
+          <line x1="6" y1="30" x2="24" y2="22"/><line x1="9" y1="55" x2="28" y2="45"/><line x1="10" y1="85" x2="28" y2="75"/><line x1="9" y1="115" x2="26" y2="105"/>
+          <line x1="35" y1="35" x2="52" y2="26"/><line x1="35" y1="35" x2="26" y2="52"/><line x1="65" y1="65" x2="82" y2="55"/><line x1="65" y1="65" x2="55" y2="82"/>
+        </g>
+        <circle cx="42" cy="42" r="6" fill="#dc2626"/><circle cx="53" cy="36" r="5" fill="#ef4444"/><circle cx="36" cy="53" r="5" fill="#b91c1c"/>
+        <circle cx="95" cy="18" r="6" fill="#f59e0b"/><circle cx="18" cy="95" r="6" fill="#dc2626"/>
+      </svg>
+      <svg class="lock-corner-branch lock-corner-bl" viewBox="0 0 200 200">
+        <path d="M0,0 Q85,15 160,5" stroke="#15803d" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M0,0 Q15,85 5,160" stroke="#166534" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M0,0 Q65,65 115,115" stroke="#15803d" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <g stroke="#22c55e" stroke-width="3" stroke-linecap="round">
+          <line x1="30" y1="6" x2="22" y2="24"/><line x1="55" y1="9" x2="45" y2="28"/><line x1="85" y1="10" x2="75" y2="28"/>
+          <line x1="6" y1="30" x2="24" y2="22"/><line x1="9" y1="55" x2="28" y2="45"/><line x1="10" y1="85" x2="28" y2="75"/>
+          <line x1="35" y1="35" x2="52" y2="26"/><line x1="35" y1="35" x2="26" y2="52"/>
+        </g>
+        <circle cx="42" cy="42" r="6" fill="#dc2626"/><circle cx="53" cy="36" r="5" fill="#ef4444"/><circle cx="36" cy="53" r="5" fill="#b91c1c"/>
+      </svg>
+      <svg class="lock-corner-branch lock-corner-br" viewBox="0 0 200 200">
+        <path d="M0,0 Q85,15 160,5" stroke="#15803d" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M0,0 Q15,85 5,160" stroke="#166534" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M0,0 Q65,65 115,115" stroke="#15803d" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <g stroke="#22c55e" stroke-width="3" stroke-linecap="round">
+          <line x1="30" y1="6" x2="22" y2="24"/><line x1="55" y1="9" x2="45" y2="28"/><line x1="85" y1="10" x2="75" y2="28"/>
+          <line x1="6" y1="30" x2="24" y2="22"/><line x1="9" y1="55" x2="28" y2="45"/><line x1="10" y1="85" x2="28" y2="75"/>
+          <line x1="35" y1="35" x2="52" y2="26"/><line x1="35" y1="35" x2="26" y2="52"/>
+        </g>
+        <circle cx="42" cy="42" r="6" fill="#dc2626"/><circle cx="53" cy="36" r="5" fill="#ef4444"/><circle cx="36" cy="53" r="5" fill="#b91c1c"/>
+      </svg>
+    </div>
+
     <a class="lock-back-link" href="index.html?v=9">← Home</a>
-    <div id="promptLabel">Password?</div>
-    <input type="password" id="pwInput" autofocus autocomplete="off" />
+
+    <div class="lock-card">
+      <!-- 迷你聖誕帽 -->
+      <svg class="santa-hat-badge" viewBox="0 0 64 64">
+        <path d="M12,44 C14,20 34,10 52,18 C46,28 46,36 48,44 Z" fill="#dc2626"/>
+        <circle cx="53" cy="19" r="6.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+        <rect x="8" y="41" width="44" height="11" rx="5.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+      </svg>
+
+      <!-- 冬青葉與紅莓 -->
+      <svg class="lock-holly-top" viewBox="0 0 60 32">
+        <path d="M30,18 C20,8 8,10 6,18 C12,22 20,24 30,18 Z" fill="#16a34a"/>
+        <path d="M30,18 C40,8 52,10 54,18 C48,22 40,24 30,18 Z" fill="#15803d"/>
+        <circle cx="30" cy="18" r="4.2" fill="#dc2626"/>
+        <circle cx="25.5" cy="21" r="3.6" fill="#ef4444"/>
+        <circle cx="34.5" cy="21" r="3.6" fill="#b91c1c"/>
+      </svg>
+
+      <div id="promptLabel">Password?</div>
+      <input type="password" id="pwInput" autofocus autocomplete="off" />
+    </div>
   </div>
 
   <!-- 2. 錯誤時滿版 yyy... 畫面 -->
@@ -695,6 +906,94 @@
   <!-- 3. 解鎖後浪漫粉紅主舞台 -->
   <div id="mainContent">
     <div id="bgDecorations"></div>
+
+    <!-- 四邊聖誕彩帶與松枝花環框 -->
+    <div id="christmasGarlandFrame">
+      <!-- 上邊彩帶 -->
+      <svg class="garland-edge garland-top" viewBox="0 0 1200 54" preserveAspectRatio="none">
+        <defs>
+          <pattern id="horizGarland" width="200" height="54" patternUnits="userSpaceOnUse">
+            <!-- 波浪松枝彩帶 -->
+            <path d="M0,10 Q50,36 100,12 Q150,36 200,10" stroke="#14532d" stroke-width="13" fill="none" stroke-linecap="round"/>
+            <path d="M0,10 Q50,36 100,12 Q150,36 200,10" stroke="#16a34a" stroke-width="7" fill="none" stroke-dasharray="6 5" stroke-linecap="round"/>
+            <!-- 紅金雙色緞帶纏繞 -->
+            <path d="M0,16 Q25,4 50,24 Q75,38 100,14 Q125,4 150,24 Q175,38 200,16" stroke="#dc2626" stroke-width="3.5" fill="none"/>
+            <path d="M0,8 Q25,28 50,12 Q75,4 100,22 Q125,34 150,12 Q175,4 200,8" stroke="#fbbf24" stroke-width="2" fill="none"/>
+            <!-- 聖誕掛球與閃爍燈泡 -->
+            <circle cx="50" cy="34" r="6" fill="#e11d48"/>
+            <circle cx="48" cy="32" r="1.8" fill="#ffe4e6"/>
+            <circle cx="150" cy="34" r="6" fill="#f59e0b"/>
+            <circle cx="148" cy="32" r="1.8" fill="#fef3c7"/>
+            <circle class="fairy-bulb" cx="25" cy="18" r="3.5" fill="#fef08a"/>
+            <circle class="fairy-bulb" cx="100" cy="22" r="3.5" fill="#fda4af" style="animation-delay:0.7s;"/>
+            <circle class="fairy-bulb" cx="175" cy="18" r="3.5" fill="#fef08a" style="animation-delay:1.4s;"/>
+          </pattern>
+        </defs>
+        <rect width="1200" height="54" fill="url(#horizGarland)"/>
+      </svg>
+
+      <!-- 下邊彩帶 -->
+      <svg class="garland-edge garland-bottom" viewBox="0 0 1200 54" preserveAspectRatio="none">
+        <rect width="1200" height="54" fill="url(#horizGarland)"/>
+      </svg>
+
+      <!-- 左邊彩帶 -->
+      <svg class="garland-edge garland-left" viewBox="0 0 54 900" preserveAspectRatio="none">
+        <defs>
+          <pattern id="vertGarland" width="54" height="180" patternUnits="userSpaceOnUse">
+            <path d="M10,0 Q36,45 12,90 Q36,135 10,180" stroke="#14532d" stroke-width="13" fill="none" stroke-linecap="round"/>
+            <path d="M10,0 Q36,45 12,90 Q36,135 10,180" stroke="#16a34a" stroke-width="7" fill="none" stroke-dasharray="6 5" stroke-linecap="round"/>
+            <path d="M16,0 Q4,22 24,45 Q38,68 14,90 Q4,112 24,135 Q38,158 16,180" stroke="#dc2626" stroke-width="3.5" fill="none"/>
+            <path d="M8,0 Q28,22 12,45 Q4,68 22,90 Q34,112 12,135 Q4,158 8,180" stroke="#fbbf24" stroke-width="2" fill="none"/>
+            <circle cx="34" cy="45" r="5.5" fill="#f59e0b"/>
+            <circle cx="34" cy="135" r="5.5" fill="#e11d48"/>
+            <circle class="fairy-bulb" cx="18" cy="22" r="3.5" fill="#fef08a" style="animation-delay:0.4s;"/>
+            <circle class="fairy-bulb" cx="22" cy="90" r="3.5" fill="#fda4af" style="animation-delay:1.1s;"/>
+            <circle class="fairy-bulb" cx="18" cy="158" r="3.5" fill="#fef08a" style="animation-delay:1.8s;"/>
+          </pattern>
+        </defs>
+        <rect width="54" height="900" fill="url(#vertGarland)"/>
+      </svg>
+
+      <!-- 右邊彩帶 -->
+      <svg class="garland-edge garland-right" viewBox="0 0 54 900" preserveAspectRatio="none">
+        <rect width="54" height="900" fill="url(#vertGarland)"/>
+      </svg>
+
+      <!-- 四個角落的聖誕紅蝴蝶結與金色鈴鐺 -->
+      <svg class="garland-corner-bow bow-tl" viewBox="0 0 80 80">
+        <path d="M26,26 C8,14 6,36 24,32 Z" fill="#dc2626"/>
+        <path d="M26,26 C14,8 36,6 32,24 Z" fill="#ef4444"/>
+        <path d="M24,28 L12,52 L20,48 L26,56 L30,30 Z" fill="#b91c1c"/>
+        <path d="M28,24 L52,12 L48,20 L56,26 L30,30 Z" fill="#b91c1c"/>
+        <circle cx="27" cy="27" r="6" fill="#fbbf24"/>
+        <circle cx="35" cy="36" r="4.5" fill="#f59e0b"/>
+      </svg>
+      <svg class="garland-corner-bow bow-tr" viewBox="0 0 80 80">
+        <path d="M26,26 C8,14 6,36 24,32 Z" fill="#dc2626"/>
+        <path d="M26,26 C14,8 36,6 32,24 Z" fill="#ef4444"/>
+        <path d="M24,28 L12,52 L20,48 L26,56 L30,30 Z" fill="#b91c1c"/>
+        <path d="M28,24 L52,12 L48,20 L56,26 L30,30 Z" fill="#b91c1c"/>
+        <circle cx="27" cy="27" r="6" fill="#fbbf24"/>
+        <circle cx="35" cy="36" r="4.5" fill="#f59e0b"/>
+      </svg>
+      <svg class="garland-corner-bow bow-bl" viewBox="0 0 80 80">
+        <path d="M26,26 C8,14 6,36 24,32 Z" fill="#dc2626"/>
+        <path d="M26,26 C14,8 36,6 32,24 Z" fill="#ef4444"/>
+        <path d="M24,28 L12,52 L20,48 L26,56 L30,30 Z" fill="#b91c1c"/>
+        <path d="M28,24 L52,12 L48,20 L56,26 L30,30 Z" fill="#b91c1c"/>
+        <circle cx="27" cy="27" r="6" fill="#fbbf24"/>
+        <circle cx="35" cy="36" r="4.5" fill="#f59e0b"/>
+      </svg>
+      <svg class="garland-corner-bow bow-br" viewBox="0 0 80 80">
+        <path d="M26,26 C8,14 6,36 24,32 Z" fill="#dc2626"/>
+        <path d="M26,26 C14,8 36,6 32,24 Z" fill="#ef4444"/>
+        <path d="M24,28 L12,52 L20,48 L26,56 L30,30 Z" fill="#b91c1c"/>
+        <path d="M28,24 L52,12 L48,20 L56,26 L30,30 Z" fill="#b91c1c"/>
+        <circle cx="27" cy="27" r="6" fill="#fbbf24"/>
+        <circle cx="35" cy="36" r="4.5" fill="#f59e0b"/>
+      </svg>
+    </div>
 
     <!-- 左上角：智慧返回上一步 + 返回主頁按鈕 -->
     <div class="stage-nav-left">
@@ -868,6 +1167,24 @@
     const stepBackBtn = document.getElementById("stepBackBtn");
 
     document.getElementById("previewPhotoImg").src = photosList[0];
+
+    // 初始化密碼頁的飄雪粒子
+    function initLockSnow() {
+      const decor = document.getElementById("lockChristmasDecor");
+      const flakes = ["❄", "❅", "❆", "•"];
+      for (let i = 0; i < 28; i++) {
+        const s = document.createElement("span");
+        s.className = "snowflake";
+        s.textContent = flakes[i % flakes.length];
+        s.style.left = (Math.random() * 100) + "vw";
+        s.style.fontSize = (10 + Math.random() * 14) + "px";
+        s.style.animationDuration = (6 + Math.random() * 7) + "s";
+        s.style.animationDelay = (-Math.random() * 10) + "s";
+        s.style.setProperty("--snow-drift", ((Math.random() - 0.5) * 90) + "px");
+        decor.appendChild(s);
+      }
+    }
+    initLockSnow();
 
     let currentStage = "heart";
     let rainInterval = null;
@@ -1132,15 +1449,12 @@
       heartSticker.style.pointerEvents = "none";
       stickerHint.style.display = "none";
 
-      // 第一步：完全掀開信封蓋
       envelopeBox.classList.add("is-open");
 
-      // 第二步：等信封蓋完全打開後（650ms），信紙再往上抽出來並浮現在信封上方
       extractTimeout = setTimeout(() => {
         envelopeBox.classList.add("paper-extracted");
       }, 650);
 
-      // 第三步：信紙展示在信封上方停留片刻後，展開成完整大信紙
       fullLetterTimeout = setTimeout(() => {
         envelopeWrapper.style.display = "none";
         letterPaperOverlay.style.display = "flex";
