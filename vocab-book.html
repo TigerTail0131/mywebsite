@@ -2161,7 +2161,7 @@ Return ONLY the sentence text.`;
           raw = await callOpenAiCompatibleChat(
             'https://api.groq.com/openai/v1/chat/completions',
             apiKey,
-            'llama-3.3-70b-versatile',
+            'openai/gpt-oss-120b',
             [{ role: 'user', content: prompt }],
             180
           );
@@ -3117,7 +3117,7 @@ Return ONLY the sentence text.`;
         rawContent = await callOpenAiCompatibleChat(
           'https://api.groq.com/openai/v1/chat/completions',
           apiKey,
-          'llama-3.3-70b-versatile',
+          'openai/gpt-oss-120b',
           [{ role: 'user', content: prompt }],
           700
         );
