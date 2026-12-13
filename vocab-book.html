@@ -707,7 +707,7 @@
     <div id="settingsModal" class="panel">
       <strong>1. AI API Key (Saved locally in your browser only)</strong>
       <p class="settings-hint">
-        Supports <strong>Google Gemini</strong> (<code>AIza...</code> from aistudio.google.com), <strong>Groq</strong> (<code>gsk_...</code> from console.groq.com), or <strong>OpenRouter</strong> (<code>sk-or-...</code>). Stored in LocalStorage only.
+        Supports <strong>Google Gemini</strong> (<code>AIza...</code> from aistudio.google.com — free tier, best quality), <strong>Groq</strong> (<code>gsk_...</code> from console.groq.com — free, works in HK without VPN), or <strong>OpenRouter</strong> (<code>sk-or-...</code>).
       </p>
       <div style="display: flex; gap: 10px;">
         <input type="password" id="apiKeyInput" placeholder="Paste AIza... (Gemini), gsk_... (Groq), or sk-or-... key" />
@@ -791,7 +791,7 @@
           </div>
         </div>
 
-        <!-- Day-by-Day Scheduled Vocab List -->
+        <!-- Day-by-Day Scheduled Vocab List (No sentences, shows estimated add day, editable) -->
         <div id="dailySchedulePanel" class="schedule-panel">
           <div class="schedule-header">
             <div>
@@ -1080,12 +1080,6 @@
     let calendarMonth = nowInit.getMonth();
     let currentTab = 'vocab';
     let exactWordFilter = '';
-
-    let uniqueIdCounter = 0;
-    function generateUniqueWordId() {
-      uniqueIdCounter = (uniqueIdCounter + 1) % 1000;
-      return Date.now() * 1000 + uniqueIdCounter;
-    }
 
     function updateHeaderBackButton() {
       const backBtn = document.getElementById('quizBackBtn');
@@ -1686,89 +1680,6 @@
       }
     }
 
-    /* ==================== AI PROVIDER ROUTING (GEMINI / GROQ / OPENROUTER) ==================== */
-    function detectAiProvider(apiKey) {
-      const k = String(apiKey || '').trim();
-      if (k.startsWith('AIza')) return 'gemini';
-      if (k.startsWith('gsk_')) return 'groq';
-      return 'openrouter';
-    }
-
-    async function callGeminiText(apiKey, prompt, jsonMode = false) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const body = {
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.3,
-          ...(jsonMode ? { responseMimeType: 'application/json' } : {})
-        }
-      };
-
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        throw new Error(data.error?.message || `Gemini HTTP ${res.status}`);
-      }
-      return data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-    }
-
-    async function callGeminiVision(apiKey, prompt, imageUrl) {
-      const match = imageUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
-      if (!match) throw new Error('Invalid image data URL');
-      const [, mimeType, base64Data] = match;
-
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: mimeType, data: base64Data } }
-            ]
-          }],
-          generationConfig: {
-            responseMimeType: 'application/json'
-          }
-        })
-      });
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        throw new Error(data.error?.message || `Gemini Vision HTTP ${res.status}`);
-      }
-      return data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-    }
-
-    async function callOpenAiCompatibleChat(endpoint, apiKey, model, messages, maxTokens = 700) {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model,
-          max_tokens: maxTokens,
-          messages
-        })
-      });
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        throw new Error(data.error?.message || `HTTP ${res.status}`);
-      }
-      const msg = data.choices?.[0]?.message || {};
-      if (typeof msg.content === 'string') return msg.content;
-      if (Array.isArray(msg.content)) {
-        return msg.content.map(p => (p && typeof p.text === 'string' ? p.text : '')).join('\n');
-      }
-      return '';
-    }
-
     /* ==================== BULK ENTRIES & PHOTO / FILE OCR ==================== */
     const OCR_PROSE_NOISE = new Set([
       'so', 'let', 'lets', 'look', 'at', 'the', 'image', 'title', 'is', 'we', 'need',
@@ -1870,6 +1781,88 @@
         });
     }
 
+    function detectAiProvider(apiKey) {
+      const k = String(apiKey || '').trim();
+      if (k.startsWith('AIza')) return 'gemini';
+      if (k.startsWith('gsk_')) return 'groq';
+      return 'openrouter';
+    }
+
+    async function callGeminiText(apiKey, prompt, jsonMode = false) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const body = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.3,
+          ...(jsonMode ? { responseMimeType: 'application/json' } : {})
+        }
+      };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error?.message || `Gemini HTTP ${res.status}`);
+      }
+      return data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    }
+
+    async function callGeminiVision(apiKey, prompt, imageUrl) {
+      const match = imageUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+      if (!match) throw new Error('Invalid image data URL');
+      const [, mimeType, base64Data] = match;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType, data: base64Data } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json'
+          }
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error?.message || `Gemini Vision HTTP ${res.status}`);
+      }
+      return data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    }
+
+    async function callOpenAiCompatibleChat(endpoint, apiKey, model, messages, maxTokens = 700) {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: maxTokens,
+          messages
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error?.message || `HTTP ${res.status}`);
+      }
+      const msg = data.choices?.[0]?.message || {};
+      if (typeof msg.content === 'string') return msg.content;
+      if (Array.isArray(msg.content)) {
+        return msg.content.map(p => (p && typeof p.text === 'string' ? p.text : '')).join('\n');
+      }
+      return '';
+    }
+
     async function extractWordsFromImageWithOpenRouter(file, apiKey) {
       const imageUrl = await resizeImageToDataUrl(file, 1800, 0.85);
       const ocrPrompt = 'Extract every English vocabulary word or phrase visible in this image. Return ONLY a valid JSON array of strings like ["word1","word2"]. Do not include explanations, headings, or markdown.';
@@ -1906,16 +1899,13 @@
         'qwen/qwen2.5-vl-32b-instruct:free',
         'openrouter/free'
       ];
-
       let lastError = null;
-
       for (let i = 0; i < candidateModels.length; i++) {
-        const model = candidateModels[i];
         try {
           const raw = await callOpenAiCompatibleChat(
             'https://openrouter.ai/api/v1/chat/completions',
             apiKey,
-            model,
+            candidateModels[i],
             [{
               role: 'user',
               content: [
@@ -1927,16 +1917,12 @@
           );
           const words = parseOcrWordsFromText(raw);
           if (words.length > 0) return words;
-          lastError = new Error('Model returned no clean word list (likely empty output or rate limit).');
+          lastError = new Error('Model returned no clean word list.');
         } catch (err) {
           lastError = err;
         }
-
-        if (i < candidateModels.length - 1) {
-          await sleepMs(600);
-        }
+        if (i < candidateModels.length - 1) await sleepMs(600);
       }
-
       throw lastError || new Error('OCR failed.');
     }
 
@@ -2644,8 +2630,7 @@ Return ONLY the sentence text.`;
       if (!key) return alert('Please enter a valid API key.');
       localStorage.setItem('openrouter_api_key', key);
       const provider = detectAiProvider(key);
-      const label = provider === 'gemini' ? 'Google Gemini' : provider === 'groq' ? 'Groq' : 'OpenRouter';
-      setStatus(`${label} API key saved locally!`);
+      setStatus(`API key saved locally (${provider.toUpperCase()} detected)!`);
     }
 
     async function saveSyncSettings() {
@@ -2738,13 +2723,13 @@ Return ONLY the sentence text.`;
         const byKey = new Map();
         batch.forEach(({ item: it, syncKey: sk }) => {
           const key = sk || getSyncConfig().syncKey;
-          if (!key || !it) return;
-          if (!byKey.has(key)) byKey.set(key, new Map());
-          byKey.get(key).set(Number(it.id), it);
+          if (!key) return;
+          if (!byKey.has(key)) byKey.set(key, []);
+          byKey.get(key).push(it);
         });
 
-        for (const [key, itemMap] of byKey.entries()) {
-          await upsertRowsToCloud(Array.from(itemMap.values()), key);
+        for (const [key, items] of byKey.entries()) {
+          await upsertRowsToCloud(items, key);
         }
       }, 900);
     }
@@ -2836,10 +2821,8 @@ Return ONLY the sentence text.`;
         }
       } catch (err) {
         console.error('Supabase upsert error:', err);
-        if (getSyncConfig().syncKey === targetSyncKey) {
-          setSyncBadge('Sync error', 'err');
-          setStatus(`Auto-sync failed: ${err.message}`);
-        }
+        setSyncBadge('Sync error', 'err');
+        setStatus(`Cloud save error: ${err.message}`);
       }
     }
 
@@ -3206,9 +3189,9 @@ Respond ONLY with a single JSON object. Every value must be a real answer for "$
           const cleanExample = sanitizeField(parsed.example);
           const cleanCollocations = sanitizeField(parsed.collocations, { trad: true });
 
-          const nowTs = Date.now();
+          const nowTs = Date.now() + Math.floor(Math.random() * 10);
           const newItem = {
-            id: generateUniqueWordId(),
+            id: nowTs,
             syncKey: addedForSyncKey,
             word: sanitizeField(parsed.word) || word,
             pos: cleanPos,
