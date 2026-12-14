@@ -210,6 +210,8 @@
     .settings-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
     .settings-section-title { font-size: 0.95rem; font-weight: 700; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
     .settings-hint { font-size: 0.83rem; color: var(--muted); margin: 4px 0 8px; }
+    .key-row { display: flex; gap: 8px; align-items: center; }
+    .key-label { font-size: 0.82rem; font-weight: 700; color: var(--text); margin-bottom: 2px; display: block; }
     .sync-badge {
       font-size: 0.8rem;
       padding: 4px 10px;
@@ -221,38 +223,6 @@
     }
     .sync-badge.ok { color: var(--success); border-color: #99f6e4; background: #f0fdfa; }
     .sync-badge.err { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
-    .saved-keys-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .saved-key-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.8rem;
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--text);
-      font-weight: 600;
-    }
-    .saved-key-pill.active-provider {
-      border-color: #93c5fd;
-      background: #eff6ff;
-      color: var(--primary);
-    }
-    .saved-key-pill button {
-      border: none;
-      background: transparent;
-      color: inherit;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 0 2px;
-      font-size: 0.78rem;
-    }
     .predictions-box {
       display: none;
       margin-top: 8px;
@@ -705,28 +675,37 @@
         <button class="btn btn-outline btn-sm" onclick="toggleSettingsModal()">⚙️ Settings</button>
       </div>
     </header>
-    <!-- API Key & Cross-Device Supabase Sync Settings -->
+    <!-- API Keys & Cross-Device Supabase Sync Settings -->
     <div id="settingsModal" class="panel">
-      <strong>1. AI API Key (Saved locally in your browser only — No VPN needed)</strong>
+      <strong>1. AI API Keys (Saved locally in your browser only — No VPN needed in HK)</strong>
       <p class="settings-hint">
-        Supports <strong>Zhipu AI</strong> (free <code>glm-4-flash</code> at <strong>open.bigmodel.cn</strong>, format <code>id.secret</code>) and <strong>OpenRouter</strong> (free models at <strong>openrouter.ai</strong>, format <code>sk-or-v1-...</code>). Stored in LocalStorage only.
+        Save one or more keys below. The app automatically uses free models on <strong>Global SiliconFlow</strong> first, then falls back to <strong>Zhipu AI</strong> or <strong>OpenRouter</strong> if needed.
       </p>
-      <div style="display: flex; gap: 10px;">
-        <input type="password" id="apiKeyInput" placeholder="Paste Zhipu AI (id.secret) or OpenRouter (sk-or-v1-...) key here" />
-        <button class="btn" onclick="saveApiKey()">Save Key</button>
-      </div>
-      <div id="savedKeysList" class="saved-keys-list"></div>
-      <div style="margin-top: 10px;">
-        <label for="openrouterModelSelect" class="settings-hint" style="display: block; margin-bottom: 4px;">
-          OpenRouter Free Model (Auto-fallbacks to other HK-friendly free models if busy):
-        </label>
-        <select id="openrouterModelSelect" onchange="savePreferredOpenRouterModel(this.value)" style="width: 100%; font-size: 0.88rem; padding: 8px 12px;">
-          <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B Instruct (:free — Default)</option>
-          <option value="qwen/qwen-2.5-72b-instruct:free">Qwen 2.5 72B Instruct (:free)</option>
-          <option value="deepseek/deepseek-chat-v3-0324:free">DeepSeek V3 (:free)</option>
-          <option value="mistralai/mistral-small-3.1-24b-instruct:free">Mistral Small 3.1 24B (:free)</option>
-          <option value="openrouter/free">OpenRouter Auto Router (openrouter/free)</option>
-        </select>
+      <div class="settings-grid">
+        <div>
+          <span class="key-label">Global SiliconFlow (Recommended — cloud.siliconflow.com)</span>
+          <div class="key-row">
+            <input type="password" id="sfKeyInput" placeholder="Paste your sk-... Global SiliconFlow key" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearSingleAiKey('siliconflow_api_key', 'sfKeyInput', 'SiliconFlow')">Clear</button>
+          </div>
+        </div>
+        <div>
+          <span class="key-label">Zhipu AI BigModel (open.bigmodel.cn)</span>
+          <div class="key-row">
+            <input type="password" id="zhipuKeyInput" placeholder="Paste your id.secret Zhipu AI key" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearSingleAiKey('zhipu_api_key', 'zhipuKeyInput', 'Zhipu AI')">Clear</button>
+          </div>
+        </div>
+        <div>
+          <span class="key-label">OpenRouter (openrouter.ai)</span>
+          <div class="key-row">
+            <input type="password" id="apiKeyInput" placeholder="Paste your sk-or-v1-... OpenRouter key" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearSingleAiKey('openrouter_api_key', 'apiKeyInput', 'OpenRouter')">Clear</button>
+          </div>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button type="button" class="btn" onclick="saveAiKeys()">Save AI Keys</button>
+        </div>
       </div>
       <div class="settings-section-title">2. Cross-Device Cloud Sync (Supabase)</div>
       <p class="settings-hint">
@@ -775,7 +754,7 @@
           </p>
           <textarea
             id="bulkTextarea"
-            placeholder="ephemeral&#10;candid&#10;meticulous&#10;pragmatic&amp;#10;resilient"
+            placeholder="ephemeral&#10;candid&#10;meticulous&#10;pragmatic&#10;resilient"
           ></textarea>
           <input
             type="file"
@@ -916,125 +895,78 @@
     const BASE_QUEUE_STORAGE_KEY = 'vocab_quiz_queue_v1';
     const BASE_DAILY_PLAN_STORAGE_KEY = 'vocab_daily_plan_v1';
 
-    /* ==================== AI PROVIDER ROUTING (ZHIPU AI + OPENROUTER, NO VPN) ==================== */
-    const AI_STORAGE_KEYS = {
-      zhipu: 'zhipu_api_key',
-      openrouter: 'openrouter_api_key',
-      active: 'active_ai_provider',
-      orModel: 'openrouter_preferred_free_model'
-    };
-    const AI_PROVIDER_LABELS = {
-      zhipu: 'Zhipu AI (GLM-4-Flash)',
-      openrouter: 'OpenRouter (:free)'
-    };
-    const OPENROUTER_FREE_MODELS = [
+    /* ==================== UNIFIED AI PROVIDERS (GLOBAL SILICONFLOW + ZHIPU + OPENROUTER) ==================== */
+    const SILICONFLOW_FREE_TEXT_MODELS = [
+      'Qwen/Qwen3-8B',
+      'THUDM/GLM-4-9B-0414',
+      'Qwen/Qwen2.5-7B-Instruct'
+    ];
+    const SILICONFLOW_FREE_VISION_MODELS = [
+      'deepseek-ai/DeepSeek-OCR',
+      'Qwen/Qwen2.5-VL-7B-Instruct'
+    ];
+    const OPENROUTER_FREE_TEXT_MODELS = [
       'meta-llama/llama-3.3-70b-instruct:free',
       'qwen/qwen-2.5-72b-instruct:free',
       'deepseek/deepseek-chat-v3-0324:free',
-      'mistralai/mistral-small-3.1-24b-instruct:free',
       'openrouter/free'
     ];
-    const OPENROUTER_VISION_MODELS = [
+    const OPENROUTER_FREE_VISION_MODELS = [
       'qwen/qwen2.5-vl-32b-instruct:free',
       'mistralai/mistral-small-3.1-24b-instruct:free',
       'openrouter/free'
     ];
 
-    function detectAiProvider(rawKey) {
-      const k = String(rawKey || '').trim();
-      if (!k) return null;
-      if (k.startsWith('sk-or-')) return 'openrouter';
-      // Zhipu AI (BigModel) keys use "<id>.<secret>" format
-      if (/^[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{8,}$/.test(k)) return 'zhipu';
-      return null;
-    }
-
-    function getProviderKey(provider) {
-      if (!provider || !AI_STORAGE_KEYS[provider]) return '';
-      return String(localStorage.getItem(AI_STORAGE_KEYS[provider]) || '').trim();
-    }
-
-    function getPreferredOpenRouterModel() {
-      return localStorage.getItem(AI_STORAGE_KEYS.orModel) || OPENROUTER_FREE_MODELS[0];
-    }
-
-    function savePreferredOpenRouterModel(modelId) {
-      if (!modelId) return;
-      localStorage.setItem(AI_STORAGE_KEYS.orModel, modelId);
-      setStatus(`OpenRouter free model set to ${modelId}.`);
-    }
-
-    function getActiveAiConfig() {
-      const preferred = String(localStorage.getItem(AI_STORAGE_KEYS.active) || '').trim();
-      if (preferred && AI_STORAGE_KEYS[preferred]) {
-        const key = getProviderKey(preferred);
-        if (key) return { provider: preferred, apiKey: key };
-      }
-      for (const p of ['zhipu', 'openrouter']) {
-        const key = getProviderKey(p);
-        if (key) return { provider: p, apiKey: key };
-      }
-      return { provider: null, apiKey: '' };
+    function getAiKeys() {
+      return {
+        siliconflow: (localStorage.getItem('siliconflow_api_key') || '').trim(),
+        zhipu: (localStorage.getItem('zhipu_api_key') || '').trim(),
+        openrouter: (localStorage.getItem('openrouter_api_key') || '').trim()
+      };
     }
 
     function hasAnyAiKey() {
-      return Boolean(getActiveAiConfig().apiKey);
+      const keys = getAiKeys();
+      return Boolean(keys.siliconflow || keys.zhipu || keys.openrouter);
     }
 
     function ensureAiKeyOrPrompt() {
       if (hasAnyAiKey()) return true;
       document.getElementById('settingsModal').style.display = 'block';
-      alert('Please paste your Zhipu AI or OpenRouter API key first.');
+      alert('Please paste at least one AI API key (Global SiliconFlow, Zhipu AI, or OpenRouter) first.');
       return false;
     }
 
-    function renderSavedKeysList() {
-      const container = document.getElementById('savedKeysList');
-      if (!container) return;
-      const active = getActiveAiConfig().provider;
-      const items = ['zhipu', 'openrouter']
-        .map(p => ({ provider: p, key: getProviderKey(p) }))
-        .filter(x => Boolean(x.key));
+    function saveAiKeys() {
+      const sfKey = document.getElementById('sfKeyInput').value.trim();
+      const zhipuKey = document.getElementById('zhipuKeyInput').value.trim();
+      const orKey = document.getElementById('apiKeyInput').value.trim();
 
-      if (items.length === 0) {
-        container.innerHTML = '';
-        return;
+      if (!sfKey && !zhipuKey && !orKey) {
+        return alert('Please enter at least one valid API key.');
       }
+      if (sfKey) localStorage.setItem('siliconflow_api_key', sfKey);
+      if (zhipuKey) localStorage.setItem('zhipu_api_key', zhipuKey);
+      if (orKey) localStorage.setItem('openrouter_api_key', orKey);
 
-      container.innerHTML = items.map(({ provider, key }) => {
-        const isActive = active === provider;
-        const masked = `${key.slice(0, 6)}...${key.slice(-4)}`;
-        return `
-          <span class="saved-key-pill ${isActive ? 'active-provider' : ''}">
-            <span>${escapeHTML(AI_PROVIDER_LABELS[provider])}: ${escapeHTML(masked)}${isActive ? ' ✓' : ''}</span>
-            ${!isActive ? `<button type="button" onclick="setActiveProvider('${provider}')" title="Use this provider">Use</button>` : ''}
-            <button type="button" onclick="removeProviderKey('${provider}')" title="Remove key">✕</button>
-          </span>
-        `;
-      }).join('');
+      const savedNames = [];
+      if (sfKey) savedNames.push('Global SiliconFlow');
+      if (zhipuKey) savedNames.push('Zhipu AI');
+      if (orKey) savedNames.push('OpenRouter');
+      setStatus(`Saved ${savedNames.join(', ')} key(s) locally!`);
     }
 
-    function setActiveProvider(provider) {
-      if (!getProviderKey(provider)) return;
-      localStorage.setItem(AI_STORAGE_KEYS.active, provider);
-      renderSavedKeysList();
-      setStatus(`Switched active AI provider to ${AI_PROVIDER_LABELS[provider]}!`);
+    function clearSingleAiKey(storageKey, inputId, label) {
+      localStorage.removeItem(storageKey);
+      const inputEl = document.getElementById(inputId);
+      if (inputEl) inputEl.value = '';
+      setStatus(`Cleared ${label} API key.`);
     }
 
-    function removeProviderKey(provider) {
-      if (!AI_STORAGE_KEYS[provider]) return;
-      localStorage.removeItem(AI_STORAGE_KEYS[provider]);
-      if (localStorage.getItem(AI_STORAGE_KEYS.active) === provider) {
-        localStorage.removeItem(AI_STORAGE_KEYS.active);
-      }
-      renderSavedKeysList();
-      setStatus(`Removed ${AI_PROVIDER_LABELS[provider]} key.`);
-    }
-
-    async function callOpenAiCompatibleChat(endpoint, apiKey, model, messages, { maxTokens = 700, extraHeaders = {} } = {}) {
+    async function callChatEndpoint(endpoint, apiKey, model, messages, maxTokens = 700, extraHeaders = {}) {
       const cleanKey = String(apiKey || '').trim();
-      if (!cleanKey) throw new Error('Missing Authentication header: API key is empty.');
-      const response = await fetch(endpoint, {
+      if (!cleanKey) throw new Error('Missing API key');
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${cleanKey}`,
@@ -1047,102 +979,90 @@
           messages
         })
       });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data.error) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error) {
         const msg = typeof data?.error === 'string'
           ? data.error
-          : data?.error?.message || data?.message || `HTTP ${response.status}`;
+          : data?.error?.message || data?.message || `HTTP ${res.status}`;
         throw new Error(msg);
       }
       const choice = Array.isArray(data.choices) ? data.choices[0] : null;
       const msg = choice && choice.message ? choice.message : {};
+      let content = '';
       if (typeof msg.content === 'string' && msg.content.trim()) {
-        return msg.content;
-      }
-      if (Array.isArray(msg.content)) {
-        const joined = msg.content
+        content = msg.content;
+      } else if (Array.isArray(msg.content)) {
+        content = msg.content
           .map(part => (part && typeof part.text === 'string' ? part.text : ''))
-          .join('\n')
-          .trim();
-        if (joined) return joined;
+          .join('\n');
       }
-      return '';
+      if (!content.trim()) {
+        throw new Error('EMPTY_RESPONSE');
+      }
+      return content;
     }
 
-    async function callZhipuChat(apiKey, messages, { maxTokens = 700, vision = false } = {}) {
-      const model = vision ? 'glm-4v-flash' : 'glm-4-flash';
-      return callOpenAiCompatibleChat(
-        'https://open.bigmodel.cn/api/paas/v4/chat/completions',
-        apiKey,
-        model,
-        messages,
-        { maxTokens }
-      );
-    }
-
-    async function callOpenRouterChatWithFallback(apiKey, messages, { maxTokens = 700, vision = false } = {}) {
-      const preferred = getPreferredOpenRouterModel();
-      const candidates = vision
-        ? OPENROUTER_VISION_MODELS
-        : [preferred, ...OPENROUTER_FREE_MODELS.filter(m => m !== preferred)];
-
+    async function callUnifiedAiText(prompt, maxTokens = 700) {
+      const keys = getAiKeys();
+      const messages = [{ role: 'user', content: prompt }];
       let lastError = null;
-      for (let i = 0; i < candidates.length; i++) {
-        const model = candidates[i];
+
+      // 1. Global SiliconFlow (Free models, no VPN required in HK)
+      if (keys.siliconflow) {
+        for (let i = 0; i < SILICONFLOW_FREE_TEXT_MODELS.length; i++) {
+          try {
+            return await callChatEndpoint(
+              'https://api.siliconflow.com/v1/chat/completions',
+              keys.siliconflow,
+              SILICONFLOW_FREE_TEXT_MODELS[i],
+              messages,
+              maxTokens
+            );
+          } catch (err) {
+            lastError = err;
+            if (i < SILICONFLOW_FREE_TEXT_MODELS.length - 1) await sleepMs(350);
+          }
+        }
+      }
+
+      // 2. Zhipu AI BigModel (Free Flash model)
+      if (keys.zhipu) {
         try {
-          const text = await callOpenAiCompatibleChat(
-            'https://openrouter.ai/api/v1/chat/completions',
-            apiKey,
-            model,
+          return await callChatEndpoint(
+            'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+            keys.zhipu,
+            'glm-4.5-flash',
             messages,
-            {
-              maxTokens,
-              extraHeaders: {
-                'HTTP-Referer': window.location.origin || 'https://localhost',
-                'X-Title': 'My AI Vocab Book'
-              }
-            }
+            maxTokens
           );
-          if (text && text.trim()) return text;
-          lastError = new Error('EMPTY_RESPONSE');
         } catch (err) {
           lastError = err;
         }
-        if (i < candidates.length - 1) {
-          await sleepMs(450);
-        }
       }
-      throw lastError || new Error('All OpenRouter free models failed or hit rate limits.');
-    }
 
-    async function callActiveAi(messages, { maxTokens = 700, vision = false } = {}) {
-      const { provider, apiKey } = getActiveAiConfig();
-      if (!provider || !apiKey) {
-        throw new Error('No AI API key configured.');
-      }
-      if (provider === 'zhipu') {
-        try {
-          return await callZhipuChat(apiKey, messages, { maxTokens, vision });
-        } catch (err) {
-          const fallbackOrKey = getProviderKey('openrouter');
-          if (fallbackOrKey) {
-            return callOpenRouterChatWithFallback(fallbackOrKey, messages, { maxTokens, vision });
+      // 3. OpenRouter (:free HK-accessible models)
+      if (keys.openrouter) {
+        for (let i = 0; i < OPENROUTER_FREE_TEXT_MODELS.length; i++) {
+          try {
+            return await callChatEndpoint(
+              'https://openrouter.ai/api/v1/chat/completions',
+              keys.openrouter,
+              OPENROUTER_FREE_TEXT_MODELS[i],
+              messages,
+              maxTokens,
+              {
+                'HTTP-Referer': window.location.origin || 'https://localhost',
+                'X-Title': 'My AI Vocab Book'
+              }
+            );
+          } catch (err) {
+            lastError = err;
+            if (i < OPENROUTER_FREE_TEXT_MODELS.length - 1) await sleepMs(450);
           }
-          throw err;
         }
       }
-      if (provider === 'openrouter') {
-        try {
-          return await callOpenRouterChatWithFallback(apiKey, messages, { maxTokens, vision });
-        } catch (err) {
-          const fallbackZhipuKey = getProviderKey('zhipu');
-          if (fallbackZhipuKey) {
-            return callZhipuChat(fallbackZhipuKey, messages, { maxTokens, vision });
-          }
-          throw err;
-        }
-      }
-      throw new Error(`Unsupported provider: ${provider}`);
+
+      throw lastError || new Error('No AI API key configured.');
     }
 
     function isPlaceholderOrInstruction(val, allowWordPos = false) {
@@ -1905,7 +1825,8 @@
     }
     async function extractWordsFromImageWithAi(file) {
       const imageUrl = await resizeImageToDataUrl(file, 1800, 0.85);
-      const messages = [
+      const keys = getAiKeys();
+      const visionMessages = [
         {
           role: 'user',
           content: [
@@ -1920,10 +1841,74 @@
           ]
         }
       ];
-      const raw = await callActiveAi(messages, { maxTokens: 1600, vision: true });
-      const words = parseOcrWordsFromText(raw);
-      if (words.length > 0) return words;
-      throw new Error('Model returned no clean word list (likely empty output or rate limit).');
+
+      let lastError = null;
+
+      // 1. Global SiliconFlow free vision / OCR models
+      if (keys.siliconflow) {
+        for (let i = 0; i < SILICONFLOW_FREE_VISION_MODELS.length; i++) {
+          try {
+            const raw = await callChatEndpoint(
+              'https://api.siliconflow.com/v1/chat/completions',
+              keys.siliconflow,
+              SILICONFLOW_FREE_VISION_MODELS[i],
+              visionMessages,
+              1600
+            );
+            const words = parseOcrWordsFromText(raw);
+            if (words.length > 0) return words;
+            lastError = new Error('Model returned no clean word list.');
+          } catch (err) {
+            lastError = err;
+          }
+          if (i < SILICONFLOW_FREE_VISION_MODELS.length - 1) await sleepMs(450);
+        }
+      }
+
+      // 2. Zhipu AI free vision model
+      if (keys.zhipu) {
+        try {
+          const raw = await callChatEndpoint(
+            'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+            keys.zhipu,
+            'glm-4.6v-flash',
+            visionMessages,
+            1600
+          );
+          const words = parseOcrWordsFromText(raw);
+          if (words.length > 0) return words;
+          lastError = new Error('Model returned no clean word list.');
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      // 3. OpenRouter free vision models
+      if (keys.openrouter) {
+        for (let i = 0; i < OPENROUTER_FREE_VISION_MODELS.length; i++) {
+          try {
+            const raw = await callChatEndpoint(
+              'https://openrouter.ai/api/v1/chat/completions',
+              keys.openrouter,
+              OPENROUTER_FREE_VISION_MODELS[i],
+              visionMessages,
+              1600,
+              {
+                'HTTP-Referer': window.location.origin || 'https://localhost',
+                'X-Title': 'My AI Vocab Book'
+              }
+            );
+            const words = parseOcrWordsFromText(raw);
+            if (words.length > 0) return words;
+            lastError = new Error('Model returned no clean word list.');
+          } catch (err) {
+            lastError = err;
+          }
+          if (i < OPENROUTER_FREE_VISION_MODELS.length - 1) await sleepMs(600);
+        }
+      }
+
+      throw lastError || new Error('OCR failed.');
     }
     async function handleOcrFileSelected(event) {
       const file = event.target.files && event.target.files[0];
@@ -2105,8 +2090,7 @@ Replace "${item.word}" (or any inflected form of "${item.word}") with exactly "_
 Do not include the answer word anywhere else in the sentence.
 Return ONLY the sentence text.`;
       try {
-        const raw = await callActiveAi([{ role: 'user', content: prompt }], { maxTokens: 180 });
-        if (!raw || !raw.trim()) return fallback;
+        const raw = await callUnifiedAiText(prompt, 180);
         const targetEsc = escapeRegex(item.word);
         let sentence = raw.trim()
           .replace(/^["']|["']$/g, '')
@@ -2465,10 +2449,11 @@ Return ONLY the sentence text.`;
     }
     window.onload = () => {
       document.getElementById('sortOrder').value = DEFAULT_SORT;
-      const modelSelect = document.getElementById('openrouterModelSelect');
-      if (modelSelect) modelSelect.value = getPreferredOpenRouterModel();
-      renderSavedKeysList();
+      const aiKeys = getAiKeys();
       const cfg = getSyncConfig();
+      if (aiKeys.siliconflow) document.getElementById('sfKeyInput').value = aiKeys.siliconflow;
+      if (aiKeys.zhipu) document.getElementById('zhipuKeyInput').value = aiKeys.zhipu;
+      if (aiKeys.openrouter) document.getElementById('apiKeyInput').value = aiKeys.openrouter;
       if (cfg.url) document.getElementById('sbUrlInput').value = cfg.url;
       if (cfg.anonKey) document.getElementById('sbKeyInput').value = cfg.anonKey;
       if (cfg.syncKey) document.getElementById('sbSyncKeyInput').value = cfg.syncKey;
@@ -2502,27 +2487,7 @@ Return ONLY the sentence text.`;
     });
     function toggleSettingsModal() {
       const modal = document.getElementById('settingsModal');
-      const willOpen = modal.style.display !== 'block';
-      modal.style.display = willOpen ? 'block' : 'none';
-      if (willOpen) {
-        renderSavedKeysList();
-        const modelSelect = document.getElementById('openrouterModelSelect');
-        if (modelSelect) modelSelect.value = getPreferredOpenRouterModel();
-      }
-    }
-    function saveApiKey() {
-      const inputEl = document.getElementById('apiKeyInput');
-      const key = inputEl.value.trim();
-      if (!key) return alert('Please enter a valid API key.');
-      const provider = detectAiProvider(key);
-      if (!provider) {
-        return alert('Unrecognized key format. Please paste a Zhipu AI key (id.secret) or OpenRouter key (sk-or-...).');
-      }
-      localStorage.setItem(AI_STORAGE_KEYS[provider], key);
-      localStorage.setItem(AI_STORAGE_KEYS.active, provider);
-      inputEl.value = '';
-      renderSavedKeysList();
-      setStatus(`${AI_PROVIDER_LABELS[provider]} API key saved locally!`);
+      modal.style.display = modal.style.display === 'none' ? 'block' : 'none';
     }
     async function saveSyncSettings() {
       const url = document.getElementById('sbUrlInput').value.trim().replace(/\/+$/, '');
@@ -2934,7 +2899,7 @@ Return ONLY the sentence text.`;
       return result;
     }
     async function callAiForWord(prompt, fallbackWord) {
-      const rawContent = await callActiveAi([{ role: 'user', content: prompt }], { maxTokens: 700 });
+      const rawContent = await callUnifiedAiText(prompt, 700);
       return parseWordResponseLoose(rawContent, fallbackWord);
     }
     function selectPrediction(word, chosenForm, meta = {}) {
