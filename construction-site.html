@@ -1126,26 +1126,12 @@
   <script>
     const CORRECT_PW = "110627";
 
-    function makeDemoPhoto(label, bg1, bg2) {
-      const photosList = [
-        "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/sign/Photos/P_20261213_151949.jpg?token=eyJraWQiOiIxYWZhMzQ5ZS04MWEzLTRjMzktYmViZi0xNDE0OTExZDllZWQiLCJhbGciOiJFUzI1NiJ9.eyJ1cmwiOiJQaG90b3MvUF8yMDI2MTIxM18xNTE5NDkuanBnIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc5NzIzNTM3NSwiZXhwIjoxNzk5ODI3Mzc1fQ.dPRVbi2LgQFIDItfoLUwjiaDMZpbK7cObirRcfnCYi5PidIv2WwuHJsWLOPCabkuQvOMadKzlrNEmrG0OTq7dg"
-        ];
-      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
-    }
-
     // =========================================================================
-    // 👇 區塊 B：以後要放入真實照片時，把下方陣列裡的網址換成你的照片檔名或網址即可 👇
+    // 👇 區塊 B：Supabase 測試照片連結（以後新增照片時直接加在陣列裡即可） 👇
     // 第一張 photosList[0] 會自動成為信紙下方「View Photos」旁邊的預覽照片！
     // =========================================================================
     const photosList = [
-      makeDemoPhoto("Photo 1 (Preview)", "#ff85a1", "#f43f5e"),
-      makeDemoPhoto("Photo 2", "#fbb1bd", "#ff477e"),
-      makeDemoPhoto("Photo 3", "#ff9ebb", "#e11d48"),
-      makeDemoPhoto("Photo 4", "#f9bec7", "#fb6f92"),
-      makeDemoPhoto("Photo 5", "#ff758f", "#c9184a"),
-      makeDemoPhoto("Photo 6", "#ffc2d1", "#ff4d6d"),
-      makeDemoPhoto("Photo 7", "#ff8fa3", "#e11d48"),
-      makeDemoPhoto("Photo 8", "#ffb3c6", "#f43f5e")
+      "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/public/Photos/P_20261213_151949.jpg"
     ];
     // =========================================================================
 
@@ -1164,6 +1150,13 @@
     const stepBackBtn = document.getElementById("stepBackBtn");
 
     document.getElementById("previewPhotoImg").src = photosList[0];
+
+    function preloadPhotos(urls) {
+      urls.forEach((url) => {
+        const img = new Image();
+        img.src = url;
+      });
+    }
 
     // 初始化密碼頁的飄雪粒子
     function initLockSnow() {
@@ -1345,8 +1338,8 @@
       if (pwInput.value === CORRECT_PW) {
         lockScreen.style.display = "none";
         initRomanticDecorations();
-        mainContent.style.display = "flex";
         preloadPhotos(photosList);
+        mainContent.style.display = "flex";
         setStage("heart");
       } else {
         triggerWrongEffect();
@@ -1506,14 +1499,6 @@
           timelineOverlay.classList.add("is-visible");
         });
       }, maxEndTime - 300);
-    }
-
-    function preloadPhotos(urls) {
-
-      urls.forEach((url) => {
-        const img = new Image ();
-        img.src = url;
-      });
     }
 
     function spawnPhotoDrop(imgSrc, durationMs) {
