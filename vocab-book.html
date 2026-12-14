@@ -849,7 +849,7 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="toggleBulkPopup()">✕ Close</button>
           </div>
           <p class="settings-hint">
-            Enter one word per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words (uses AI vision when available, with automatic offline browser OCR fallback). Words save via AI or the offline dictionary and auto-upgrade once AI is available.
+            Enter one word per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words (uses AI vision when available, with automatic filtered offline browser OCR fallback). Words save via AI or the offline dictionary and auto-upgrade once AI is available.
           </p>
           <textarea
             id="bulkTextarea"
@@ -2208,6 +2208,45 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
       return tesseractScriptPromise;
     }
 
+    function filterOfflineOcrResult(tesseractData, minConfidence = 60, minLetters = 2) {
+      const seen = new Set();
+      const filteredWords = [];
+
+      function acceptCandidate(rawToken, confidence = 100) {
+        if (typeof confidence === 'number' && confidence < minConfidence) return;
+        let token = String(rawToken || '')
+          .replace(/^[\s\-*•\d.)(\[\]{}:;"'“”‘’]+/, '')
+          .replace(/[\s\-*•\d.)(\[\]{}:;"'“”‘’.,!?]+$/, '')
+          .trim();
+        if (!token) return;
+        // Strip pure numbers, dates, or tokens containing digits/strange symbols
+        if (!/^[A-Za-z]+(?:[-'][A-Za-z]+)*$/.test(token)) return;
+        const letterCount = (token.match(/[A-Za-z]/g) || []).length;
+        if (letterCount < minLetters) return;
+        const normalized = token.toLowerCase();
+        if (OCR_PROSE_NOISE.has(normalized)) return;
+        if (!seen.has(normalized)) {
+          seen.add(normalized);
+          filteredWords.push(normalized);
+        }
+      }
+
+      if (tesseractData && Array.isArray(tesseractData.words) && tesseractData.words.length > 0) {
+        for (const w of tesseractData.words) {
+          acceptCandidate(w && w.text, typeof w?.confidence === 'number' ? w.confidence : 100);
+        }
+      }
+
+      if (filteredWords.length === 0 && tesseractData && typeof tesseractData.text === 'string') {
+        const roughTokens = tesseractData.text.split(/[\r\n\s,;/|]+/);
+        for (const tok of roughTokens) {
+          acceptCandidate(tok, 100);
+        }
+      }
+
+      return filteredWords;
+    }
+
     async function extractWordsFromImageWithLocalOcr(file, onProgressText) {
       const resizedUrl = await resizeImageToDataUrl(file, 1600, 0.85);
       const TesseractLib = await loadTesseractJs();
@@ -2219,8 +2258,7 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
           }
         }
       });
-      const text = result && result.data ? result.data.text : '';
-      return parseOcrWordsFromText(text);
+      return filterOfflineOcrResult(result && result.data ? result.data : null, 60, 2);
     }
 
     function toggleBulkPopup(forceOpen = null) {
@@ -2416,14 +2454,14 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
 
         if (!words.length) {
           usedOfflineOcr = true;
-          ocrStatus.textContent = 'AI OCR unavailable — running offline browser OCR...';
+          ocrStatus.textContent = 'AI OCR unavailable — running filtered offline browser OCR...';
           words = await extractWordsFromImageWithLocalOcr(file, (msg) => {
             if (ocrStatus) ocrStatus.textContent = msg;
           });
         }
 
         if (!words.length) {
-          ocrStatus.textContent = 'No words detected — try a clearer photo or type manually.';
+          ocrStatus.textContent = 'No clean words detected (2+ letters, confidence ≥ 60%) — try a clearer photo or type manually.';
           return;
         }
 
@@ -2438,7 +2476,7 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
         toggleBulkPopup(true);
         textarea.focus();
         ocrStatus.textContent = usedOfflineOcr
-          ? `Offline OCR detected ${uniqueNewWords.length} word(s) — review and tap Add All Words (will use offline dictionary if AI is unavailable).`
+          ? `Offline OCR detected ${uniqueNewWords.length} clean word(s) (filtered symbols, numbers & low-confidence noise) — review and tap Add All Words.`
           : `Added ${uniqueNewWords.length} word(s) to box for confirmation.`;
       } catch (err) {
         console.error('OCR error:', err);
