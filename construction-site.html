@@ -682,7 +682,7 @@
       transform: translateY(-1px);
     }
 
-    /* 7. 照片雨（拍立得風格相片粒子） */
+    /* 7. 照片雨（拍立得風格相片粒子，維持原有大小） */
     .photo-rain-item {
       position: fixed;
       top: -220px;
@@ -719,7 +719,7 @@
       }
     }
 
-    /* 8. 照片雨結束後淡入的時間軸（Timeline） */
+    /* 8. 照片雨結束後淡入的時間軸（27/12/2025 ~ 26/12/2026 逐日一格） */
     #timelineOverlay {
       display: none;
       position: fixed;
@@ -734,18 +734,30 @@
     #timelineOverlay.is-visible {
       opacity: 1;
     }
-    .timeline-box {
+    .timeline-stage {
+      position: relative;
       width: 100%;
-      max-width: 620px;
-      max-height: 82vh;
+      max-width: 680px;
+      height: 82vh;
+      display: flex;
+      align-items: stretch;
+    }
+    .timeline-box {
+      flex: 1;
+      height: 100%;
       overflow-y: auto;
-      background: rgba(253, 248, 238, 0.94);
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      background: rgba(253, 248, 238, 0.95);
       backdrop-filter: blur(8px);
       border: 1px solid #e6d5b8;
       border-radius: 16px;
-      padding: 28px 28px 32px;
+      padding: 26px 26px 32px;
       box-shadow: 0 24px 60px rgba(136, 19, 55, 0.18);
       color: #4a3728;
+    }
+    .timeline-box::-webkit-scrollbar {
+      display: none;
     }
     .timeline-top-actions {
       display: flex;
@@ -757,12 +769,12 @@
     }
     .timeline-header {
       text-align: center;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
     .timeline-header h2 {
       margin: 0 0 6px;
       font-family: "Georgia", "Noto Serif TC", serif;
-      font-size: 1.55rem;
+      font-size: 1.5rem;
       color: #881337;
     }
     .timeline-header p {
@@ -771,54 +783,218 @@
       color: #9c8265;
       font-style: italic;
     }
-    .timeline-list {
-      position: relative;
-      padding-left: 28px;
-      margin-left: 10px;
-      border-left: 2px solid #f472b6;
+
+    /* 逐日一格容器 */
+    .daily-timeline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
-    .timeline-item {
-      position: relative;
-      margin-bottom: 24px;
+    .day-box {
+      display: grid;
+      grid-template-columns: 1fr 124px;
+      gap: 14px;
+      align-items: center;
       background: #ffffff;
-      padding: 14px 18px;
+      padding: 13px 16px;
       border-radius: 12px;
-      border: 1px solid #f3e8d2;
-      box-shadow: 0 4px 12px rgba(74, 55, 40, 0.06);
+      border: 1.5px solid #f0e2ca;
+      box-shadow: 0 4px 12px rgba(74, 55, 40, 0.05);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .timeline-item:last-child {
-      margin-bottom: 0;
+    .day-box:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(136, 19, 55, 0.1);
     }
-    .timeline-dot {
-      position: absolute;
-      left: -36px;
-      top: 16px;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #e11d48;
-      border: 3px solid #ffe4ec;
-      box-shadow: 0 0 0 2px #f472b6;
+
+    /* 生日：12/9 與 31/1 綠色強調 */
+    .day-box.is-birthday {
+      background: #ecfdf5;
+      border-color: #16a34a;
+      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.14);
     }
-    .timeline-date {
-      font-size: 0.82rem;
+    .day-box.is-birthday .day-date {
+      color: #15803d;
+    }
+    .day-box.is-birthday .day-photo-slot {
+      border-color: #86efac;
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    /* 特殊日子：8/7 與 10/1 紅色強調 */
+    .day-box.is-special {
+      background: #fef2f2;
+      border-color: #dc2626;
+      box-shadow: 0 6px 16px rgba(220, 38, 38, 0.14);
+    }
+    .day-box.is-special .day-date {
+      color: #b91c1c;
+    }
+    .day-box.is-special .day-photo-slot {
+      border-color: #fca5a5;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .day-text-area {
+      min-width: 0;
+    }
+    .day-date-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      flex-wrap: wrap;
+    }
+    .day-date {
+      font-size: 0.88rem;
       font-weight: 700;
       color: #e11d48;
-      margin-bottom: 4px;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
     }
-    .timeline-title {
-      font-family: "Georgia", "Noto Serif TC", serif;
-      font-size: 1.08rem;
+    .day-badge {
+      font-size: 0.72rem;
       font-weight: 700;
-      color: #4a3728;
-      margin: 0 0 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
     }
-    .timeline-desc {
+    .badge-birthday {
+      background: #16a34a;
+      color: #ffffff;
+    }
+    .badge-special {
+      background: #dc2626;
+      color: #ffffff;
+    }
+    .day-text-place {
       margin: 0;
-      font-size: 0.92rem;
-      line-height: 1.55;
-      color: #6b5344;
+      font-size: 0.93rem;
+      line-height: 1.5;
+      color: #5c4638;
+      min-height: 22px;
+      white-space: pre-line;
+    }
+    .day-text-placeholder {
+      color: #b8a391;
+      font-style: italic;
+      font-size: 0.86rem;
+    }
+
+    .day-photo-slot {
+      width: 124px;
+      height: 96px;
+      border-radius: 8px;
+      border: 1.5px dashed #e2cbb0;
+      background: #fdf8ee;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      color: #b59d84;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+    }
+    .day-photo-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* 右側滑動條（Slide Bar）與滑動時才顯示的月份指示 */
+    .timeline-slider-rail {
+      position: relative;
+      width: 34px;
+      margin-left: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: none;
+    }
+    .slider-track {
+      position: relative;
+      width: 8px;
+      height: 100%;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(225, 29, 72, 0.22);
+      box-shadow: inset 0 1px 4px rgba(136, 19, 55, 0.12);
+      cursor: pointer;
+    }
+    .slider-thumb {
+      position: absolute;
+      left: 50%;
+      top: 0%;
+      transform: translate(-50%, -50%);
+      width: 20px;
+      height: 34px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff758f, #e11d48);
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.35);
+      cursor: grab;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .slider-thumb:active,
+    .timeline-slider-rail.is-sliding .slider-thumb {
+      cursor: grabbing;
+      transform: translate(-50%, -50%) scale(1.12);
+      box-shadow: 0 6px 16px rgba(225, 29, 72, 0.48);
+    }
+
+    /* 僅在滑動時顯示的月份提示泡泡 */
+    .slider-month-popup {
+      position: absolute;
+      right: 42px;
+      top: 0%;
+      transform: translateY(-50%) scale(0.92);
+      background: #881337;
+      color: #ffffff;
+      font-family: "Georgia", "Noto Serif TC", serif;
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 6px 13px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(136, 19, 55, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 40;
+    }
+    .slider-month-popup::after {
+      content: "";
+      position: absolute;
+      right: -6px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-width: 6px 0 6px 6px;
+      border-style: solid;
+      border-color: transparent transparent transparent #881337;
+    }
+    .timeline-slider-rail.is-sliding .slider-month-popup {
+      opacity: 1;
+      transform: translateY(-50%) scale(1);
+    }
+
+    @media (max-width: 540px) {
+      .day-box {
+        grid-template-columns: 1fr 96px;
+        gap: 10px;
+        padding: 11px 12px;
+      }
+      .day-photo-slot {
+        width: 96px;
+        height: 78px;
+      }
+      .timeline-box {
+        padding: 20px 16px 26px;
+      }
     }
   </style>
 </head>
@@ -913,13 +1089,10 @@
       <svg class="garland-edge garland-top" viewBox="0 0 1200 54" preserveAspectRatio="none">
         <defs>
           <pattern id="horizGarland" width="200" height="54" patternUnits="userSpaceOnUse">
-            <!-- 波浪松枝彩帶 -->
             <path d="M0,10 Q50,36 100,12 Q150,36 200,10" stroke="#14532d" stroke-width="13" fill="none" stroke-linecap="round"/>
             <path d="M0,10 Q50,36 100,12 Q150,36 200,10" stroke="#16a34a" stroke-width="7" fill="none" stroke-dasharray="6 5" stroke-linecap="round"/>
-            <!-- 紅金雙色緞帶纏繞 -->
             <path d="M0,16 Q25,4 50,24 Q75,38 100,14 Q125,4 150,24 Q175,38 200,16" stroke="#dc2626" stroke-width="3.5" fill="none"/>
             <path d="M0,8 Q25,28 50,12 Q75,4 100,22 Q125,34 150,12 Q175,4 200,8" stroke="#fbbf24" stroke-width="2" fill="none"/>
-            <!-- 聖誕掛球與閃爍燈泡 -->
             <circle cx="50" cy="34" r="6" fill="#e11d48"/>
             <circle cx="48" cy="32" r="1.8" fill="#ffe4e6"/>
             <circle cx="150" cy="34" r="6" fill="#f59e0b"/>
@@ -1076,48 +1249,34 @@
       </div>
     </div>
 
-    <!-- Stage 4 & 5：照片雨結束後淡入的時間軸（Timeline） -->
+    <!-- Stage 4 & 5：照片雨結束後淡入的時間軸（27/12/2025 ~ 26/12/2026） -->
     <div id="timelineOverlay">
-      <div class="timeline-box">
-        <div class="timeline-top-actions">
-          <button class="stage-back-btn" onclick="returnToLetter()">← Back to Letter</button>
-          <button class="stage-back-btn" onclick="replayPhotoRain()">✨ Replay Photo Rain</button>
-        </div>
-
-        <div class="timeline-header">
-          <h2>To My Dearest Ya Muii Ho Chin Kiu</h2>
-          <p>Our Story & Precious Memories</p>
-        </div>
-
-        <!-- ========================================================== -->
-        <!-- 👇 區塊 C：以後修改時間軸事件的地方（可自由複製貼上更多項目） 👇 -->
-        <!-- ========================================================== -->
-        <div class="timeline-list">
-          <div class="timeline-item">
-            <div class="timeline-dot"></div>
-            <div class="timeline-date">2024.05.20</div>
-            <h3 class="timeline-title">First Chapter · 故事的開始</h3>
-            <p class="timeline-desc">這是第一段時間軸的測試範例文字，之後你可以改成你們第一次見面或特別紀念日的日期與故事。</p>
+      <div class="timeline-stage">
+        <div class="timeline-box" id="timelineScrollBox">
+          <div class="timeline-top-actions">
+            <button class="stage-back-btn" onclick="returnToLetter()">← Back to Letter</button>
+            <button class="stage-back-btn" onclick="replayPhotoRain()">✨ Replay Photo Rain</button>
           </div>
 
-          <div class="timeline-item">
-            <div class="timeline-dot"></div>
-            <div class="timeline-date">2025.02.14</div>
-            <h3 class="timeline-title">Sweet Memories · 難忘的一天</h3>
-            <p class="timeline-desc">這是第二段時間軸範例，你可以自由增加或刪除 timeline-item 區塊來記錄更多重要時刻。</p>
+          <div class="timeline-header">
+            <h2>27/12/2025 — 26/12/2026</h2>
+            <p>One Day, One Memory · 27/12/2025 至 26/12/2026</p>
           </div>
 
-          <div class="timeline-item">
-            <div class="timeline-dot"></div>
-            <div class="timeline-date">2026 & Forever</div>
-            <h3 class="timeline-title">To Be Continued · 未完待續</h3>
-            <p class="timeline-desc">未來的每一頁，都想繼續和你一起寫下去。</p>
+          <!-- 逐日一格容器（由程式依 27/12/2025 ~ 26/12/2026 自動生成） -->
+          <div class="daily-timeline-list" id="dailyTimelineList"></div>
+
+          <div style="margin-top:24px; text-align:right; font-family:'Georgia',serif; font-style:italic; font-weight:600; color:#881337;">
+            Your Sho Gorr So Wang Kok
           </div>
         </div>
-        <!-- ========================================================== -->
 
-        <div style="margin-top:24px; text-align:right; font-family:'Georgia',serif; font-style:italic; font-weight:600; color:#881337;">
-          Your Sho Gorr So Wang Kok
+        <!-- 右側滑動條：僅在滑動時顯示目前所在的月份 -->
+        <div class="timeline-slider-rail" id="timelineSliderRail" aria-label="Timeline Month Slider">
+          <div class="slider-month-popup" id="sliderMonthPopup">Dec 2025</div>
+          <div class="slider-track" id="sliderTrack">
+            <div class="slider-thumb" id="sliderThumb"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -1127,13 +1286,236 @@
     const CORRECT_PW = "110627";
 
     // =========================================================================
-    // 👇 區塊 B：Supabase 測試照片連結（以後新增照片時直接加在陣列裡即可） 👇
-    // 第一張 photosList[0] 會自動成為信紙下方「View Photos」旁邊的預覽照片！
+    // 👇 區塊 B：Photo Rain 相片清單（維持原本卡片大小） 👇
     // =========================================================================
     const photosList = [
       "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/public/Photos/P_20261213_151949.jpg"
     ];
+
     // =========================================================================
+    // 👇 區塊 C：時間軸「依序放入的照片清單」與「每日文字紀錄」 👇
+    // 1. timelinePhotosInOrder：按日期順序（27/12/2025 起算）放入照片網址或檔名；
+    //    還沒放照片的日子會保留「Photo」空格占位，之後依序補上即可。
+    // 2. timelineTextsByDate：用 "YYYY-MM-DD" 指定某天的文字（可留空或之後慢慢填）。
+    // =========================================================================
+    const timelinePhotosInOrder = [
+      // 範例：依序填入第 1 天（2025-12-27）、第 2 天（2025-12-28）... 的照片 URL
+      // "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/public/Photos/P_20261213_151949.jpg",
+    ];
+
+    const timelineTextsByDate = {
+      // "2025-12-27": "在這裡寫下這天的文字紀錄",
+      // "2026-01-10": "特殊日子 10/1",
+      // "2026-01-31": "生日 31/1",
+      // "2026-07-08": "特殊日子 8/7",
+      // "2026-09-12": "生日 12/9",
+    };
+
+    // 綠色生日日期：12/9 (9月12日) 與 31/1 (1月31日)
+    const BIRTHDAY_KEYS = new Set(["09-12", "01-31"]);
+    // 紅色特殊日期：8/July (7月8日) 與 10/Jan (1月10日)
+    const SPECIAL_KEYS = new Set(["07-08", "01-10"]);
+
+    const MONTH_NAMES_EN = [
+      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    ];
+
+    function formatDisplayDate(d) {
+      const day = d.getDate();
+      const month = d.getMonth() + 1;
+      const year = d.getFullYear();
+      return `${day}/${month}/${year}`;
+    }
+
+    function formatIsoDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function buildDailyTimeline() {
+      const listEl = document.getElementById("dailyTimelineList");
+      listEl.innerHTML = "";
+
+      const startDate = new Date(2025, 11, 27); // 27/12/2025
+      const endDate = new Date(2026, 11, 26);   // 26/12/2026
+
+      const fragment = document.createDocumentFragment();
+      let index = 0;
+
+      for (let cur = new Date(startDate); cur <= endDate; cur.setDate(cur.getDate() + 1)) {
+        const isoKey = formatIsoDate(cur);
+        const mmdd = isoKey.slice(5); // "MM-DD"
+        const displayDate = formatDisplayDate(cur);
+        const monthLabel = `${MONTH_NAMES_EN[cur.getMonth()]} ${cur.getFullYear()}`;
+
+        const isBirthday = BIRTHDAY_KEYS.has(mmdd);
+        const isSpecial = SPECIAL_KEYS.has(mmdd);
+
+        const box = document.createElement("div");
+        box.className = "day-box";
+        box.dataset.monthLabel = monthLabel;
+        if (isBirthday) box.classList.add("is-birthday");
+        if (isSpecial) box.classList.add("is-special");
+
+        const textArea = document.createElement("div");
+        textArea.className = "day-text-area";
+
+        const dateRow = document.createElement("div");
+        dateRow.className = "day-date-row";
+
+        const dateEl = document.createElement("div");
+        dateEl.className = "day-date";
+        dateEl.textContent = displayDate;
+        dateRow.appendChild(dateEl);
+
+        if (isBirthday) {
+          const badge = document.createElement("span");
+          badge.className = "day-badge badge-birthday";
+          badge.textContent = "Birthday";
+          dateRow.appendChild(badge);
+        } else if (isSpecial) {
+          const badge = document.createElement("span");
+          badge.className = "day-badge badge-special";
+          badge.textContent = "Special Date";
+          dateRow.appendChild(badge);
+        }
+
+        textArea.appendChild(dateRow);
+
+        const textPlace = document.createElement("p");
+        textPlace.className = "day-text-place";
+        const customText = timelineTextsByDate[isoKey];
+        if (customText && customText.trim() !== "") {
+          textPlace.textContent = customText;
+        } else {
+          const placeholder = document.createElement("span");
+          placeholder.className = "day-text-placeholder";
+          placeholder.textContent = "Text";
+          textPlace.appendChild(placeholder);
+        }
+        textArea.appendChild(textPlace);
+
+        const photoSlot = document.createElement("div");
+        photoSlot.className = "day-photo-slot";
+        const assignedPhoto = timelinePhotosInOrder[index];
+        if (assignedPhoto && assignedPhoto.trim() !== "") {
+          const img = document.createElement("img");
+          img.src = assignedPhoto;
+          img.alt = displayDate;
+          img.loading = "lazy";
+          photoSlot.appendChild(img);
+        } else {
+          photoSlot.textContent = "Photo";
+        }
+
+        box.appendChild(textArea);
+        box.appendChild(photoSlot);
+        fragment.appendChild(box);
+
+        index++;
+      }
+
+      listEl.appendChild(fragment);
+    }
+
+    buildDailyTimeline();
+
+    // 右側滑動條：只在滑動（拖曳 / 點擊軌道 / 滾動）時顯示月份指示泡泡
+    const timelineScrollBox = document.getElementById("timelineScrollBox");
+    const timelineSliderRail = document.getElementById("timelineSliderRail");
+    const sliderTrack = document.getElementById("sliderTrack");
+    const sliderThumb = document.getElementById("sliderThumb");
+    const sliderMonthPopup = document.getElementById("sliderMonthPopup");
+
+    let hideMonthTimer = null;
+    let isDraggingThumb = false;
+
+    function getCurrentVisibleMonthLabel() {
+      const boxes = document.querySelectorAll("#dailyTimelineList .day-box");
+      if (!boxes.length) return "Dec 2025";
+
+      const containerRect = timelineScrollBox.getBoundingClientRect();
+      const targetY = containerRect.top + containerRect.height * 0.25;
+
+      let chosenLabel = boxes[0].dataset.monthLabel;
+      for (const box of boxes) {
+        const r = box.getBoundingClientRect();
+        if (r.top <= targetY) {
+          chosenLabel = box.dataset.monthLabel;
+        } else {
+          break;
+        }
+      }
+      return chosenLabel;
+    }
+
+    function showSlidingMonthIndicator(ratio) {
+      const clampedRatio = Math.max(0, Math.min(1, ratio));
+      const pct = (clampedRatio * 100).toFixed(2) + "%";
+      sliderThumb.style.top = pct;
+      sliderMonthPopup.style.top = pct;
+      sliderMonthPopup.textContent = getCurrentVisibleMonthLabel();
+
+      timelineSliderRail.classList.add("is-sliding");
+      if (hideMonthTimer) clearTimeout(hideMonthTimer);
+      if (!isDraggingThumb) {
+        hideMonthTimer = setTimeout(() => {
+          timelineSliderRail.classList.remove("is-sliding");
+        }, 650);
+      }
+    }
+
+    function syncThumbFromScroll() {
+      const maxScroll = timelineScrollBox.scrollHeight - timelineScrollBox.clientHeight;
+      const ratio = maxScroll > 0 ? timelineScrollBox.scrollTop / maxScroll : 0;
+      const clampedRatio = Math.max(0, Math.min(1, ratio));
+      const pct = (clampedRatio * 100).toFixed(2) + "%";
+      sliderThumb.style.top = pct;
+      sliderMonthPopup.style.top = pct;
+      sliderMonthPopup.textContent = getCurrentVisibleMonthLabel();
+    }
+
+    function scrollTimelineByTrackClientY(clientY) {
+      const rect = sliderTrack.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+      const maxScroll = timelineScrollBox.scrollHeight - timelineScrollBox.clientHeight;
+      if (maxScroll > 0) {
+        timelineScrollBox.scrollTop = ratio * maxScroll;
+      }
+      showSlidingMonthIndicator(ratio);
+    }
+
+    timelineScrollBox.addEventListener("scroll", () => {
+      const maxScroll = timelineScrollBox.scrollHeight - timelineScrollBox.clientHeight;
+      const ratio = maxScroll > 0 ? timelineScrollBox.scrollTop / maxScroll : 0;
+      showSlidingMonthIndicator(ratio);
+    }, { passive: true });
+
+    sliderTrack.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      isDraggingThumb = true;
+      sliderTrack.setPointerCapture(e.pointerId);
+      scrollTimelineByTrackClientY(e.clientY);
+    });
+
+    sliderTrack.addEventListener("pointermove", (e) => {
+      if (!isDraggingThumb) return;
+      scrollTimelineByTrackClientY(e.clientY);
+    });
+
+    function stopDraggingThumb() {
+      if (!isDraggingThumb) return;
+      isDraggingThumb = false;
+      hideMonthTimer = setTimeout(() => {
+        timelineSliderRail.classList.remove("is-sliding");
+      }, 650);
+    }
+
+    sliderTrack.addEventListener("pointerup", stopDraggingThumb);
+    sliderTrack.addEventListener("pointercancel", stopDraggingThumb);
 
     const lockScreen = document.getElementById("lockScreen");
     const errorScreen = document.getElementById("errorScreen");
@@ -1496,6 +1878,8 @@
         setStage("timeline");
         timelineOverlay.style.display = "flex";
         requestAnimationFrame(() => {
+          timelineScrollBox.scrollTop = 0;
+          syncThumbFromScroll();
           timelineOverlay.classList.add("is-visible");
         });
       }, maxEndTime - 300);
