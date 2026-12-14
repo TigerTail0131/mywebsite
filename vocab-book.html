@@ -25,6 +25,9 @@
       --fire-border: #fdba74;
       --daily-bg: #eff6ff;
       --daily-border: #bfdbfe;
+      --offline-bg: #f3e8ff;
+      --offline-border: #d8b4fe;
+      --offline-text: #6b21a8;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Noto Sans HK", Roboto, sans-serif; }
     body {
@@ -85,6 +88,22 @@
     input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
       outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
+    .offline-sync-banner {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--offline-bg);
+      border: 1px solid var(--offline-border);
+      color: var(--offline-text);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .offline-sync-banner.visible { display: flex; }
     .meaning-picker-box {
       display: none;
       margin-top: 12px;
@@ -421,6 +440,20 @@
       margin-left: 8px;
       vertical-align: middle;
     }
+    .offline-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--offline-text);
+      background: var(--offline-bg);
+      border: 1px solid var(--offline-border);
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
     .chinese-meaning {
       display: inline-block;
       width: fit-content;
@@ -437,6 +470,17 @@
     .example-box {
       background: #f8fafc; border-left: 3px solid var(--primary);
       padding: 10px 14px; border-radius: 6px; margin: 10px 0; color: #1e293b;
+    }
+    .example-box.offline-source {
+      border-left-color: #9333ea;
+      background: #faf5ff;
+    }
+    .example-source-note {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--offline-text);
+      margin-top: 5px;
     }
     .collocations { font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
     .added-time { font-size: 0.8rem; color: var(--muted); margin-top: 12px; }
@@ -722,7 +766,7 @@
     <div id="settingsModal" class="panel">
       <strong>1. AI API Keys (Saved locally in your browser only — No VPN needed in HK)</strong>
       <p class="settings-hint">
-        Save one or more keys below. The app automatically uses free models on <strong>Global SiliconFlow</strong> first, then falls back to <strong>Zhipu AI</strong> or <strong>OpenRouter</strong> if needed.
+        Save one or more keys below. If all AI providers hit a daily limit or error, the app automatically falls back to an offline dictionary and upgrades those entries with AI once AI becomes available again.
       </p>
       <div class="settings-grid">
         <div>
@@ -765,6 +809,12 @@
       </div>
     </div>
     <section id="tab-vocab" class="tab-view active" aria-label="Vocab Book">
+      <div id="offlinePendingBanner" class="offline-sync-banner">
+        <span id="offlinePendingText"></span>
+        <button type="button" id="upgradeOfflineBtn" class="btn btn-sm" style="background:#7e22ce;" onclick="upgradePendingOfflineEntries(true)">
+          ✨ Upgrade with AI Now
+        </button>
+      </div>
       <div class="panel">
         <div class="entry-row">
           <div class="input-wrapper">
@@ -795,11 +845,11 @@
         </div>
         <div id="bulkEntriesPopup" class="bulk-popup">
           <div class="bulk-popup-header">
-            <strong>Bulk Entries (Batched to Save Daily API Requests)</strong>
+            <strong>Bulk Entries (Batched + Automatic Offline Fallback)</strong>
             <button type="button" class="btn btn-outline btn-sm" onclick="toggleBulkPopup()">✕ Close</button>
           </div>
           <p class="settings-hint">
-            Enter one word per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words. Words are grouped into batches so 13 words take only 2 AI calls instead of 13.
+            Enter one word per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words. Words are batched into 8 per AI call; if AI limits are reached, entries save via the offline dictionary and auto-upgrade when AI is available.
           </p>
           <textarea
             id="bulkTextarea"
@@ -851,6 +901,7 @@
             <option value="all">All Words</option>
             <option value="flagged">🚩 Flagged Only</option>
             <option value="unflagged">🏳️ Unflagged Only</option>
+            <option value="offline">📚 Offline Dictionary (Pending AI)</option>
           </select>
           <select id="sortOrder" onchange="renderWords()" aria-label="Sort vocabulary">
             <option value="alpha-asc" selected>Sort: A → Z (Default)</option>
@@ -999,6 +1050,7 @@
       if (zhipuKey) savedNames.push('Zhipu AI');
       if (orKey) savedNames.push('OpenRouter');
       setStatus(`Saved ${savedNames.join(', ')} key(s) locally!`);
+      upgradePendingOfflineEntries(false);
     }
 
     function clearSingleAiKey(storageKey, inputId, label) {
@@ -1064,7 +1116,7 @@
             );
           } catch (err) {
             lastError = err;
-            if (i < SILICONFLOW_FREE_TEXT_MODELS.length - 1) await sleepMs(500);
+            if (i < SILICONFLOW_FREE_TEXT_MODELS.length - 1) await sleepMs(450);
           }
         }
       }
@@ -1099,7 +1151,7 @@
             );
           } catch (err) {
             lastError = err;
-            if (i < OPENROUTER_FREE_TEXT_MODELS.length - 1) await sleepMs(600);
+            if (i < OPENROUTER_FREE_TEXT_MODELS.length - 1) await sleepMs(550);
           }
         }
       }
@@ -1484,10 +1536,277 @@
           flagged: typeof item.flagged === 'boolean' ? item.flagged : false,
           isDaily: Boolean(item.isDaily),
           dailyDate: item.dailyDate || '',
+          offlineFallback: Boolean(item.offlineFallback),
+          exampleSource: item.exampleSource || (item.offlineFallback ? 'offline_dictionary' : 'ai'),
           addedTimestamp: ts,
           addedAt: item.addedAt || formatDateTime(ts)
         };
       });
+    }
+
+    // ==================== OFFLINE DICTIONARY FALLBACK & AUTO-AI UPGRADE ====================
+    const OFFLINE_MINI_DICT = {
+      'ephemeral': {
+        pos: 'adjective',
+        chinese: '短暫的；轉瞬即逝的',
+        definition: 'Lasting for a very short time.',
+        example: 'Fashions are ephemeral, changing with every season.',
+        collocations: 'ephemeral beauty, ephemeral nature'
+      },
+      'candid': {
+        pos: 'adjective',
+        chinese: '坦率的；直言不諱的',
+        definition: 'Truthful and straightforward; frank.',
+        example: 'She gave a candid interview about the challenges she faced.',
+        collocations: 'candid opinion, candid conversation'
+      },
+      'meticulous': {
+        pos: 'adjective',
+        chinese: '一絲不苟的；極其細心的',
+        definition: 'Showing great attention to detail; very careful and precise.',
+        example: 'He kept meticulous records of every expense.',
+        collocations: 'meticulous planning, meticulous attention to detail'
+      },
+      'pragmatic': {
+        pos: 'adjective',
+        chinese: '務實的；實事求是的',
+        definition: 'Dealing with things sensibly and realistically based on practical considerations.',
+        example: 'We need a pragmatic approach to solve this budget issue.',
+        collocations: 'pragmatic approach, pragmatic solution'
+      },
+      'resilient': {
+        pos: 'adjective',
+        chinese: '有韌性的；能迅速恢復的',
+        definition: 'Able to withstand or recover quickly from difficult conditions.',
+        example: 'Children are often remarkably resilient in the face of change.',
+        collocations: 'resilient economy, resilient spirit'
+      },
+      'ubiquitous': {
+        pos: 'adjective',
+        chinese: '無處不在的；十分普遍的',
+        definition: 'Present, appearing, or found everywhere.',
+        example: 'Smartphones have become ubiquitous in modern daily life.',
+        collocations: 'ubiquitous presence, ubiquitous technology'
+      },
+      'ambiguous': {
+        pos: 'adjective',
+        chinese: '模稜兩可的；含糊不清的',
+        definition: 'Open to more than one interpretation; not having one obvious meaning.',
+        example: 'The wording of the agreement was deliberately ambiguous.',
+        collocations: 'ambiguous statement, morally ambiguous'
+      },
+      'eloquent': {
+        pos: 'adjective',
+        chinese: '雄辯的；有說服力的',
+        definition: 'Fluent or persuasive in speaking or writing.',
+        example: 'She delivered an eloquent speech on human rights.',
+        collocations: 'eloquent speaker, eloquent speech'
+      },
+      'frugal': {
+        pos: 'adjective',
+        chinese: '節儉的；樸素的',
+        definition: 'Sparing or economical with regard to money or food.',
+        example: 'They lived a frugal life in order to save for a house.',
+        collocations: 'frugal lifestyle, frugal habits'
+      },
+      'inevitable': {
+        pos: 'adjective',
+        chinese: '不可避免的；必然發生的',
+        definition: 'Certain to happen; unavoidable.',
+        example: 'With so many cars on the road, traffic delays are inevitable.',
+        collocations: 'inevitable consequence, almost inevitable'
+      },
+      'scrutinize': {
+        pos: 'verb',
+        chinese: '仔細審查；細看',
+        definition: 'Examine or inspect closely and thoroughly.',
+        example: 'Auditors will scrutinize every financial transaction.',
+        collocations: 'scrutinize closely, scrutinize the evidence'
+      },
+      'undermine': {
+        pos: 'verb',
+        chinese: '逐漸削弱；破壞',
+        definition: 'Lessen the effectiveness, power, or ability of something, especially gradually.',
+        example: 'Constant criticism can undermine a child’s confidence.',
+        collocations: 'undermine confidence, undermine authority'
+      },
+      'a far cry from': {
+        pos: 'phrase',
+        chinese: '與……大相逕庭；截然不同',
+        definition: 'Very different from something.',
+        example: 'This tiny flat is a far cry from the spacious house they used to own.',
+        collocations: 'a far cry from reality'
+      }
+    };
+
+    let isUpgradingOfflineEntries = false;
+
+    async function fetchOfflineDictionarySenses(word, preferredPos = '') {
+      const cleanWord = String(word || '').trim();
+      const low = cleanWord.toLowerCase();
+
+      // 1. Check local built-in offline dictionary first (works with zero network)
+      if (OFFLINE_MINI_DICT[low]) {
+        const entry = OFFLINE_MINI_DICT[low];
+        return [{
+          word: cleanWord,
+          pos: preferredPos && preferredPos !== 'word' ? preferredPos : entry.pos,
+          chinese: entry.chinese,
+          definition: entry.definition,
+          example: entry.example,
+          collocations: entry.collocations,
+          offlineFallback: true,
+          exampleSource: 'offline_dictionary'
+        }];
+      }
+
+      // 2. Try public no-key dictionary endpoint (Free Dictionary API)
+      try {
+        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(low)}`);
+        if (res.ok) {
+          const data = await res.json();
+          const senses = [];
+          if (Array.isArray(data)) {
+            for (const entry of data) {
+              const meanings = Array.isArray(entry.meanings) ? entry.meanings : [];
+              for (const m of meanings) {
+                const pos = m.partOfSpeech || preferredPos || 'word';
+                const defs = Array.isArray(m.definitions) ? m.definitions : [];
+                for (const d of defs.slice(0, 2)) {
+                  if (!d.definition) continue;
+                  senses.push({
+                    word: entry.word || cleanWord,
+                    pos,
+                    chinese: '待 AI 補充中文釋義',
+                    definition: d.definition,
+                    example: d.example || `In context, "${cleanWord}" means: ${d.definition.replace(/\.$/, '').toLowerCase()}.`,
+                    collocations: Array.isArray(m.synonyms) ? m.synonyms.slice(0, 3).join(', ') : '',
+                    offlineFallback: true,
+                    exampleSource: 'offline_dictionary'
+                  });
+                  if (senses.length >= 4) break;
+                }
+                if (senses.length >= 4) break;
+              }
+              if (senses.length >= 4) break;
+            }
+          }
+          if (senses.length > 0) return senses;
+        }
+      } catch {
+        // Completely offline or term not found in free dictionary API
+      }
+
+      // 3. Pure offline placeholder entry so the word is never lost and queues for AI
+      return [{
+        word: cleanWord,
+        pos: preferredPos && preferredPos !== 'word' ? preferredPos : 'word',
+        chinese: '離線儲存（等待 AI 補充釋義）',
+        definition: `Saved offline while AI was unavailable. Will auto-update when AI is back.`,
+        example: `We saved "${cleanWord}" from the offline dictionary and will update this sentence with AI later.`,
+        collocations: '',
+        offlineFallback: true,
+        exampleSource: 'offline_dictionary'
+      }];
+    }
+
+    function updateOfflinePendingBanner() {
+      const banner = document.getElementById('offlinePendingBanner');
+      const textEl = document.getElementById('offlinePendingText');
+      if (!banner || !textEl) return;
+      const pendingCount = vocabList.filter(v => Boolean(v.offlineFallback)).length;
+      if (pendingCount > 0) {
+        textEl.textContent = `📚 ${pendingCount} word(s) saved from the offline dictionary — will auto-update meaning & sentence once AI is available.`;
+        banner.classList.add('visible');
+      } else {
+        banner.classList.remove('visible');
+      }
+    }
+
+    async function upgradePendingOfflineEntries(manualTrigger = false) {
+      if (isUpgradingOfflineEntries) return;
+      if (!hasAnyAiKey()) {
+        if (manualTrigger) ensureAiKeyOrPrompt();
+        return;
+      }
+      const pendingItems = vocabList.filter(v => Boolean(v.offlineFallback));
+      if (!pendingItems.length) {
+        if (manualTrigger) setStatus('All words already have AI-generated meanings and sentences.');
+        return;
+      }
+
+      isUpgradingOfflineEntries = true;
+      const btn = document.getElementById('upgradeOfflineBtn');
+      if (btn) btn.disabled = true;
+
+      try {
+        // Test AI availability with the first batch of pending words
+        const chunk = pendingItems.slice(0, BULK_BATCH_SIZE);
+        if (manualTrigger) {
+          setStatus(`Checking AI availability to upgrade ${pendingItems.length} offline dictionary word(s)...`);
+        }
+
+        const prompt = `Correct and complete the dictionary details for each English word or phrase below. If a user already selected a specific English sense ("chosenDefinition"), keep that exact sense and write a natural example sentence matching it:
+${JSON.stringify(chunk.map(item => ({
+  word: item.word,
+  pos: item.pos,
+  chosenDefinition: item.definition && !item.definition.startsWith('Saved offline') ? item.definition : ''
+})))}
+Respond ONLY with a valid JSON array of objects in the exact same order:
+[{"word":"...","pos":"noun/verb/adjective/adverb/phrase","chinese":"<Traditional Chinese meaning>","definition":"<clear English definition>","example":"<one natural English sentence matching that exact meaning>","collocations":"<2-3 common phrases>"}]`;
+
+        const raw = await callUnifiedAiText(prompt, 1800);
+        const upgradedArr = parseJsonArrayLoose(raw);
+        const activeSyncKey = getSyncConfig().syncKey;
+
+        const mapByWord = new Map();
+        upgradedArr.forEach(entry => {
+          if (entry && entry.word) {
+            mapByWord.set(String(entry.word).trim().toLowerCase(), entry);
+          }
+        });
+
+        let upgradedCount = 0;
+        const upgradedIds = new Set();
+        vocabList = vocabList.map(item => {
+          if (!item.offlineFallback) return item;
+          const idxInChunk = chunk.findIndex(c => Number(c.id) === Number(item.id));
+          if (idxInChunk === -1) return item;
+          const matched = mapByWord.get(item.word.toLowerCase()) || upgradedArr[idxInChunk];
+          if (!matched) return item;
+
+          const updated = {
+            ...item,
+            pos: sanitizeField(matched.pos, { allowWordPos: true }) || item.pos,
+            chinese: extractChinese(matched) || item.chinese,
+            definition: sanitizeField(matched.definition) || item.definition,
+            example: sanitizeField(matched.example) || item.example,
+            collocations: sanitizeField(matched.collocations, { trad: true }) || item.collocations,
+            offlineFallback: false,
+            exampleSource: 'ai'
+          };
+          upgradedIds.add(Number(item.id));
+          upgradedCount += 1;
+          queueCloudUpsert(updated, activeSyncKey);
+          return updated;
+        });
+
+        if (upgradedCount > 0) {
+          saveLocalAndRender();
+          setStatus(`✨ AI is available! Upgraded ${upgradedCount} offline dictionary word(s) with AI meanings & sentences.`);
+          // Continue upgrading remaining offline entries if more than one batch exists
+          if (vocabList.some(v => Boolean(v.offlineFallback))) {
+            setTimeout(() => upgradePendingOfflineEntries(false), 1600);
+          }
+        }
+      } catch (err) {
+        if (manualTrigger) {
+          setStatus(`AI is still unavailable (${err.message}). Offline dictionary entries remain safely saved.`);
+        }
+      } finally {
+        isUpgradingOfflineEntries = false;
+        if (btn) btn.disabled = false;
+      }
     }
 
     let dailyPlan = {
@@ -1721,7 +2040,6 @@
     }
 
     async function releaseDueDailyWords(forceTodayBatch = false) {
-      if (!ensureAiKeyOrPrompt()) return;
       if (dailyPlan.queue.length === 0) {
         if (forceTodayBatch) setStatus('No words in the daily queue to add.');
         return;
@@ -2033,7 +2351,7 @@
       }
     }
 
-    // ==================== BATCHED BULK IMPORT (SAVES DAILY REQUEST QUOTA) ====================
+    // ==================== BATCHED BULK IMPORT (WITH OFFLINE FALLBACK) ====================
     function parseJsonArrayLoose(rawText) {
       const cleaned = String(rawText || '')
         .trim()
@@ -2059,6 +2377,8 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
       const addedForSyncKey = meta.syncKey || getSyncConfig().syncKey;
       const isDaily = Boolean(meta.isDaily);
       const dailyDate = meta.dailyDate || (isDaily ? toDateKey(new Date()) : '');
+      const offlineFallback = Boolean(meta.offlineFallback || parsedObj.offlineFallback);
+      const exampleSource = offlineFallback ? 'offline_dictionary' : (meta.exampleSource || parsedObj.exampleSource || 'ai');
       const cleanPos = sanitizeField(parsedObj.pos, { allowWordPos: true })
         || (fallbackPos && fallbackPos !== 'word' ? fallbackPos : 'word');
       const cleanChinese = extractChinese(parsedObj);
@@ -2078,6 +2398,8 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
         flagged: true,
         isDaily,
         dailyDate,
+        offlineFallback,
+        exampleSource,
         addedTimestamp: nowTs,
         addedAt: formatDateTime(nowTs)
       };
@@ -2104,8 +2426,8 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
     async function processWordsInBatches(words, meta = {}) {
       const addedForSyncKey = getSyncConfig().syncKey;
       const totalCallsEstimate = Math.ceil(words.length / BULK_BATCH_SIZE);
-      let savedCount = 0;
-      const failedWords = [];
+      let aiSavedCount = 0;
+      let offlineSavedCount = 0;
 
       for (let i = 0; i < words.length; i += BULK_BATCH_SIZE) {
         const chunk = words.slice(i, i + BULK_BATCH_SIZE);
@@ -2113,14 +2435,14 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
         setStatus(`Batch ${batchNum}/${totalCallsEstimate}: generating ${chunk.length} word(s) in 1 AI request...`);
 
         let batchData = null;
-        let lastErr = null;
-        for (let attempt = 1; attempt <= 2; attempt++) {
-          try {
-            batchData = await fetchDictionaryBatch(chunk);
-            break;
-          } catch (err) {
-            lastErr = err;
-            if (attempt < 2) await sleepMs(1800);
+        if (hasAnyAiKey()) {
+          for (let attempt = 1; attempt <= 2; attempt++) {
+            try {
+              batchData = await fetchDictionaryBatch(chunk);
+              break;
+            } catch {
+              if (attempt < 2) await sleepMs(1600);
+            }
           }
         }
 
@@ -2131,29 +2453,36 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
               mapByWord.set(String(entry.word).trim().toLowerCase(), entry);
             }
           });
-          chunk.forEach((word, idx) => {
+          for (let idx = 0; idx < chunk.length; idx++) {
+            const word = chunk[idx];
             const matched = mapByWord.get(word.toLowerCase()) || batchData[idx];
             if (matched) {
-              saveGeneratedEntry(matched, word, 'word', { ...meta, syncKey: addedForSyncKey });
-              savedCount += 1;
+              saveGeneratedEntry(matched, word, 'word', { ...meta, syncKey: addedForSyncKey, offlineFallback: false });
+              aiSavedCount += 1;
             } else {
-              failedWords.push(word);
+              const offlineSenses = await fetchOfflineDictionarySenses(word);
+              saveGeneratedEntry(offlineSenses[0], word, 'word', { ...meta, syncKey: addedForSyncKey, offlineFallback: true });
+              offlineSavedCount += 1;
             }
-          });
+          }
         } else {
-          chunk.forEach(word => failedWords.push(word));
-          console.error('Batch error:', lastErr);
+          // AI unavailable / rate-limited: save every word in this batch using the offline dictionary
+          for (const word of chunk) {
+            const offlineSenses = await fetchOfflineDictionarySenses(word);
+            saveGeneratedEntry(offlineSenses[0], word, 'word', { ...meta, syncKey: addedForSyncKey, offlineFallback: true });
+            offlineSavedCount += 1;
+          }
         }
 
         if (i + BULK_BATCH_SIZE < words.length) {
-          await sleepMs(1500);
+          await sleepMs(1400);
         }
       }
 
-      if (failedWords.length > 0) {
-        setStatus(`Added ${savedCount}/${words.length} word(s) using ${totalCallsEstimate} batch call(s). Failed: ${failedWords.join(', ')}`);
+      if (offlineSavedCount > 0) {
+        setStatus(`Saved ${aiSavedCount} via AI and ${offlineSavedCount} via Offline Dictionary (will auto-upgrade meaning & sentence once AI is available).`);
       } else {
-        setStatus(`Added all ${savedCount} word(s) using just ${totalCallsEstimate} AI request(s) instead of ${words.length}!`);
+        setStatus(`Added all ${aiSavedCount} word(s) using just ${totalCallsEstimate} AI request(s) instead of ${words.length}!`);
       }
     }
 
@@ -2185,7 +2514,6 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
         enqueueWordsDayByDay(words);
         return;
       }
-      if (!ensureAiKeyOrPrompt()) return;
       textarea.value = '';
       ocrStatus.textContent = '';
       toggleBulkPopup(false);
@@ -2205,7 +2533,9 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
 
     async function generateExampleForChosenSense(word, sense) {
       const fallbackSentence = `People often use "${word}" when describing ${sense.definition ? sense.definition.toLowerCase().replace(/\.$/, '') : sense.chinese}.`;
-      if (!hasAnyAiKey()) return fallbackSentence;
+      if (!hasAnyAiKey()) {
+        return { sentence: fallbackSentence, fromOffline: true };
+      }
 
       const prompt = `Write ONE natural English example sentence for "${word}" (${sense.pos || 'word'}) that clearly matches THIS specific meaning:
 - Traditional Chinese meaning: ${sense.chinese}
@@ -2215,9 +2545,9 @@ Return ONLY the single English example sentence with no quotes or extra commenta
       try {
         const raw = await callUnifiedAiText(prompt, 160);
         const clean = sanitizeField(raw.replace(/^["']|["']$/g, ''));
-        return clean || fallbackSentence;
+        return clean ? { sentence: clean, fromOffline: false } : { sentence: fallbackSentence, fromOffline: true };
       } catch {
-        return fallbackSentence;
+        return { sentence: fallbackSentence, fromOffline: true };
       }
     }
 
@@ -2235,7 +2565,9 @@ Respond ONLY with a valid JSON array of objects. Each object represents one dist
         chinese: sanitizeField(extractChinese(item), { trad: true }),
         definition: sanitizeField(item.definition),
         example: sanitizeField(item.example),
-        collocations: sanitizeField(item.collocations, { trad: true })
+        collocations: sanitizeField(item.collocations, { trad: true }),
+        offlineFallback: false,
+        exampleSource: 'ai'
       })).filter(s => s.chinese || s.definition);
     }
 
@@ -2246,7 +2578,11 @@ Respond ONLY with a valid JSON array of objects. Each object represents one dist
       const listEl = document.getElementById('meaningChoiceList');
       if (!box || !titleEl || !listEl) return;
 
-      titleEl.textContent = `Choose which meaning of "${word}" to save (${senses.length} meanings found):`;
+      const isOfflineList = Boolean(senses[0]?.offlineFallback);
+      titleEl.textContent = isOfflineList
+        ? `Offline Dictionary meanings for "${word}" (will auto-upgrade with AI later):`
+        : `Choose which meaning of "${word}" to save (${senses.length} meanings found):`;
+
       listEl.innerHTML = senses.map((sense, idx) => `
         <button type="button" class="meaning-choice-btn" onclick="confirmChosenMeaning(${idx})">
           <div class="meaning-choice-top">
@@ -2254,7 +2590,7 @@ Respond ONLY with a valid JSON array of objects. Each object represents one dist
             <span style="color:var(--primary); font-size:0.82rem;">Select →</span>
           </div>
           ${sense.definition ? `<div class="meaning-choice-sub">${escapeHTML(sense.definition)}</div>` : ''}
-          ${sense.example ? `<div class="meaning-choice-sub" style="font-style:italic;">Example: ${escapeHTML(sense.example)}</div>` : ''}
+          ${sense.example ? `<div class="meaning-choice-sub" style="font-style:italic;">Example (${sense.offlineFallback ? 'Offline Dictionary' : 'AI'}): ${escapeHTML(sense.example)}</div>` : ''}
         </button>
       `).join('');
       box.style.display = 'block';
@@ -2270,19 +2606,32 @@ Respond ONLY with a valid JSON array of objects. Each object represents one dist
       const taskId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       backgroundTasks.set(taskId, `${word} (${chosen.chinese || chosen.pos})`);
       renderBackgroundQueue();
-      setStatus(`Creating sentence for "${word}" (${chosen.chinese || chosen.pos})...`);
+      setStatus(`Saving "${word}" (${chosen.chinese || chosen.pos})...`);
 
       try {
-        const finalExample = chosen.example || await generateExampleForChosenSense(word, chosen);
+        let finalExample = chosen.example;
+        let isOffline = Boolean(chosen.offlineFallback);
+        if (!finalExample) {
+          const gen = await generateExampleForChosenSense(word, chosen);
+          finalExample = gen.sentence;
+          isOffline = isOffline || gen.fromOffline;
+        }
         const saved = saveGeneratedEntry({
           word,
           pos: chosen.pos,
           chinese: chosen.chinese,
           definition: chosen.definition,
           example: finalExample,
-          collocations: chosen.collocations
-        }, word, chosen.pos, meta);
-        setStatus(`Saved & flagged "${saved.word}" (${saved.chinese || saved.pos}) with matching example sentence!`);
+          collocations: chosen.collocations,
+          offlineFallback: isOffline,
+          exampleSource: isOffline ? 'offline_dictionary' : 'ai'
+        }, word, chosen.pos, { ...meta, offlineFallback: isOffline });
+
+        if (saved.offlineFallback) {
+          setStatus(`Saved "${saved.word}" from Offline Dictionary (sentence labeled as offline dictionary; will auto-upgrade when AI is back).`);
+        } else {
+          setStatus(`Saved & flagged "${saved.word}" (${saved.chinese || saved.pos}) with matching example sentence!`);
+        }
       } catch (err) {
         setStatus(`Error saving "${word}": ${err.message}`);
       } finally {
@@ -2395,7 +2744,7 @@ Respond ONLY with a valid JSON array of objects. Each object represents one dist
       if (item.example && regex.test(item.example)) {
         return item.example.replace(regex, '_____');
       }
-      if (item.definition) {
+      if (item.definition && !item.definition.startsWith('Saved offline')) {
         return `In this context, a word meaning "${item.definition.replace(/\.$/, '')}" fits best here: ______.`;
       }
       return `Please choose the right word to complete this sentence: ______.`;
@@ -2540,6 +2889,7 @@ Return ONLY the sentence text.`;
         const tradChinese = sanitizeField(currentItem.chinese || '', { trad: true });
         const defText = sanitizeField(currentItem.definition || '');
         const exText = sanitizeField(currentItem.example || '');
+        const isOfflineEx = currentItem.offlineFallback || currentItem.exampleSource === 'offline_dictionary';
         const containerHtml = `
           <div class="quiz-progress-row">
             <span>Flashcard ${index + 1} of ${total} ${dailyBadge}</span>
@@ -2552,7 +2902,12 @@ Return ONLY the sentence text.`;
               <div class="flashcard-back">
                 ${tradChinese ? `<div><span class="chinese-meaning">${escapeHTML(tradChinese)}</span></div>` : ''}
                 ${defText ? `<div class="definition">${escapeHTML(defText)}</div>` : ''}
-                ${exText ? `<div class="example-box">${formatSentenceWithBoldWord(exText, currentItem.word)}</div>` : ''}
+                ${exText ? `
+                  <div class="example-box ${isOfflineEx ? 'offline-source' : ''}">
+                    ${formatSentenceWithBoldWord(exText, currentItem.word)}
+                    ${isOfflineEx ? `<span class="example-source-note">📚 Sentence from Offline Dictionary (pending AI update)</span>` : ''}
+                  </div>
+                ` : ''}
               </div>
             ` : ''}
           </div>
@@ -2800,8 +3155,11 @@ Return ONLY the sentence text.`;
       renderBackgroundQueue();
       renderStreakTab();
       renderQuizHome();
-      if (hasAnyAiKey() && dailyPlan.queue.length > 0) {
+      if (dailyPlan.queue.length > 0) {
         releaseDueDailyWords(false);
+      }
+      if (hasAnyAiKey() && vocabList.some(v => Boolean(v.offlineFallback))) {
+        upgradePendingOfflineEntries(false);
       }
       if (isSyncConfigured()) {
         syncFromCloud(true);
@@ -2809,6 +3167,12 @@ Return ONLY the sentence text.`;
         setSyncBadge('Local only');
       }
     };
+
+    window.addEventListener('online', () => {
+      if (hasAnyAiKey() && vocabList.some(v => Boolean(v.offlineFallback))) {
+        upgradePendingOfflineEntries(false);
+      }
+    });
 
     document.addEventListener('click', (e) => {
       const box = document.getElementById('predictionsBox');
@@ -2875,6 +3239,8 @@ Return ONLY the sentence text.`;
         flagged: typeof row.flagged === 'boolean' ? row.flagged : true,
         isDaily: Boolean(row.is_daily),
         dailyDate: row.daily_date || '',
+        offlineFallback: false,
+        exampleSource: 'ai',
         addedTimestamp: ts,
         addedAt: row.added_at || formatDateTime(ts)
       };
@@ -3220,7 +3586,6 @@ Return ONLY the sentence text.`;
 
     function selectPrediction(word, chosenForm, meta = {}) {
       if (!word) return;
-      if (!ensureAiKeyOrPrompt()) return;
 
       const box = document.getElementById('predictionsBox');
       const wordInput = document.getElementById('wordInput');
@@ -3240,33 +3605,62 @@ Return ONLY the sentence text.`;
       const displayLabel = chosenForm && chosenForm !== 'word' ? `${word} (${chosenForm})` : word;
       backgroundTasks.set(taskId, displayLabel);
       renderBackgroundQueue();
-      setStatus(`Fetching meanings for "${displayLabel}" so you can choose...`);
+      setStatus(`Fetching meanings for "${displayLabel}"...`);
 
       (async () => {
         try {
-          const senses = await fetchMultipleMeaningsForWord(word, chosenForm);
-          if (!senses.length) {
-            throw new Error('EMPTY_RESPONSE');
+          let senses = null;
+          let usedOfflineFallback = false;
+
+          if (hasAnyAiKey()) {
+            try {
+              senses = await fetchMultipleMeaningsForWord(word, chosenForm);
+            } catch {
+              senses = null;
+            }
           }
+
+          if (!senses || !senses.length) {
+            senses = await fetchOfflineDictionarySenses(word, chosenForm);
+            usedOfflineFallback = true;
+          }
+
           if (senses.length === 1) {
             const single = senses[0];
-            const finalExample = single.example || await generateExampleForChosenSense(word, single);
+            let finalExample = single.example;
+            let isOffline = usedOfflineFallback || Boolean(single.offlineFallback);
+            if (!finalExample) {
+              const gen = await generateExampleForChosenSense(word, single);
+              finalExample = gen.sentence;
+              isOffline = isOffline || gen.fromOffline;
+            }
             const saved = saveGeneratedEntry({
               word,
               pos: single.pos,
               chinese: single.chinese,
               definition: single.definition,
               example: finalExample,
-              collocations: single.collocations
-            }, word, single.pos, { isDaily, dailyDate, syncKey: addedForSyncKey });
-            setStatus(`Finished & flagged "${saved.word}" (${saved.chinese || saved.pos})!`);
+              collocations: single.collocations,
+              offlineFallback: isOffline,
+              exampleSource: isOffline ? 'offline_dictionary' : 'ai'
+            }, word, single.pos, { isDaily, dailyDate, syncKey: addedForSyncKey, offlineFallback: isOffline });
+
+            if (saved.offlineFallback) {
+              setStatus(`AI unavailable — saved "${saved.word}" from Offline Dictionary (sentence labeled as offline dictionary; will auto-upgrade later).`);
+            } else {
+              setStatus(`Finished & flagged "${saved.word}" (${saved.chinese || saved.pos})!`);
+            }
           } else {
             renderMeaningChoices(word, senses, { isDaily, dailyDate, syncKey: addedForSyncKey });
-            setStatus(`Select which meaning of "${word}" you want to save.`);
+            setStatus(
+              usedOfflineFallback
+                ? `AI unavailable — choose a meaning of "${word}" from the Offline Dictionary (will auto-upgrade with AI later).`
+                : `Select which meaning of "${word}" you want to save.`
+            );
           }
         } catch (err) {
           console.error(err);
-          setStatus(`Error generating "${displayLabel}": ${err.message}`);
+          setStatus(`Error adding "${displayLabel}": ${err.message}`);
         } finally {
           backgroundTasks.delete(taskId);
           renderBackgroundQueue();
@@ -3304,6 +3698,7 @@ Return ONLY the sentence text.`;
       saveScopedJson(BASE_VOCAB_STORAGE_KEY, vocabList);
       renderWords();
       updateScheduleButtonLabel();
+      updateOfflinePendingBanner();
     }
 
     function formatSentenceWithBoldWord(sentence, targetWord) {
@@ -3322,6 +3717,7 @@ Return ONLY the sentence text.`;
       const filtered = vocabList.filter(item => {
         if (flagFilter === 'flagged' && !item.flagged) return false;
         if (flagFilter === 'unflagged' && item.flagged) return false;
+        if (flagFilter === 'offline' && !item.offlineFallback) return false;
         if (exactWordFilter) {
           return item.word.toLowerCase() === exactWordFilter.toLowerCase();
         }
@@ -3448,6 +3844,8 @@ Return ONLY the sentence text.`;
         const collText = sanitizeField(item.collocations || '', { trad: true });
         const posText = sanitizeField(item.pos || '', { allowWordPos: true }) || 'word';
         const dailyBadge = isDailyVocabItem(item) ? `<span class="daily-tag">📅 Daily Vocab</span>` : '';
+        const isOfflineEntry = Boolean(item.offlineFallback || item.exampleSource === 'offline_dictionary');
+        const offlineBadge = isOfflineEntry ? `<span class="offline-tag">📚 Offline Dictionary (Pending AI)</span>` : '';
         return `
           <div class="swipe-container ${isArmed ? 'armed' : ''} ${isSelected ? 'selected-card' : ''}" data-card-id="${item.id}">
             <div class="delete-backdrop" aria-hidden="true">
@@ -3471,6 +3869,7 @@ Return ONLY the sentence text.`;
                       <span class="word-title">${escapeHTML(item.word)}</span>
                       <span class="pos">${escapeHTML(posText)}</span>
                       ${dailyBadge}
+                      ${offlineBadge}
                     </div>
                   </div>
                   ${tradChinese ? `<div><span class="chinese-meaning">${escapeHTML(tradChinese)}</span></div>` : ''}
@@ -3480,7 +3879,12 @@ Return ONLY the sentence text.`;
                 </div>
               </div>
               ${defText ? `<div class="definition">${escapeHTML(defText)}</div>` : ''}
-              ${exText ? `<div class="example-box">${formatSentenceWithBoldWord(exText, item.word)}</div>` : ''}
+              ${exText ? `
+                <div class="example-box ${isOfflineEntry ? 'offline-source' : ''}">
+                  ${formatSentenceWithBoldWord(exText, item.word)}
+                  ${isOfflineEntry ? `<span class="example-source-note">📚 Example sentence from Offline Dictionary (will be updated by AI automatically)</span>` : ''}
+                </div>
+              ` : ''}
               ${collText ? `<div class="collocations"><strong>Collocations / Notes:</strong> ${escapeHTML(collText)}</div>` : ''}
               <div class="added-time">Added: ${escapeHTML(addedLabel)}</div>
               <div class="slide-tip">← Slide left once to reveal bin, slide left again to delete</div>
