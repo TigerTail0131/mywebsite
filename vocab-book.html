@@ -1943,45 +1943,141 @@
         if (photoBtn) photoBtn.disabled = false;
       }
     }
-    function submitBulkEntries(mode = 'now') {
-      const textarea = document.getElementById('bulkTextarea');
-      const ocrStatus = document.getElementById('ocrStatusText');
-      if (!textarea) return;
-      const rawTokens = textarea.value
-        .split(/[\r\n,;]+/)
-        .map(w => w.replace(/^[-*•\d.)]+\s*/, '').trim())
-        .filter(Boolean);
-      const seen = new Set();
-      const words = [];
-      for (const token of rawTokens) {
-        const low = token.toLowerCase();
-        if (!seen.has(low)) {
-          seen.add(low);
-          words.push(token);
+    async function fetchBulkWordsBatch(wordsChunk) {
+  const prompt = `Give dictionary details for each English word or phrase in this list: ${JSON.stringify(wordsChunk)}.
+Respond ONLY with a valid JSON array of objects in the exact same order. Every value must be a real answer, never a placeholder:
+[{"word":"...","pos":"noun/verb/adjective/adverb/phrase","chinese":"Traditional Chinese meaning","definition":"short English definition","example":"one natural sentence using the term","collocations":"common phrases"}]`;
+
+  const raw = await callAiTextUnified(prompt, 1800);
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
+
+  const arrMatch = cleaned.match(/\[[\s\S]*\]/);
+  if (!arrMatch) throw new Error('NON_JSON_ARRAY');
+  const parsed = JSON.parse(arrMatch[0]);
+  if (!Array.isArray(parsed) || parsed.length === 0) {
+    throw new Error('EMPTY_BATCH');
+  }
+  return parsed;
+}
+
+async function submitBulkEntries(mode = 'now') {
+  const textarea = document.getElementById('bulkTextarea');
+  const ocrStatus = document.getElementById('ocrStatusText');
+  if (!textarea) return;
+
+  const rawTokens = textarea.value
+    .split(/[\r\n,;]+/)
+    .map(w => w.replace(/^[-*•\d.)]+\s*/, '').trim())
+    .filter(Boolean);
+
+  const seen = new Set();
+  const words = [];
+  for (const token of rawTokens) {
+    const low = token.toLowerCase();
+    if (!seen.has(low)) {
+      seen.add(low);
+      words.push(token);
+    }
+  }
+
+  if (!words.length) {
+    ocrStatus.textContent = 'Please enter at least one word first.';
+    return;
+  }
+
+  if (mode === 'daily') {
+    textarea.value = '';
+    ocrStatus.textContent = '';
+    toggleBulkPopup(false);
+    enqueueWordsDayByDay(words);
+    return;
+  }
+
+  if (!hasAnyAiKey()) {
+    document.getElementById('settingsModal').style.display = 'block';
+    return alert('Please paste at least one AI API key first.');
+  }
+
+  textarea.value = '';
+  ocrStatus.textContent = '';
+  toggleBulkPopup(false);
+
+  const addedForSyncKey = getSyncConfig().syncKey;
+  const CHUNK_SIZE = 8; // 13 words = only 2 API calls instead of 13
+  let addedTotal = 0;
+  const failedWords = [];
+
+  for (let i = 0; i < words.length; i += CHUNK_SIZE) {
+    const chunk = words.slice(i, i + CHUNK_SIZE);
+    setStatus(`Generating words ${i + 1}–${Math.min(i + CHUNK_SIZE, words.length)} of ${words.length}...`);
+
+    let batchResults = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        batchResults = await fetchBulkWordsBatch(chunk);
+        break;
+      } catch (err) {
+        if (attempt < 3) {
+          setStatus(`Rate limit hit — retrying batch in ${attempt * 3}s...`);
+          await sleepMs(attempt * 3000);
         }
       }
-      if (!words.length) {
-        ocrStatus.textContent = 'Please enter at least one word first.';
-        return;
-      }
-      if (mode === 'daily') {
-        textarea.value = '';
-        ocrStatus.textContent = '';
-        toggleBulkPopup(false);
-        enqueueWordsDayByDay(words);
-        return;
-      }
-      if (!ensureAiKeyOrPrompt()) return;
-      textarea.value = '';
-      ocrStatus.textContent = '';
-      toggleBulkPopup(false);
-      words.forEach((word, idx) => {
-        setTimeout(() => {
-          selectPrediction(word, '');
-        }, idx * 1800);
-      });
-      setStatus(`Queued ${words.length} bulk word(s) in background.`);
     }
+
+    if (batchResults) {
+      batchResults.forEach((parsed, idx) => {
+        const fallbackWord = chunk[idx] || parsed.word || '';
+        if (!fallbackWord) return;
+        const nowTs = Date.now() + idx;
+        const newItem = {
+          id: nowTs,
+          syncKey: addedForSyncKey,
+          word: sanitizeField(parsed.word) || fallbackWord,
+          pos: sanitizeField(parsed.pos, { allowWordPos: true }) || 'word',
+          chinese: extractChinese(parsed),
+          definition: sanitizeField(parsed.definition),
+          example: sanitizeField(parsed.example),
+          collocations: sanitizeField(parsed.collocations, { trad: true }),
+          flagged: true,
+          isDaily: false,
+          dailyDate: '',
+          addedTimestamp: nowTs,
+          addedAt: formatDateTime(nowTs)
+        };
+        vocabList.unshift(newItem);
+        queueCloudUpsert(newItem, addedForSyncKey);
+        addedTotal += 1;
+      });
+      syncQuizQueueWithFlaggedWords();
+      saveLocalAndRender();
+    } else {
+      // Fallback: try remaining words in this chunk one-by-one sequentially
+      for (const singleWord of chunk) {
+        try {
+          await sleepMs(1500);
+          selectPrediction(singleWord, '', { keepInput: true });
+        } catch {
+          failedWords.push(singleWord);
+        }
+      }
+    }
+
+    if (i + CHUNK_SIZE < words.length) {
+      await sleepMs(1500);
+    }
+  }
+
+  setStatus(
+    failedWords.length
+      ? `Added ${addedTotal} word(s). Failed: ${failedWords.join(', ')}`
+      : `Finished & flagged all ${addedTotal} word(s)!`
+  );
+}
+
     /* ==================== QUIZ ENGINE (DAILY VOCAB PRIORITY + QUEUE) ==================== */
     let quizQueueIds = [];
     let activeQuiz = null;
