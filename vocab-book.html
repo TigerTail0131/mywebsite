@@ -990,6 +990,7 @@
     const BASE_VOCAB_STORAGE_KEY = 'my_vocab_list';
     const BASE_QUEUE_STORAGE_KEY = 'vocab_quiz_queue_v1';
     const BASE_DAILY_PLAN_STORAGE_KEY = 'vocab_daily_plan_v1';
+    const BASE_OFFLINE_IDS_STORAGE_KEY = 'vocab_offline_pending_ids_v1';
     const BULK_BATCH_SIZE = 8;
 
     const SILICONFLOW_FREE_TEXT_MODELS = [
@@ -1233,7 +1234,7 @@
       '图':'圖','团':'團','托':'託','万':'萬','网':'網','卫':'衛','温':'溫','闻':'聞','问':'問','卧':'臥',
       '乌':'烏','无':'無','习':'習','系':'系','细':'細','虾':'蝦','显':'顯','现':'現','线':'線','献':'獻',
       '乡':'鄉','消':'消','销':'銷','写':'寫','谢':'謝','兴':'興','选':'選','学':'學','寻':'尋','训':'訓',
-      '压':'壓','亚':'亞','严':'嚴','颜':'顏','演':'演','验':'驗','阳':'陽','样':'樣','扬':'揚','药':'藥',
+      '压':'壓','亚':'亞','严':'嚴','颜':'顏','演':'演','验':'驗','阳':'陽','样':'樣','扬':'揚','藥':'藥',
       '业':'業','叶':'葉','页':'頁','医':'醫','仪':'儀','遗':'遺','义':'義','议':'議','艺':'藝','译':'譯',
       '银':'銀','应':'應','拥':'擁','优':'優','邮':'郵','游':'遊','鱼':'魚','娱':'娛','与':'與','语':'語',
       '预':'預','员':'員','圆':'圓','园':'園','远':'遠','愿':'願','越':'越','运':'運','韵':'韻','杂':'雜',
@@ -1495,6 +1496,42 @@
       localStorage.setItem(getScopedStorageKey(baseKey), JSON.stringify(value));
     }
 
+    function getOfflinePendingIdSet() {
+      const raw = loadScopedJson(BASE_OFFLINE_IDS_STORAGE_KEY, [], BASE_OFFLINE_IDS_STORAGE_KEY);
+      if (!Array.isArray(raw)) return new Set();
+      return new Set(raw.map(Number).filter(n => !Number.isNaN(n)));
+    }
+
+    function persistOfflinePendingIdSet(idSet) {
+      saveScopedJson(BASE_OFFLINE_IDS_STORAGE_KEY, Array.from(idSet));
+    }
+
+    function markItemOfflinePending(id, isPending = true) {
+      const numId = Number(id);
+      if (Number.isNaN(numId)) return;
+      const set = getOfflinePendingIdSet();
+      if (isPending) {
+        set.add(numId);
+      } else {
+        set.delete(numId);
+      }
+      persistOfflinePendingIdSet(set);
+    }
+
+    function isItemOfflinePending(item) {
+      if (!item) return false;
+      const pendingIds = getOfflinePendingIdSet();
+      if (pendingIds.has(Number(item.id))) return true;
+      if (item.offlineFallback === true || item.exampleSource === 'offline_dictionary') return true;
+      const zh = String(item.chinese || '');
+      const def = String(item.definition || '');
+      return (
+        zh.includes('待 AI 補充') ||
+        zh.includes('離線儲存') ||
+        def.startsWith('Saved offline')
+      );
+    }
+
     function extractChinese(parsed) {
       if (!parsed || typeof parsed !== 'object') return '';
       const raw = (
@@ -1511,15 +1548,22 @@
 
     function normalizeVocabItems(rawList, activeSyncKey) {
       const list = Array.isArray(rawList) ? rawList : [];
+      const pendingIds = getOfflinePendingIdSet();
       return list.map((item, idx) => {
         const rawExample = item.example
           || (Array.isArray(item.examples) && item.examples[0])
           || '';
         const fallbackTs = typeof item.id === 'number' ? item.id : (Date.now() - idx * 60000);
         const ts = Number(item.addedTimestamp) || fallbackTs;
+        const numId = Number(item.id) || ts;
+        const offlineFallback = Boolean(
+          item.offlineFallback ||
+          item.exampleSource === 'offline_dictionary' ||
+          pendingIds.has(numId)
+        );
         return {
           ...item,
-          id: Number(item.id) || ts,
+          id: numId,
           syncKey: item.syncKey || activeSyncKey || '',
           pos: sanitizeField(item.pos, { allowWordPos: true }) || 'word',
           chinese: sanitizeField(extractChinese(item), { trad: true }),
@@ -1529,8 +1573,8 @@
           flagged: typeof item.flagged === 'boolean' ? item.flagged : false,
           isDaily: Boolean(item.isDaily),
           dailyDate: item.dailyDate || '',
-          offlineFallback: Boolean(item.offlineFallback),
-          exampleSource: item.exampleSource || (item.offlineFallback ? 'offline_dictionary' : 'ai'),
+          offlineFallback,
+          exampleSource: offlineFallback ? 'offline_dictionary' : (item.exampleSource || 'ai'),
           addedTimestamp: ts,
           addedAt: item.addedAt || formatDateTime(ts)
         };
@@ -1699,13 +1743,17 @@
       }];
     }
 
+    function getPendingOfflineItems() {
+      return vocabList.filter(v => isItemOfflinePending(v));
+    }
+
     function updateOfflinePendingBanner() {
       const banner = document.getElementById('offlinePendingBanner');
       const textEl = document.getElementById('offlinePendingText');
       if (!banner || !textEl) return;
-      const pendingCount = vocabList.filter(v => Boolean(v.offlineFallback)).length;
+      const pendingCount = getPendingOfflineItems().length;
       if (pendingCount > 0) {
-        textEl.textContent = `📚 ${pendingCount} word(s) saved from the offline dictionary — will auto-update meaning & sentence once AI is available.`;
+        textEl.textContent = `📚 ${pendingCount} word(s) saved from the offline dictionary — tap to upgrade meaning & sentence with AI.`;
         banner.classList.add('visible');
       } else {
         banner.classList.remove('visible');
@@ -1721,7 +1769,7 @@
         }
         return;
       }
-      const pendingItems = vocabList.filter(v => Boolean(v.offlineFallback));
+      const pendingItems = getPendingOfflineItems();
       if (!pendingItems.length) {
         if (manualTrigger) setStatus('All words already have AI-generated meanings and sentences.');
         return;
@@ -1734,7 +1782,7 @@
       try {
         const chunk = pendingItems.slice(0, BULK_BATCH_SIZE);
         if (manualTrigger) {
-          setStatus(`Checking AI availability to upgrade ${pendingItems.length} offline dictionary word(s)...`);
+          setStatus(`Upgrading ${chunk.length} of ${pendingItems.length} offline dictionary word(s) with AI...`);
         }
 
         const prompt = `Correct and complete the dictionary details for each English word or phrase below. If a user already selected a specific English sense ("chosenDefinition"), keep that exact sense and write a natural example sentence matching it:
@@ -1759,7 +1807,7 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
 
         let upgradedCount = 0;
         vocabList = vocabList.map(item => {
-          if (!item.offlineFallback) return item;
+          if (!isItemOfflinePending(item)) return item;
           const idxInChunk = chunk.findIndex(c => Number(c.id) === Number(item.id));
           if (idxInChunk === -1) return item;
           const matched = mapByWord.get(item.word.toLowerCase()) || upgradedArr[idxInChunk];
@@ -1775,6 +1823,7 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
             offlineFallback: false,
             exampleSource: 'ai'
           };
+          markItemOfflinePending(updated.id, false);
           upgradedCount += 1;
           queueCloudUpsert(updated, activeSyncKey);
           return updated;
@@ -1782,14 +1831,14 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
 
         if (upgradedCount > 0) {
           saveLocalAndRender();
-          setStatus(`✨ AI is available! Upgraded ${upgradedCount} offline dictionary word(s) with AI meanings & sentences.`);
-          if (vocabList.some(v => Boolean(v.offlineFallback))) {
+          setStatus(`✨ Upgraded ${upgradedCount} offline dictionary word(s) with AI meanings & sentences.`);
+          if (getPendingOfflineItems().length > 0) {
             setTimeout(() => upgradePendingOfflineEntries(false), 1600);
           }
         }
       } catch (err) {
         if (manualTrigger) {
-          setStatus(`AI is still unavailable (${err.message}). Offline dictionary entries remain safely saved.`);
+          setStatus(`AI upgrade failed (${err.message}). Offline dictionary entries remain safely saved.`);
         }
       } finally {
         isUpgradingOfflineEntries = false;
@@ -2115,6 +2164,7 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
       if (armedDeleteId !== null && deleteSet.has(Number(armedDeleteId))) {
         armedDeleteId = null;
       }
+      idsToDelete.forEach(id => markItemOfflinePending(id, false));
       vocabList = vocabList.filter(item => !deleteSet.has(Number(item.id)));
       selectedWordIds.clear();
       syncQuizQueueWithFlaggedWords();
@@ -2450,6 +2500,8 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
         addedAt: formatDateTime(nowTs)
       };
 
+      markItemOfflinePending(newItem.id, offlineFallback);
+
       if (getSyncConfig().syncKey === addedForSyncKey) {
         vocabList.unshift(newItem);
         syncQuizQueueWithFlaggedWords();
@@ -2525,7 +2577,7 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
       }
 
       if (offlineSavedCount > 0) {
-        setStatus(`Saved ${aiSavedCount} via AI and ${offlineSavedCount} via Offline Dictionary (will auto-upgrade meaning & sentence once AI is available).`);
+        setStatus(`Saved ${aiSavedCount} via AI and ${offlineSavedCount} via Offline Dictionary (will stay ready to upgrade with AI even after reload).`);
       } else {
         setStatus(`Added all ${aiSavedCount} word(s) using just ${totalCallsEstimate} AI request(s) instead of ${words.length}!`);
       }
@@ -2624,7 +2676,7 @@ Respond ONLY with a valid JSON array of objects. Each object represents one dist
 
       const isOfflineList = Boolean(senses[0]?.offlineFallback);
       titleEl.textContent = isOfflineList
-        ? `Offline Dictionary meanings for "${word}" (will auto-upgrade with AI later):`
+        ? `Offline Dictionary meanings for "${word}" (will stay ready to upgrade with AI after reload):`
         : `Choose which meaning of "${word}" to save (${senses.length} meanings found):`;
 
       listEl.innerHTML = senses.map((sense, idx) => `
@@ -2672,7 +2724,7 @@ Respond ONLY with a valid JSON array of objects. Each object represents one dist
         }, word, chosen.pos, { ...meta, offlineFallback: isOffline });
 
         if (saved.offlineFallback) {
-          setStatus(`Saved "${saved.word}" from Offline Dictionary (sentence labeled as offline dictionary; will auto-upgrade when AI is back).`);
+          setStatus(`Saved "${saved.word}" from Offline Dictionary — banner stays visible even after reload so you can upgrade with AI.`);
         } else {
           setStatus(`Saved & flagged "${saved.word}" (${saved.chinese || saved.pos}) with matching example sentence!`);
         }
@@ -2932,7 +2984,7 @@ Return ONLY the sentence text.`;
         const tradChinese = sanitizeField(currentItem.chinese || '', { trad: true });
         const defText = sanitizeField(currentItem.definition || '');
         const exText = sanitizeField(currentItem.example || '');
-        const isOfflineEx = currentItem.offlineFallback || currentItem.exampleSource === 'offline_dictionary';
+        const isOfflineEx = isItemOfflinePending(currentItem);
         const containerHtml = `
           <div class="quiz-progress-row">
             <span>Flashcard ${index + 1} of ${total} ${dailyBadge}</span>
@@ -3201,9 +3253,6 @@ Return ONLY the sentence text.`;
       if (dailyPlan.queue.length > 0) {
         releaseDueDailyWords(false);
       }
-      if (hasAnyAiKey() && vocabList.some(v => Boolean(v.offlineFallback))) {
-        upgradePendingOfflineEntries(false);
-      }
       if (isSyncConfigured()) {
         syncFromCloud(true);
       } else {
@@ -3212,7 +3261,7 @@ Return ONLY the sentence text.`;
     };
 
     window.addEventListener('online', () => {
-      if (hasAnyAiKey() && vocabList.some(v => Boolean(v.offlineFallback))) {
+      if (hasAnyAiKey() && getPendingOfflineItems().length > 0) {
         upgradePendingOfflineEntries(false);
       }
     });
@@ -3270,8 +3319,14 @@ Return ONLY the sentence text.`;
 
     function rowToLocalItem(row, syncKey) {
       const ts = Number(row.added_timestamp) || Number(row.id) || Date.now();
+      const numId = Number(row.id);
+      const pendingIds = getOfflinePendingIdSet();
+      const isPending = pendingIds.has(numId)
+        || String(row.chinese || '').includes('待 AI 補充')
+        || String(row.chinese || '').includes('離線儲存')
+        || String(row.definition || '').startsWith('Saved offline');
       return {
-        id: Number(row.id),
+        id: numId,
         syncKey: row.sync_key || syncKey,
         word: row.word || '',
         pos: sanitizeField(row.pos, { allowWordPos: true }) || 'word',
@@ -3282,8 +3337,8 @@ Return ONLY the sentence text.`;
         flagged: typeof row.flagged === 'boolean' ? row.flagged : true,
         isDaily: Boolean(row.is_daily),
         dailyDate: row.daily_date || '',
-        offlineFallback: false,
-        exampleSource: 'ai',
+        offlineFallback: isPending,
+        exampleSource: isPending ? 'offline_dictionary' : 'ai',
         addedTimestamp: ts,
         addedAt: row.added_at || formatDateTime(ts)
       };
@@ -3359,6 +3414,14 @@ Return ONLY the sentence text.`;
             const taggedItem = { ...localItem, syncKey: requestedSyncKey };
             mergedMap.set(id, taggedItem);
             localOnly.push(taggedItem);
+          } else if (remoteMap.has(id) && isItemOfflinePending(localItem)) {
+            const remoteEntry = remoteMap.get(id);
+            const stillPending = isItemOfflinePending(remoteEntry);
+            mergedMap.set(id, {
+              ...remoteEntry,
+              offlineFallback: stillPending,
+              exampleSource: stillPending ? 'offline_dictionary' : 'ai'
+            });
           }
         });
         vocabList = Array.from(mergedMap.values());
@@ -3689,7 +3752,7 @@ Return ONLY the sentence text.`;
             }, word, single.pos, { isDaily, dailyDate, syncKey: addedForSyncKey, offlineFallback: isOffline });
 
             if (saved.offlineFallback) {
-              setStatus(`AI unavailable — saved "${saved.word}" from Offline Dictionary (sentence labeled as offline dictionary; will auto-upgrade later).`);
+              setStatus(`AI unavailable — saved "${saved.word}" from Offline Dictionary (banner stays visible across reloads so you can upgrade with AI).`);
             } else {
               setStatus(`Finished & flagged "${saved.word}" (${saved.chinese || saved.pos})!`);
             }
@@ -3697,7 +3760,7 @@ Return ONLY the sentence text.`;
             renderMeaningChoices(word, senses, { isDaily, dailyDate, syncKey: addedForSyncKey });
             setStatus(
               usedOfflineFallback
-                ? `AI unavailable — choose a meaning of "${word}" from the Offline Dictionary (will auto-upgrade with AI later).`
+                ? `AI unavailable — choose a meaning of "${word}" from the Offline Dictionary (will stay ready to upgrade with AI after reload).`
                 : `Select which meaning of "${word}" you want to save.`
             );
           }
@@ -3730,6 +3793,7 @@ Return ONLY the sentence text.`;
       const activeSyncKey = getSyncConfig().syncKey;
       if (armedDeleteId === id) armedDeleteId = null;
       selectedWordIds.delete(Number(id));
+      markItemOfflinePending(id, false);
       vocabList = vocabList.filter(item => item.id !== id);
       syncQuizQueueWithFlaggedWords();
       saveLocalAndRender();
@@ -3760,7 +3824,7 @@ Return ONLY the sentence text.`;
       const filtered = vocabList.filter(item => {
         if (flagFilter === 'flagged' && !item.flagged) return false;
         if (flagFilter === 'unflagged' && item.flagged) return false;
-        if (flagFilter === 'offline' && !item.offlineFallback) return false;
+        if (flagFilter === 'offline' && !isItemOfflinePending(item)) return false;
         if (exactWordFilter) {
           return item.word.toLowerCase() === exactWordFilter.toLowerCase();
         }
@@ -3887,7 +3951,7 @@ Return ONLY the sentence text.`;
         const collText = sanitizeField(item.collocations || '', { trad: true });
         const posText = sanitizeField(item.pos || '', { allowWordPos: true }) || 'word';
         const dailyBadge = isDailyVocabItem(item) ? `<span class="daily-tag">📅 Daily Vocab</span>` : '';
-        const isOfflineEntry = Boolean(item.offlineFallback || item.exampleSource === 'offline_dictionary');
+        const isOfflineEntry = isItemOfflinePending(item);
         const offlineBadge = isOfflineEntry ? `<span class="offline-tag">📚 Offline Dictionary (Pending AI)</span>` : '';
         return `
           <div class="swipe-container ${isArmed ? 'armed' : ''} ${isSelected ? 'selected-card' : ''}" data-card-id="${item.id}">
