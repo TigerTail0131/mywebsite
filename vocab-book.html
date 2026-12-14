@@ -85,6 +85,54 @@
     input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
       outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
+    .meaning-picker-box {
+      display: none;
+      margin-top: 12px;
+      padding: 14px 16px;
+      border: 1px solid #93c5fd;
+      background: #f8fafc;
+      border-radius: 10px;
+    }
+    .meaning-picker-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .meaning-choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .meaning-choice-btn {
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .meaning-choice-btn:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .meaning-choice-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .meaning-choice-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
     .active-filter-banner {
       display: none;
       justify-content: space-between;
@@ -678,7 +726,7 @@
       </p>
       <div class="settings-grid">
         <div>
-          <span class="key-label">Global SiliconFlow (Recommended — cloud.siliconflow.com)</span>
+          <span class="key-label">Global SiliconFlow (cloud.siliconflow.com)</span>
           <div class="key-row">
             <input type="password" id="sfKeyInput" placeholder="Paste your sk-... Global SiliconFlow key" />
             <button type="button" class="btn btn-outline btn-sm" onclick="clearSingleAiKey('siliconflow_api_key', 'sfKeyInput', 'SiliconFlow')">Clear</button>
@@ -734,17 +782,24 @@
           <button type="button" class="btn btn-outline" onclick="toggleBulkPopup()">📋 Bulk Entries</button>
           <button type="button" id="toggleScheduleBtn" class="btn btn-outline" onclick="toggleSchedulePanel()">📅 Daily Queue</button>
         </div>
+        <div id="meaningPickerBox" class="meaning-picker-box">
+          <div class="meaning-picker-header">
+            <strong id="meaningPickerTitle">Choose a meaning</strong>
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeMeaningPicker()">✕ Cancel</button>
+          </div>
+          <div id="meaningChoiceList" class="meaning-choice-list"></div>
+        </div>
         <div id="activeFilterBanner" class="active-filter-banner">
           <span id="activeFilterText"></span>
           <button type="button" class="btn btn-outline btn-sm" onclick="clearWordFilter()">Show All</button>
         </div>
         <div id="bulkEntriesPopup" class="bulk-popup">
           <div class="bulk-popup-header">
-            <strong>Bulk Entries (Add Now or Day-by-Day)</strong>
+            <strong>Bulk Entries (Batched to Save Daily API Requests)</strong>
             <button type="button" class="btn btn-outline btn-sm" onclick="toggleBulkPopup()">✕ Close</button>
           </div>
           <p class="settings-hint">
-            Enter one word per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words. Bulk words are generated sequentially with automatic retry to avoid rate limits.
+            Enter one word per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words. Words are grouped into batches so 13 words take only 2 AI calls instead of 13.
           </p>
           <textarea
             id="bulkTextarea"
@@ -884,6 +939,7 @@
     const BASE_VOCAB_STORAGE_KEY = 'my_vocab_list';
     const BASE_QUEUE_STORAGE_KEY = 'vocab_quiz_queue_v1';
     const BASE_DAILY_PLAN_STORAGE_KEY = 'vocab_daily_plan_v1';
+    const BULK_BATCH_SIZE = 8;
 
     const SILICONFLOW_FREE_TEXT_MODELS = [
       'Qwen/Qwen3-8B',
@@ -952,7 +1008,7 @@
       setStatus(`Cleared ${label} API key.`);
     }
 
-    async function callChatEndpoint(endpoint, apiKey, model, messages, maxTokens = 700, extraHeaders = {}) {
+    async function callChatEndpoint(endpoint, apiKey, model, messages, maxTokens = 900, extraHeaders = {}) {
       const cleanKey = String(apiKey || '').trim();
       if (!cleanKey) throw new Error('Missing API key');
       const res = await fetch(endpoint, {
@@ -991,7 +1047,7 @@
       return content;
     }
 
-    async function callUnifiedAiText(prompt, maxTokens = 700) {
+    async function callUnifiedAiText(prompt, maxTokens = 900) {
       const keys = getAiKeys();
       const messages = [{ role: 'user', content: prompt }];
       let lastError = null;
@@ -1679,15 +1735,10 @@
       dailyPlan.queue = dailyPlan.queue.slice(pace);
       dailyPlan.lastAutoReleaseDate = todayKey;
       saveDailyPlan();
-      for (let i = 0; i < batch.length; i++) {
-        await addSingleWordWithRetry(batch[i].word, '', {
-          keepInput: true,
-          isDaily: true,
-          dailyDate: todayKey
-        });
-        if (i < batch.length - 1) await sleepMs(2600);
-      }
-      setStatus(`Added today's ${batch.length} daily vocab word(s).`);
+      await processWordsInBatches(batch.map(b => b.word), {
+        isDaily: true,
+        dailyDate: todayKey
+      });
     }
 
     let selectMode = false;
@@ -1784,6 +1835,7 @@
       popup.style.display = shouldOpen ? 'block' : 'none';
       if (shouldOpen) {
         document.getElementById('predictionsBox').style.display = 'none';
+        closeMeaningPicker();
         document.getElementById('bulkTextarea').focus();
       }
     }
@@ -1981,6 +2033,130 @@
       }
     }
 
+    // ==================== BATCHED BULK IMPORT (SAVES DAILY REQUEST QUOTA) ====================
+    function parseJsonArrayLoose(rawText) {
+      const cleaned = String(rawText || '')
+        .trim()
+        .replace(/^```(?:json|text)?\s*/i, '')
+        .replace(/```\s*$/i, '')
+        .trim();
+      const match = cleaned.match(/\[[\s\S]*\]/);
+      if (!match) throw new Error('NON_JSON_ARRAY');
+      const arr = JSON.parse(match[0]);
+      if (!Array.isArray(arr) || arr.length === 0) throw new Error('EMPTY_ARRAY');
+      return arr;
+    }
+
+    async function fetchDictionaryBatch(wordsChunk) {
+      const prompt = `Give primary dictionary details for each English word or phrase in this list: ${JSON.stringify(wordsChunk)}.
+Respond ONLY with a valid JSON array of objects in the exact same order. Every value must be a real answer for that term, never a placeholder:
+[{"word":"...","pos":"noun/verb/adjective/adverb/phrase","chinese":"<Traditional Chinese meaning>","definition":"<short English definition>","example":"<one natural sentence using the exact word or phrase>","collocations":"<2-3 common phrases>"}]`;
+      const raw = await callUnifiedAiText(prompt, 1800);
+      return parseJsonArrayLoose(raw);
+    }
+
+    function saveGeneratedEntry(parsedObj, fallbackWord, fallbackPos, meta = {}) {
+      const addedForSyncKey = meta.syncKey || getSyncConfig().syncKey;
+      const isDaily = Boolean(meta.isDaily);
+      const dailyDate = meta.dailyDate || (isDaily ? toDateKey(new Date()) : '');
+      const cleanPos = sanitizeField(parsedObj.pos, { allowWordPos: true })
+        || (fallbackPos && fallbackPos !== 'word' ? fallbackPos : 'word');
+      const cleanChinese = extractChinese(parsedObj);
+      const cleanDef = sanitizeField(parsedObj.definition);
+      const cleanExample = sanitizeField(parsedObj.example);
+      const cleanCollocations = sanitizeField(parsedObj.collocations, { trad: true });
+      const nowTs = Date.now() + Math.floor(Math.random() * 10);
+      const newItem = {
+        id: nowTs,
+        syncKey: addedForSyncKey,
+        word: sanitizeField(parsedObj.word) || fallbackWord,
+        pos: cleanPos,
+        chinese: cleanChinese,
+        definition: cleanDef,
+        example: cleanExample,
+        collocations: cleanCollocations,
+        flagged: true,
+        isDaily,
+        dailyDate,
+        addedTimestamp: nowTs,
+        addedAt: formatDateTime(nowTs)
+      };
+
+      if (getSyncConfig().syncKey === addedForSyncKey) {
+        vocabList.unshift(newItem);
+        syncQuizQueueWithFlaggedWords();
+        saveLocalAndRender();
+      } else {
+        const existingForAccount = normalizeVocabItems(
+          loadScopedJson(BASE_VOCAB_STORAGE_KEY, [], null),
+          addedForSyncKey
+        );
+        existingForAccount.unshift(newItem);
+        localStorage.setItem(
+          getScopedStorageKey(BASE_VOCAB_STORAGE_KEY, addedForSyncKey),
+          JSON.stringify(existingForAccount)
+        );
+      }
+      queueCloudUpsert(newItem, addedForSyncKey);
+      return newItem;
+    }
+
+    async function processWordsInBatches(words, meta = {}) {
+      const addedForSyncKey = getSyncConfig().syncKey;
+      const totalCallsEstimate = Math.ceil(words.length / BULK_BATCH_SIZE);
+      let savedCount = 0;
+      const failedWords = [];
+
+      for (let i = 0; i < words.length; i += BULK_BATCH_SIZE) {
+        const chunk = words.slice(i, i + BULK_BATCH_SIZE);
+        const batchNum = Math.floor(i / BULK_BATCH_SIZE) + 1;
+        setStatus(`Batch ${batchNum}/${totalCallsEstimate}: generating ${chunk.length} word(s) in 1 AI request...`);
+
+        let batchData = null;
+        let lastErr = null;
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          try {
+            batchData = await fetchDictionaryBatch(chunk);
+            break;
+          } catch (err) {
+            lastErr = err;
+            if (attempt < 2) await sleepMs(1800);
+          }
+        }
+
+        if (batchData) {
+          const mapByWord = new Map();
+          batchData.forEach(entry => {
+            if (entry && entry.word) {
+              mapByWord.set(String(entry.word).trim().toLowerCase(), entry);
+            }
+          });
+          chunk.forEach((word, idx) => {
+            const matched = mapByWord.get(word.toLowerCase()) || batchData[idx];
+            if (matched) {
+              saveGeneratedEntry(matched, word, 'word', { ...meta, syncKey: addedForSyncKey });
+              savedCount += 1;
+            } else {
+              failedWords.push(word);
+            }
+          });
+        } else {
+          chunk.forEach(word => failedWords.push(word));
+          console.error('Batch error:', lastErr);
+        }
+
+        if (i + BULK_BATCH_SIZE < words.length) {
+          await sleepMs(1500);
+        }
+      }
+
+      if (failedWords.length > 0) {
+        setStatus(`Added ${savedCount}/${words.length} word(s) using ${totalCallsEstimate} batch call(s). Failed: ${failedWords.join(', ')}`);
+      } else {
+        setStatus(`Added all ${savedCount} word(s) using just ${totalCallsEstimate} AI request(s) instead of ${words.length}!`);
+      }
+    }
+
     async function submitBulkEntries(mode = 'now') {
       const textarea = document.getElementById('bulkTextarea');
       const ocrStatus = document.getElementById('ocrStatusText');
@@ -2013,31 +2189,109 @@
       textarea.value = '';
       ocrStatus.textContent = '';
       toggleBulkPopup(false);
+      await processWordsInBatches(words);
+    }
 
-      let succeeded = 0;
-      const failedWords = [];
+    // ==================== MULTIPLE MEANINGS PICKER + MATCHING EXAMPLE SENTENCE ====================
+    let pendingMeaningSelection = null;
 
-      for (let i = 0; i < words.length; i++) {
-        const word = words[i];
-        setStatus(`Generating bulk word ${i + 1} of ${words.length}: "${word}"...`);
-        const ok = await addSingleWordWithRetry(word, '', { keepInput: true });
-        if (ok) {
-          succeeded += 1;
-        } else {
-          failedWords.push(word);
-        }
-        if (i < words.length - 1) {
-          await sleepMs(2600);
-        }
-      }
+    function closeMeaningPicker() {
+      pendingMeaningSelection = null;
+      const box = document.getElementById('meaningPickerBox');
+      const list = document.getElementById('meaningChoiceList');
+      if (box) box.style.display = 'none';
+      if (list) list.innerHTML = '';
+    }
 
-      if (failedWords.length > 0) {
-        setStatus(`Bulk finished: ${succeeded}/${words.length} succeeded. Failed: ${failedWords.join(', ')}`);
-      } else {
-        setStatus(`Bulk finished: all ${succeeded} word(s) generated and flagged!`);
+    async function generateExampleForChosenSense(word, sense) {
+      const fallbackSentence = `People often use "${word}" when describing ${sense.definition ? sense.definition.toLowerCase().replace(/\.$/, '') : sense.chinese}.`;
+      if (!hasAnyAiKey()) return fallbackSentence;
+
+      const prompt = `Write ONE natural English example sentence for "${word}" (${sense.pos || 'word'}) that clearly matches THIS specific meaning:
+- Traditional Chinese meaning: ${sense.chinese}
+- English sense: ${sense.definition}
+Return ONLY the single English example sentence with no quotes or extra commentary.`;
+
+      try {
+        const raw = await callUnifiedAiText(prompt, 160);
+        const clean = sanitizeField(raw.replace(/^["']|["']$/g, ''));
+        return clean || fallbackSentence;
+      } catch {
+        return fallbackSentence;
       }
     }
 
+    async function fetchMultipleMeaningsForWord(word, preferredPos = '') {
+      const posHint = preferredPos && preferredPos !== 'word' ? ` (focus especially on ${preferredPos} senses if applicable)` : '';
+      const prompt = `List 2 to 4 distinct meanings of the English word or phrase "${word}"${posHint}.
+Respond ONLY with a valid JSON array of objects. Each object represents one distinct meaning and MUST include an example sentence written specifically for THAT meaning:
+[{"pos":"noun/verb/adjective/adverb/phrase","chinese":"<Traditional Chinese meaning for this sense>","definition":"<concise English definition for this sense>","example":"<one natural English sentence demonstrating this specific sense>","collocations":"<2-3 common pairings for this sense>"}]`;
+
+      const raw = await callUnifiedAiText(prompt, 1200);
+      const arr = parseJsonArrayLoose(raw);
+      return arr.map(item => ({
+        word,
+        pos: sanitizeField(item.pos, { allowWordPos: true }) || (preferredPos && preferredPos !== 'word' ? preferredPos : 'word'),
+        chinese: sanitizeField(extractChinese(item), { trad: true }),
+        definition: sanitizeField(item.definition),
+        example: sanitizeField(item.example),
+        collocations: sanitizeField(item.collocations, { trad: true })
+      })).filter(s => s.chinese || s.definition);
+    }
+
+    function renderMeaningChoices(word, senses, meta) {
+      pendingMeaningSelection = { word, senses, meta };
+      const box = document.getElementById('meaningPickerBox');
+      const titleEl = document.getElementById('meaningPickerTitle');
+      const listEl = document.getElementById('meaningChoiceList');
+      if (!box || !titleEl || !listEl) return;
+
+      titleEl.textContent = `Choose which meaning of "${word}" to save (${senses.length} meanings found):`;
+      listEl.innerHTML = senses.map((sense, idx) => `
+        <button type="button" class="meaning-choice-btn" onclick="confirmChosenMeaning(${idx})">
+          <div class="meaning-choice-top">
+            <span>${idx + 1}. ${escapeHTML(sense.chinese || 'Meaning')} <span class="pos" style="margin-left:4px;">${escapeHTML(sense.pos || 'word')}</span></span>
+            <span style="color:var(--primary); font-size:0.82rem;">Select →</span>
+          </div>
+          ${sense.definition ? `<div class="meaning-choice-sub">${escapeHTML(sense.definition)}</div>` : ''}
+          ${sense.example ? `<div class="meaning-choice-sub" style="font-style:italic;">Example: ${escapeHTML(sense.example)}</div>` : ''}
+        </button>
+      `).join('');
+      box.style.display = 'block';
+    }
+
+    async function confirmChosenMeaning(senseIndex) {
+      if (!pendingMeaningSelection) return;
+      const { word, senses, meta } = pendingMeaningSelection;
+      const chosen = senses[senseIndex];
+      closeMeaningPicker();
+      if (!chosen) return;
+
+      const taskId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      backgroundTasks.set(taskId, `${word} (${chosen.chinese || chosen.pos})`);
+      renderBackgroundQueue();
+      setStatus(`Creating sentence for "${word}" (${chosen.chinese || chosen.pos})...`);
+
+      try {
+        const finalExample = chosen.example || await generateExampleForChosenSense(word, chosen);
+        const saved = saveGeneratedEntry({
+          word,
+          pos: chosen.pos,
+          chinese: chosen.chinese,
+          definition: chosen.definition,
+          example: finalExample,
+          collocations: chosen.collocations
+        }, word, chosen.pos, meta);
+        setStatus(`Saved & flagged "${saved.word}" (${saved.chinese || saved.pos}) with matching example sentence!`);
+      } catch (err) {
+        setStatus(`Error saving "${word}": ${err.message}`);
+      } finally {
+        backgroundTasks.delete(taskId);
+        renderBackgroundQueue();
+      }
+    }
+
+    // ==================== QUIZ ENGINE ====================
     let quizQueueIds = [];
     let activeQuiz = null;
 
@@ -2508,6 +2762,7 @@ Return ONLY the sentence text.`;
       syncQuizQueueWithFlaggedWords();
       exactWordFilter = '';
       updateFilterBanner();
+      closeMeaningPicker();
       armedDeleteId = null;
       selectedWordIds.clear();
       selectMode = false;
@@ -2891,7 +3146,7 @@ Return ONLY the sentence text.`;
           return `
             <button type="button" class="prediction-item" onclick="selectPrediction('${escapeAttr(opt.word)}', '${escapeAttr(opt.form)}')">
               <span><strong>${escapeHTML(opt.word)}</strong> (${escapeHTML(opt.form)})</span>
-              <span class="prediction-hint">+ Add & flag</span>
+              <span class="prediction-hint">+ Pick meaning</span>
             </button>
           `;
         }).join('');
@@ -2963,54 +3218,9 @@ Return ONLY the sentence text.`;
       }
     }
 
-    function parseWordResponseLoose(rawText, fallbackWord) {
-      const cleaned = String(rawText || '')
-        .trim()
-        .replace(/^```(?:json|text)?\s*/i, '')
-        .replace(/```\s*$/i, '')
-        .trim();
-      if (!cleaned) {
-        throw new Error('EMPTY_RESPONSE');
-      }
-      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        try {
-          const parsed = JSON.parse(jsonMatch[0]);
-          if (parsed && typeof parsed === 'object') {
-            return parsed;
-          }
-        } catch {
-          // Fall through to loose line extraction
-        }
-      }
-      const lines = cleaned.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const result = { word: fallbackWord };
-      for (const line of lines) {
-        const zhMatch = line.match(/^(?:chinese|meaning|translation|中文)[:\-–]\s*(.+)$/i);
-        const defMatch = line.match(/^(?:definition|meaning|def)[:\-–]\s*(.+)$/i);
-        const exMatch = line.match(/^(?:example|sentence)[:\-–]\s*(.+)$/i);
-        const posMatch = line.match(/^(?:pos|part of speech)[:\-–]\s*(.+)$/i);
-        const colMatch = line.match(/^(?:collocations?|notes?)[:\-–]\s*(.+)$/i);
-        if (posMatch && !result.pos) result.pos = posMatch[1].trim();
-        else if (zhMatch && !result.chinese) result.chinese = zhMatch[1].trim();
-        else if (defMatch && !result.definition) result.definition = defMatch[1].trim();
-        else if (exMatch && !result.example) result.example = exMatch[1].trim();
-        else if (colMatch && !result.collocations) result.collocations = colMatch[1].trim();
-      }
-      if (!result.chinese && !result.definition && !result.example) {
-        throw new Error(`NON_JSON_PROSE: ${cleaned.slice(0, 40)}`);
-      }
-      return result;
-    }
-
-    async function callAiForWord(prompt, fallbackWord) {
-      const rawContent = await callUnifiedAiText(prompt, 700);
-      return parseWordResponseLoose(rawContent, fallbackWord);
-    }
-
-    async function addSingleWordWithRetry(word, chosenForm, meta = {}) {
-      if (!word) return false;
-      if (!ensureAiKeyOrPrompt()) return false;
+    function selectPrediction(word, chosenForm, meta = {}) {
+      if (!word) return;
+      if (!ensureAiKeyOrPrompt()) return;
 
       const box = document.getElementById('predictionsBox');
       const wordInput = document.getElementById('wordInput');
@@ -3021,6 +3231,7 @@ Return ONLY the sentence text.`;
         exactWordFilter = '';
         updateFilterBanner();
       }
+      wordInput.focus();
 
       const addedForSyncKey = getSyncConfig().syncKey;
       const isDaily = Boolean(meta.isDaily);
@@ -3029,93 +3240,38 @@ Return ONLY the sentence text.`;
       const displayLabel = chosenForm && chosenForm !== 'word' ? `${word} (${chosenForm})` : word;
       backgroundTasks.set(taskId, displayLabel);
       renderBackgroundQueue();
+      setStatus(`Fetching meanings for "${displayLabel}" so you can choose...`);
 
-      const targetPos = chosenForm && chosenForm !== 'word' ? chosenForm : 'noun';
-      const prompt = `Give dictionary details for the English term "${word}" (${targetPos}).
-Respond ONLY with a single JSON object. Every value must be a real answer for "${word}", never a description of the field:
-{"word":"${word}","pos":"${targetPos}","chinese":"<Traditional Chinese meaning>","definition":"<short English definition>","example":"<one sentence using ${word}>","collocations":"<common phrases with ${word}>"}`;
-
-      try {
-        let parsed = null;
-        let lastErr = null;
-        for (let attempt = 1; attempt <= 3; attempt++) {
-          try {
-            parsed = await callAiForWord(prompt, word);
-            break;
-          } catch (err) {
-            lastErr = err;
-            if (attempt < 3) {
-              setStatus(`Retrying "${displayLabel}" (attempt ${attempt + 1}/3)...`);
-              await sleepMs(attempt * 2500);
-            }
+      (async () => {
+        try {
+          const senses = await fetchMultipleMeaningsForWord(word, chosenForm);
+          if (!senses.length) {
+            throw new Error('EMPTY_RESPONSE');
           }
+          if (senses.length === 1) {
+            const single = senses[0];
+            const finalExample = single.example || await generateExampleForChosenSense(word, single);
+            const saved = saveGeneratedEntry({
+              word,
+              pos: single.pos,
+              chinese: single.chinese,
+              definition: single.definition,
+              example: finalExample,
+              collocations: single.collocations
+            }, word, single.pos, { isDaily, dailyDate, syncKey: addedForSyncKey });
+            setStatus(`Finished & flagged "${saved.word}" (${saved.chinese || saved.pos})!`);
+          } else {
+            renderMeaningChoices(word, senses, { isDaily, dailyDate, syncKey: addedForSyncKey });
+            setStatus(`Select which meaning of "${word}" you want to save.`);
+          }
+        } catch (err) {
+          console.error(err);
+          setStatus(`Error generating "${displayLabel}": ${err.message}`);
+        } finally {
+          backgroundTasks.delete(taskId);
+          renderBackgroundQueue();
         }
-        if (!parsed) {
-          throw lastErr || new Error('Failed after retries');
-        }
-
-        const cleanPos = sanitizeField(parsed.pos, { allowWordPos: true })
-          || (chosenForm && chosenForm !== 'word' ? chosenForm : 'word');
-        const cleanChinese = extractChinese(parsed);
-        const cleanDef = sanitizeField(parsed.definition);
-        const cleanExample = sanitizeField(parsed.example);
-        const cleanCollocations = sanitizeField(parsed.collocations, { trad: true });
-        const nowTs = Date.now() + Math.floor(Math.random() * 10);
-        const newItem = {
-          id: nowTs,
-          syncKey: addedForSyncKey,
-          word: sanitizeField(parsed.word) || word,
-          pos: cleanPos,
-          chinese: cleanChinese,
-          definition: cleanDef,
-          example: cleanExample,
-          collocations: cleanCollocations,
-          flagged: true,
-          isDaily,
-          dailyDate,
-          addedTimestamp: nowTs,
-          addedAt: formatDateTime(nowTs)
-        };
-
-        if (getSyncConfig().syncKey === addedForSyncKey) {
-          vocabList.unshift(newItem);
-          syncQuizQueueWithFlaggedWords();
-          saveLocalAndRender();
-          setStatus(`Finished & flagged "${newItem.word}" (${newItem.pos})!`);
-        } else {
-          const existingForAccount = normalizeVocabItems(
-            loadScopedJson(BASE_VOCAB_STORAGE_KEY, [], null),
-            addedForSyncKey
-          );
-          existingForAccount.unshift(newItem);
-          localStorage.setItem(
-            getScopedStorageKey(BASE_VOCAB_STORAGE_KEY, addedForSyncKey),
-            JSON.stringify(existingForAccount)
-          );
-        }
-        queueCloudUpsert(newItem, addedForSyncKey);
-        return true;
-      } catch (err) {
-        console.error(err);
-        const readableErr = err.message === 'EMPTY_RESPONSE'
-          ? 'Free AI model returned an empty reply after retries.'
-          : err.message.startsWith('NON_JSON_PROSE')
-            ? 'Free AI model replied with explanation text instead of structured data.'
-            : err.message;
-        setStatus(`Error generating "${displayLabel}": ${readableErr}`);
-        return false;
-      } finally {
-        backgroundTasks.delete(taskId);
-        renderBackgroundQueue();
-      }
-    }
-
-    function selectPrediction(word, chosenForm, meta = {}) {
-      if (!meta.keepInput) {
-        const wordInput = document.getElementById('wordInput');
-        if (wordInput) wordInput.focus();
-      }
-      addSingleWordWithRetry(word, chosenForm, meta);
+      })();
     }
 
     function toggleFlag(id) {
