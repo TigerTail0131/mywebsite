@@ -766,7 +766,7 @@
     <div id="settingsModal" class="panel">
       <strong>1. AI API Keys (Saved locally in your browser only — No VPN needed in HK)</strong>
       <p class="settings-hint">
-        Save one or more keys below. If all AI providers hit a daily limit or error, the app automatically falls back to an offline dictionary and upgrades those entries with AI once AI becomes available again.
+        Save one or more keys below. If AI providers hit a limit or error, Photo OCR falls back to local browser OCR and word lookups fall back to the offline dictionary, automatically upgrading with AI once AI is available again.
       </p>
       <div class="settings-grid">
         <div>
@@ -845,11 +845,11 @@
         </div>
         <div id="bulkEntriesPopup" class="bulk-popup">
           <div class="bulk-popup-header">
-            <strong>Bulk Entries (Batched + Automatic Offline Fallback)</strong>
+            <strong>Bulk Entries (AI + Offline OCR & Offline Dictionary Fallback)</strong>
             <button type="button" class="btn btn-outline btn-sm" onclick="toggleBulkPopup()">✕ Close</button>
           </div>
           <p class="settings-hint">
-            Enter one word per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words. Words are batched into 8 per AI call; if AI limits are reached, entries save via the offline dictionary and auto-upgrade when AI is available.
+            Enter one word per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words (uses AI vision when available, with automatic offline browser OCR fallback). Words save via AI or the offline dictionary and auto-upgrade once AI is available.
           </p>
           <textarea
             id="bulkTextarea"
@@ -1024,13 +1024,6 @@
     function hasAnyAiKey() {
       const keys = getAiKeys();
       return Boolean(keys.siliconflow || keys.zhipu || keys.openrouter);
-    }
-
-    function ensureAiKeyOrPrompt() {
-      if (hasAnyAiKey()) return true;
-      document.getElementById('settingsModal').style.display = 'block';
-      alert('Please paste at least one AI API key (Global SiliconFlow, Zhipu AI, or OpenRouter) first.');
-      return false;
     }
 
     function saveAiKeys() {
@@ -1544,7 +1537,6 @@
       });
     }
 
-    // ==================== OFFLINE DICTIONARY FALLBACK & AUTO-AI UPGRADE ====================
     const OFFLINE_MINI_DICT = {
       'ephemeral': {
         pos: 'adjective',
@@ -1645,7 +1637,6 @@
       const cleanWord = String(word || '').trim();
       const low = cleanWord.toLowerCase();
 
-      // 1. Check local built-in offline dictionary first (works with zero network)
       if (OFFLINE_MINI_DICT[low]) {
         const entry = OFFLINE_MINI_DICT[low];
         return [{
@@ -1660,7 +1651,6 @@
         }];
       }
 
-      // 2. Try public no-key dictionary endpoint (Free Dictionary API)
       try {
         const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(low)}`);
         if (res.ok) {
@@ -1694,15 +1684,14 @@
           if (senses.length > 0) return senses;
         }
       } catch {
-        // Completely offline or term not found in free dictionary API
+        // Offline or term not found in free dictionary API
       }
 
-      // 3. Pure offline placeholder entry so the word is never lost and queues for AI
       return [{
         word: cleanWord,
         pos: preferredPos && preferredPos !== 'word' ? preferredPos : 'word',
         chinese: '離線儲存（等待 AI 補充釋義）',
-        definition: `Saved offline while AI was unavailable. Will auto-update when AI is back.`,
+        definition: 'Saved offline while AI was unavailable. Will auto-update when AI is back.',
         example: `We saved "${cleanWord}" from the offline dictionary and will update this sentence with AI later.`,
         collocations: '',
         offlineFallback: true,
@@ -1726,7 +1715,10 @@
     async function upgradePendingOfflineEntries(manualTrigger = false) {
       if (isUpgradingOfflineEntries) return;
       if (!hasAnyAiKey()) {
-        if (manualTrigger) ensureAiKeyOrPrompt();
+        if (manualTrigger) {
+          document.getElementById('settingsModal').style.display = 'block';
+          alert('Please paste at least one AI API key first to upgrade offline dictionary entries.');
+        }
         return;
       }
       const pendingItems = vocabList.filter(v => Boolean(v.offlineFallback));
@@ -1740,7 +1732,6 @@
       if (btn) btn.disabled = true;
 
       try {
-        // Test AI availability with the first batch of pending words
         const chunk = pendingItems.slice(0, BULK_BATCH_SIZE);
         if (manualTrigger) {
           setStatus(`Checking AI availability to upgrade ${pendingItems.length} offline dictionary word(s)...`);
@@ -1767,7 +1758,6 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
         });
 
         let upgradedCount = 0;
-        const upgradedIds = new Set();
         vocabList = vocabList.map(item => {
           if (!item.offlineFallback) return item;
           const idxInChunk = chunk.findIndex(c => Number(c.id) === Number(item.id));
@@ -1785,7 +1775,6 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
             offlineFallback: false,
             exampleSource: 'ai'
           };
-          upgradedIds.add(Number(item.id));
           upgradedCount += 1;
           queueCloudUpsert(updated, activeSyncKey);
           return updated;
@@ -1794,7 +1783,6 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
         if (upgradedCount > 0) {
           saveLocalAndRender();
           setStatus(`✨ AI is available! Upgraded ${upgradedCount} offline dictionary word(s) with AI meanings & sentences.`);
-          // Continue upgrading remaining offline entries if more than one batch exists
           if (vocabList.some(v => Boolean(v.offlineFallback))) {
             setTimeout(() => upgradePendingOfflineEntries(false), 1600);
           }
@@ -2146,6 +2134,45 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
       'task', 'problem', 'say', 'says', 'wait', 'no', 'now', 'check', 'each', 'top'
     ]);
 
+    let tesseractScriptPromise = null;
+
+    function loadTesseractJs() {
+      if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+        return Promise.resolve(window.Tesseract);
+      }
+      if (tesseractScriptPromise) return tesseractScriptPromise;
+      tesseractScriptPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        script.async = true;
+        script.onload = () => {
+          if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+            resolve(window.Tesseract);
+          } else {
+            reject(new Error('Local OCR engine failed to initialize.'));
+          }
+        };
+        script.onerror = () => reject(new Error('Could not load local OCR engine.'));
+        document.head.appendChild(script);
+      });
+      return tesseractScriptPromise;
+    }
+
+    async function extractWordsFromImageWithLocalOcr(file, onProgressText) {
+      const resizedUrl = await resizeImageToDataUrl(file, 1600, 0.85);
+      const TesseractLib = await loadTesseractJs();
+      const result = await TesseractLib.recognize(resizedUrl, 'eng', {
+        logger: (m) => {
+          if (onProgressText && m && m.status) {
+            const pct = typeof m.progress === 'number' ? ` (${Math.round(m.progress * 100)}%)` : '';
+            onProgressText(`Offline OCR: ${m.status}${pct}...`);
+          }
+        }
+      });
+      const text = result && result.data ? result.data.text : '';
+      return parseOcrWordsFromText(text);
+    }
+
     function toggleBulkPopup(forceOpen = null) {
       const popup = document.getElementById('bulkEntriesPopup');
       if (!popup) return;
@@ -2159,7 +2186,6 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
     }
 
     function triggerPhotoOcr() {
-      if (!ensureAiKeyOrPrompt()) return;
       const input = document.getElementById('ocrFileInput');
       input.value = '';
       input.click();
@@ -2314,24 +2340,43 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
         }
       }
 
-      throw lastError || new Error('OCR failed.');
+      throw lastError || new Error('AI OCR failed.');
     }
 
     async function handleOcrFileSelected(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
-      if (!ensureAiKeyOrPrompt()) return;
       const photoBtn = document.getElementById('photoOcrBtn');
       const ocrStatus = document.getElementById('ocrStatusText');
       const textarea = document.getElementById('bulkTextarea');
       if (photoBtn) photoBtn.disabled = true;
-      ocrStatus.textContent = 'Scanning image with OCR...';
+
+      let words = [];
+      let usedOfflineOcr = false;
+
       try {
-        const words = await extractWordsFromImageWithAi(file);
+        if (hasAnyAiKey()) {
+          ocrStatus.textContent = 'Scanning image with AI OCR...';
+          try {
+            words = await extractWordsFromImageWithAi(file);
+          } catch {
+            words = [];
+          }
+        }
+
+        if (!words.length) {
+          usedOfflineOcr = true;
+          ocrStatus.textContent = 'AI OCR unavailable — running offline browser OCR...';
+          words = await extractWordsFromImageWithLocalOcr(file, (msg) => {
+            if (ocrStatus) ocrStatus.textContent = msg;
+          });
+        }
+
         if (!words.length) {
           ocrStatus.textContent = 'No words detected — try a clearer photo or type manually.';
           return;
         }
+
         const existingLines = textarea.value
           .split(/[\r\n]+/)
           .map(s => s.trim())
@@ -2342,7 +2387,9 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
         textarea.value = combined.join('\n') + (combined.length ? '\n' : '');
         toggleBulkPopup(true);
         textarea.focus();
-        ocrStatus.textContent = `Added ${uniqueNewWords.length} word(s) to box for confirmation.`;
+        ocrStatus.textContent = usedOfflineOcr
+          ? `Offline OCR detected ${uniqueNewWords.length} word(s) — review and tap Add All Words (will use offline dictionary if AI is unavailable).`
+          : `Added ${uniqueNewWords.length} word(s) to box for confirmation.`;
       } catch (err) {
         console.error('OCR error:', err);
         ocrStatus.textContent = `OCR error: ${err.message}`;
@@ -2351,7 +2398,6 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
       }
     }
 
-    // ==================== BATCHED BULK IMPORT (WITH OFFLINE FALLBACK) ====================
     function parseJsonArrayLoose(rawText) {
       const cleaned = String(rawText || '')
         .trim()
@@ -2432,7 +2478,7 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
       for (let i = 0; i < words.length; i += BULK_BATCH_SIZE) {
         const chunk = words.slice(i, i + BULK_BATCH_SIZE);
         const batchNum = Math.floor(i / BULK_BATCH_SIZE) + 1;
-        setStatus(`Batch ${batchNum}/${totalCallsEstimate}: generating ${chunk.length} word(s) in 1 AI request...`);
+        setStatus(`Batch ${batchNum}/${totalCallsEstimate}: generating ${chunk.length} word(s)...`);
 
         let batchData = null;
         if (hasAnyAiKey()) {
@@ -2466,7 +2512,6 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
             }
           }
         } else {
-          // AI unavailable / rate-limited: save every word in this batch using the offline dictionary
           for (const word of chunk) {
             const offlineSenses = await fetchOfflineDictionarySenses(word);
             saveGeneratedEntry(offlineSenses[0], word, 'word', { ...meta, syncKey: addedForSyncKey, offlineFallback: true });
@@ -2520,7 +2565,6 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
       await processWordsInBatches(words);
     }
 
-    // ==================== MULTIPLE MEANINGS PICKER + MATCHING EXAMPLE SENTENCE ====================
     let pendingMeaningSelection = null;
 
     function closeMeaningPicker() {
@@ -2640,7 +2684,6 @@ Respond ONLY with a valid JSON array of objects. Each object represents one dist
       }
     }
 
-    // ==================== QUIZ ENGINE ====================
     let quizQueueIds = [];
     let activeQuiz = null;
 
