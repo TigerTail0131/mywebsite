@@ -1127,12 +1127,9 @@
     const CORRECT_PW = "110627";
 
     function makeDemoPhoto(label, bg1, bg2) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
-        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
-        <rect width="300" height="300" fill="url(#g)"/>
-        <path fill="rgba(255,255,255,0.45)" d="M150 215l-12-11C95 165 67 139 67 108c0-26 20-46 46-46 15 0 29 7 37 18 8-11 22-18 37-18 26 0 46 20 46 46 0 31-28 57-71 96l-12 11z"/>
-        <text x="50%" y="82%" font-family="Georgia, serif" font-style="italic" font-size="20" fill="#ffffff" text-anchor="middle">${label}</text>
-      </svg>`;
+      const photosList = [
+        "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/sign/Photos/P_20261213_151949.jpg?token=eyJraWQiOiIxYWZhMzQ5ZS04MWEzLTRjMzktYmViZi0xNDE0OTExZDllZWQiLCJhbGciOiJFUzI1NiJ9.eyJ1cmwiOiJQaG90b3MvUF8yMDI2MTIxM18xNTE5NDkuanBnIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc5NzIzNTM3NSwiZXhwIjoxNzk5ODI3Mzc1fQ.dPRVbi2LgQFIDItfoLUwjiaDMZpbK7cObirRcfnCYi5PidIv2WwuHJsWLOPCabkuQvOMadKzlrNEmrG0OTq7dg"
+        ];
       return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
     }
 
@@ -1349,6 +1346,7 @@
         lockScreen.style.display = "none";
         initRomanticDecorations();
         mainContent.style.display = "flex";
+        preloadPhotos(photosList);
         setStage("heart");
       } else {
         triggerWrongEffect();
@@ -1508,6 +1506,14 @@
           timelineOverlay.classList.add("is-visible");
         });
       }, maxEndTime - 300);
+    }
+
+    function preloadPhotos(urls) {
+
+      urls.forEach((url) => {
+        const img = new Image ();
+        img.src = url;
+      });
     }
 
     function spawnPhotoDrop(imgSrc, durationMs) {
