@@ -26,7 +26,6 @@
       --daily-bg: #eff6ff;
       --daily-border: #bfdbfe;
     }
-
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Noto Sans HK", Roboto, sans-serif; }
     body {
       background: var(--bg);
@@ -37,13 +36,10 @@
       overflow-x: hidden;
     }
     .container { max-width: 800px; margin: 0 auto; }
-
     header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
     .header-left { display: flex; align-items: center; gap: 12px; min-height: 40px; }
     h1 { margin: 0; font-size: 1.6rem; }
-
     .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
     .btn {
       background: var(--primary); color: white; border: none; padding: 10px 16px;
       border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
@@ -56,7 +52,6 @@
     .btn-danger { background: var(--danger); color: white; border: none; }
     .btn-danger:hover { background: var(--danger-dark); }
     .btn-sm { padding: 7px 12px; font-size: 0.84rem; }
-
     .btn-flag {
       background: white; color: var(--muted); border: 1px solid var(--border);
       padding: 5px 12px; font-size: 0.82rem; border-radius: 8px; cursor: pointer; font-weight: 600;
@@ -65,12 +60,10 @@
     .btn-flag.active {
       background: var(--flag-bg); color: var(--flag); border-color: #fcd34d;
     }
-
     .panel {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
-
     .entry-row {
       display: flex;
       gap: 10px;
@@ -92,7 +85,54 @@
     input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
       outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
-
+    .meaning-picker-box {
+      display: none;
+      margin-top: 12px;
+      padding: 14px 16px;
+      border: 1px solid #93c5fd;
+      background: #f8fafc;
+      border-radius: 10px;
+    }
+    .meaning-picker-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .meaning-choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .meaning-choice-btn {
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .meaning-choice-btn:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .meaning-choice-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .meaning-choice-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
     .active-filter-banner {
       display: none;
       justify-content: space-between;
@@ -108,7 +148,6 @@
       font-weight: 600;
     }
     .active-filter-banner.visible { display: flex; }
-
     .bulk-popup {
       display: none;
       margin-top: 12px;
@@ -140,8 +179,6 @@
       color: var(--muted);
       font-weight: 600;
     }
-
-    /* Day-by-Day Schedule List */
     .schedule-panel {
       display: none;
       margin-top: 14px;
@@ -217,11 +254,22 @@
       align-items: center;
       flex-wrap: wrap;
     }
-
     .settings-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
     .settings-section-title { font-size: 0.95rem; font-weight: 700; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
     .settings-hint { font-size: 0.83rem; color: var(--muted); margin: 4px 0 8px; }
-
+    .key-row { display: flex; gap: 8px; align-items: center; }
+    .key-label { font-size: 0.82rem; font-weight: 700; color: var(--text); margin-bottom: 2px; display: block; }
+    .ai-test-results {
+      display: none;
+      margin-top: 8px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+    .ai-test-results.visible { display: block; }
     .sync-badge {
       font-size: 0.8rem;
       padding: 4px 10px;
@@ -233,7 +281,6 @@
     }
     .sync-badge.ok { color: var(--success); border-color: #99f6e4; background: #f0fdfa; }
     .sync-badge.err { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
-
     .predictions-box {
       display: none;
       margin-top: 8px;
@@ -284,14 +331,12 @@
       margin-left: 10px;
       white-space: nowrap;
     }
-
     .controls-bar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
       margin-bottom: 12px; position: relative;
     }
     .filter-group { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 240px; align-items: center; }
     .filter-group select { flex: 1; min-width: 130px; }
-
     .bulk-delete-bar {
       display: none;
       justify-content: space-between;
@@ -316,7 +361,6 @@
       font-weight: 600;
       color: var(--danger-dark);
     }
-
     .swipe-container {
       position: relative;
       margin-bottom: 16px;
@@ -346,7 +390,6 @@
       pointer-events: none;
     }
     .delete-bin-icon { font-size: 1.5rem; line-height: 1; }
-
     .vocab-card {
       position: relative;
       background: var(--card);
@@ -360,7 +403,6 @@
       user-select: none;
     }
     .vocab-card.dragging { transition: none; }
-
     .word-heading-row {
       display: flex;
       align-items: center;
@@ -373,10 +415,10 @@
       cursor: pointer;
       flex-shrink: 0;
     }
-
     .word-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
     .word-title { font-size: 1.35rem; font-weight: 700; margin: 0; }
     .pos { font-size: 0.85rem; color: var(--primary); font-weight: 600; background: #eff6ff; padding: 2px 8px; border-radius: 6px; margin-left: 8px; }
+    .pos.phrase-pos { color: #b45309; background: #fef3c7; }
     .daily-tag {
       display: inline-flex;
       align-items: center;
@@ -391,7 +433,6 @@
       margin-left: 8px;
       vertical-align: middle;
     }
-
     .chinese-meaning {
       display: inline-block;
       width: fit-content;
@@ -404,7 +445,6 @@
       border-radius: 999px;
       margin-top: 8px;
     }
-
     .definition { font-weight: 500; margin: 12px 0; }
     .example-box {
       background: #f8fafc; border-left: 3px solid var(--primary);
@@ -413,7 +453,6 @@
     .collocations { font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
     .added-time { font-size: 0.8rem; color: var(--muted); margin-top: 12px; }
     .slide-tip { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
-
     #settingsModal { display: none; background: #fffbeb; border: 1px solid #fde68a; }
     .status { font-size: 0.88rem; color: var(--muted); margin-top: 10px; }
     .bg-queue { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -421,11 +460,8 @@
       font-size: 0.78rem; background: #eff6ff; color: var(--primary);
       border: 1px solid #bfdbfe; padding: 3px 9px; border-radius: 999px;
     }
-
     .tab-view { display: none; }
     .tab-view.active { display: block; }
-
-    /* Quiz Styles */
     .quiz-mode-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -558,8 +594,6 @@
       flex-wrap: wrap;
       margin-top: 16px;
     }
-
-    /* Streak Tab Styles */
     .streak-stats {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -584,7 +618,6 @@
       color: var(--muted);
       margin-top: 4px;
     }
-
     .calendar-header {
       display: flex;
       justify-content: space-between;
@@ -597,7 +630,6 @@
       font-weight: 700;
       margin: 0;
     }
-
     .calendar-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -642,8 +674,6 @@
       font-size: 1.15rem;
       line-height: 1;
     }
-
-    /* Bottom Navigation Bar */
     .bottom-nav {
       position: fixed;
       left: 0;
@@ -678,7 +708,6 @@
       color: var(--primary);
       background: #eff6ff;
     }
-
     @media (max-width: 520px) {
       .streak-stats { gap: 8px; }
       .stat-card { padding: 12px 8px; }
@@ -702,18 +731,39 @@
         <button class="btn btn-outline btn-sm" onclick="toggleSettingsModal()">⚙️ Settings</button>
       </div>
     </header>
-
-    <!-- API Key & Cross-Device Supabase Sync Settings -->
     <div id="settingsModal" class="panel">
-      <strong>1. OpenRouter API Key (Saved locally in your browser only)</strong>
+      <strong>1. AI API Keys (Saved locally in your browser only — No VPN needed in HK)</strong>
       <p class="settings-hint">
-        Get a free key at <strong>openrouter.ai</strong>. Stored in LocalStorage only.
+        Save one or more keys below. For <strong>OpenRouter (:free)</strong>, make sure free-model privacy/data-logging is allowed in your OpenRouter Privacy settings so free endpoints can route requests.
       </p>
-      <div style="display: flex; gap: 10px;">
-        <input type="password" id="apiKeyInput" placeholder="Paste your sk-or-v1-... key here" />
-        <button class="btn" onclick="saveApiKey()">Save Key</button>
+      <div class="settings-grid">
+        <div>
+          <span class="key-label">Global SiliconFlow (cloud.siliconflow.com)</span>
+          <div class="key-row">
+            <input type="password" id="sfKeyInput" placeholder="Paste your sk-... Global SiliconFlow key" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearSingleAiKey('siliconflow_api_key', 'sfKeyInput', 'SiliconFlow')">Clear</button>
+          </div>
+        </div>
+        <div>
+          <span class="key-label">Zhipu AI BigModel (open.bigmodel.cn)</span>
+          <div class="key-row">
+            <input type="password" id="zhipuKeyInput" placeholder="Paste your id.secret Zhipu AI key" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearSingleAiKey('zhipu_api_key', 'zhipuKeyInput', 'Zhipu AI')">Clear</button>
+          </div>
+        </div>
+        <div>
+          <span class="key-label">OpenRouter (openrouter.ai)</span>
+          <div class="key-row">
+            <input type="password" id="apiKeyInput" placeholder="Paste your sk-or-v1-... OpenRouter key" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearSingleAiKey('openrouter_api_key', 'apiKeyInput', 'OpenRouter')">Clear</button>
+          </div>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button type="button" class="btn" onclick="saveAiKeys()">Save AI Keys</button>
+          <button type="button" id="testAiKeysBtn" class="btn btn-outline" onclick="testAllConfiguredAiKeys()">🩺 Test AI Keys</button>
+        </div>
+        <div id="aiTestResults" class="ai-test-results"></div>
       </div>
-
       <div class="settings-section-title">2. Cross-Device Cloud Sync (Supabase)</div>
       <p class="settings-hint">
         Enter the same Project URL, Publishable Key, and Personal Sync Key on all your devices to keep your words synced.
@@ -723,13 +773,11 @@
         <input type="password" id="sbKeyInput" placeholder="Supabase Publishable / Anon Key" />
         <input type="text" id="sbSyncKeyInput" placeholder="Personal Sync Key (any secret passcode you choose)" />
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-          <button class="btn" onclick="saveSyncSettings()">Save & Sync Now</button>
-          <button class="btn btn-outline" onclick="toggleSettingsModal()">Close</button>
+          <button type="button" class="btn" onclick="saveSyncSettings()">Save & Sync Now</button>
+          <button type="button" class="btn btn-outline" onclick="toggleSettingsModal()">Close</button>
         </div>
       </div>
     </div>
-
-    <!-- LEFT TAB: Vocab Book -->
     <section id="tab-vocab" class="tab-view active" aria-label="Vocab Book">
       <div class="panel">
         <div class="entry-row">
@@ -737,7 +785,7 @@
             <input
               type="text"
               id="wordInput"
-              placeholder="Search saved words or enter a new word (e.g., ephem...)..."
+              placeholder="Search saved entries or enter a word/phrase (e.g., ephem..., a far cry from)..."
               autocomplete="off"
               oninput="handleCombinedInput()"
               onfocus="handleCombinedInput()"
@@ -748,23 +796,28 @@
           <button type="button" class="btn btn-outline" onclick="toggleBulkPopup()">📋 Bulk Entries</button>
           <button type="button" id="toggleScheduleBtn" class="btn btn-outline" onclick="toggleSchedulePanel()">📅 Daily Queue</button>
         </div>
-
+        <div id="meaningPickerBox" class="meaning-picker-box">
+          <div class="meaning-picker-header">
+            <strong id="meaningPickerTitle">Choose a meaning</strong>
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeMeaningPicker()">✕ Cancel</button>
+          </div>
+          <div id="meaningChoiceList" class="meaning-choice-list"></div>
+        </div>
         <div id="activeFilterBanner" class="active-filter-banner">
           <span id="activeFilterText"></span>
           <button type="button" class="btn btn-outline btn-sm" onclick="clearWordFilter()">Show All</button>
         </div>
-
         <div id="bulkEntriesPopup" class="bulk-popup">
           <div class="bulk-popup-header">
-            <strong>Bulk Entries (Add Now or Day-by-Day)</strong>
+            <strong>Bulk Entries (AI Generation & Duplicate Filtering)</strong>
             <button type="button" class="btn btn-outline btn-sm" onclick="toggleBulkPopup()">✕ Close</button>
           </div>
           <p class="settings-hint">
-            Enter one word per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words. Add them immediately or queue them to drip-feed day by day.
+            Enter one word or phrase per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words/phrases. Already-saved entries are automatically skipped, and multi-word entries are labeled as <strong>phrase</strong>.
           </p>
           <textarea
             id="bulkTextarea"
-            placeholder="ephemeral&#10;candid&#10;meticulous&#10;pragmatic&#10;resilient"
+            placeholder="ephemeral&#10;candid&#10;a far cry from&#10;pragmatic&#10;resilient"
           ></textarea>
           <input
             type="file"
@@ -790,8 +843,6 @@
             <span id="ocrStatusText" class="settings-hint" style="margin: 0;"></span>
           </div>
         </div>
-
-        <!-- Day-by-Day Scheduled Vocab List (No sentences, shows estimated add day, editable) -->
         <div id="dailySchedulePanel" class="schedule-panel">
           <div class="schedule-header">
             <div>
@@ -805,15 +856,13 @@
           </div>
           <div id="dailyScheduleList"></div>
         </div>
-
         <div id="statusMsg" class="status"></div>
         <div id="bgQueue" class="bg-queue"></div>
       </div>
-
       <div class="controls-bar">
         <div class="filter-group">
           <select id="flagFilter" onchange="renderWords()" aria-label="Filter by flag">
-            <option value="all">All Words</option>
+            <option value="all">All Entries</option>
             <option value="flagged">🚩 Flagged Only</option>
             <option value="unflagged">🏳️ Unflagged Only</option>
           </select>
@@ -827,7 +876,6 @@
           </button>
         </div>
       </div>
-
       <div id="bulkDeleteBar" class="bulk-delete-bar" role="region" aria-label="Bulk Delete Actions">
         <div class="bulk-delete-left">
           <span id="selectedCountLabel">0 selected</span>
@@ -841,16 +889,11 @@
           <button type="button" class="btn btn-outline btn-sm" onclick="toggleSelectMode(false)">Done</button>
         </div>
       </div>
-
       <div id="wordList"></div>
     </section>
-
-    <!-- MIDDLE TAB: Quiz -->
     <section id="tab-quiz" class="tab-view" aria-label="Quiz">
       <div id="quizContainer" class="panel"></div>
     </section>
-
-    <!-- RIGHT TAB: Streak System -->
     <section id="tab-streak" class="tab-view" aria-label="Streak">
       <div class="streak-stats">
         <div class="stat-card">
@@ -866,14 +909,12 @@
           <div class="stat-label">Quiz Days Completed</div>
         </div>
       </div>
-
       <div class="panel">
         <div class="calendar-header">
           <button type="button" class="btn btn-outline btn-sm" onclick="changeStreakMonth(-1)">← Prev</button>
           <h2 id="calendarMonthTitle" class="calendar-month-title"></h2>
           <button type="button" class="btn btn-outline btn-sm" onclick="changeStreakMonth(1)">Next →</button>
         </div>
-
         <div class="calendar-grid" id="calendarWeekdays">
           <div class="calendar-weekday">Sun</div>
           <div class="calendar-weekday">Mon</div>
@@ -884,7 +925,6 @@
           <div class="calendar-weekday">Sat</div>
         </div>
         <div class="calendar-grid" id="calendarDays"></div>
-
         <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
           <span id="streakStatusText" class="settings-hint" style="margin: 0;">
             Complete a quiz round each day to earn 🔥 and keep your streak going.
@@ -893,8 +933,6 @@
       </div>
     </section>
   </div>
-
-  <!-- Bottom Navigation Bar -->
   <nav class="bottom-nav" aria-label="Primary Navigation">
     <button type="button" id="nav-vocab" class="bottom-tab active" onclick="switchTab('vocab')">
       <span class="tab-icon">📖</span>
@@ -909,21 +947,305 @@
       <span>Streak</span>
     </button>
   </nav>
-
   <script>
     const DEFAULT_SORT = 'alpha-asc';
     const QUIZ_STREAK_STORAGE_KEY = 'vocab_quiz_completed_days';
     const BASE_VOCAB_STORAGE_KEY = 'my_vocab_list';
     const BASE_QUEUE_STORAGE_KEY = 'vocab_quiz_queue_v1';
     const BASE_DAILY_PLAN_STORAGE_KEY = 'vocab_daily_plan_v1';
+    const BULK_BATCH_SIZE = 8;
+
+    const SILICONFLOW_FREE_TEXT_MODELS = [
+      'Qwen/Qwen3-8B',
+      'THUDM/GLM-4-9B-0414',
+      'Qwen/Qwen2.5-7B-Instruct'
+    ];
+    const SILICONFLOW_FREE_VISION_MODELS = [
+      'deepseek-ai/DeepSeek-OCR',
+      'Qwen/Qwen2.5-VL-7B-Instruct'
+    ];
+    const OPENROUTER_FREE_TEXT_MODELS = [
+      'openrouter/free',
+      'google/gemma-4-26b-a4b-it:free',
+      'google/gemma-4-31b-it:free',
+      'nvidia/nemotron-3.5-lightning:free',
+      'nvidia/nemotron-3-ultra-550b-a55b:free'
+    ];
+    const OPENROUTER_FREE_VISION_MODELS = [
+      'nvidia/nemotron-3.5-super-vl:free',
+      'google/gemma-4-31b-it:free',
+      'google/gemma-4-26b-a4b-it:free',
+      'openrouter/free'
+    ];
+
+    function normalizeVocabKey(text) {
+      return String(text || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function isPhraseTerm(text) {
+      const cleaned = String(text || '').trim().replace(/\s+/g, ' ');
+      if (!cleaned) return false;
+      return cleaned.split(' ').filter(Boolean).length > 1;
+    }
+
+    function resolveEntryPos(term, rawPos = '') {
+      if (isPhraseTerm(term)) return 'phrase';
+      const cleaned = sanitizeField(rawPos, { allowWordPos: true });
+      return cleaned || 'word';
+    }
+
+    function getAiKeys() {
+      const sfInput = document.getElementById('sfKeyInput');
+      const zhipuInput = document.getElementById('zhipuKeyInput');
+      const orInput = document.getElementById('apiKeyInput');
+      return {
+        siliconflow: ((sfInput && sfInput.value.trim()) || localStorage.getItem('siliconflow_api_key') || '').trim(),
+        zhipu: ((zhipuInput && zhipuInput.value.trim()) || localStorage.getItem('zhipu_api_key') || '').trim(),
+        openrouter: ((orInput && orInput.value.trim()) || localStorage.getItem('openrouter_api_key') || '').trim()
+      };
+    }
+
+    function hasAnyAiKey() {
+      const keys = getAiKeys();
+      return Boolean(keys.siliconflow || keys.zhipu || keys.openrouter);
+    }
+
+    function saveAiKeys() {
+      const sfKey = document.getElementById('sfKeyInput').value.trim();
+      const zhipuKey = document.getElementById('zhipuKeyInput').value.trim();
+      const orKey = document.getElementById('apiKeyInput').value.trim();
+
+      if (!sfKey && !zhipuKey && !orKey) {
+        return alert('Please enter at least one valid API key.');
+      }
+      if (sfKey) localStorage.setItem('siliconflow_api_key', sfKey);
+      if (zhipuKey) localStorage.setItem('zhipu_api_key', zhipuKey);
+      if (orKey) localStorage.setItem('openrouter_api_key', orKey);
+
+      const savedNames = [];
+      if (sfKey) savedNames.push('Global SiliconFlow');
+      if (zhipuKey) savedNames.push('Zhipu AI');
+      if (orKey) savedNames.push('OpenRouter');
+      setStatus(`Saved ${savedNames.join(', ')} key(s) locally!`);
+    }
+
+    function clearSingleAiKey(storageKey, inputId, label) {
+      localStorage.removeItem(storageKey);
+      const inputEl = document.getElementById(inputId);
+      if (inputEl) inputEl.value = '';
+      setStatus(`Cleared ${label} API key.`);
+    }
+
+    function extractOpenRouterSafeHeaders() {
+      const origin = window.location.origin;
+      const referer = origin && origin.startsWith('http') ? origin : 'https://vocab-book.local';
+      return {
+        'HTTP-Referer': referer,
+        'X-Title': 'My AI Vocab Book'
+      };
+    }
+
+    async function callChatEndpoint(endpoint, apiKey, model, messages, maxTokens = 900, extraHeaders = {}) {
+      const cleanKey = String(apiKey || '').trim();
+      if (!cleanKey) throw new Error('Missing API key');
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${cleanKey}`,
+          'Content-Type': 'application/json',
+          ...extraHeaders
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: maxTokens,
+          messages
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error) {
+        const rawDetail = data?.error?.metadata?.raw
+          ? ` (${String(data.error.metadata.raw).slice(0, 140)})`
+          : '';
+        const msg = typeof data?.error === 'string'
+          ? data.error
+          : (data?.error?.message || data?.message || `HTTP ${res.status}`) + rawDetail;
+        throw new Error(`[${model}] ${msg}`);
+      }
+      const choice = Array.isArray(data.choices) ? data.choices[0] : null;
+      const msg = choice && choice.message ? choice.message : {};
+      let content = '';
+      if (typeof msg.content === 'string' && msg.content.trim()) {
+        content = msg.content;
+      } else if (Array.isArray(msg.content)) {
+        content = msg.content
+          .map(part => (part && typeof part.text === 'string' ? part.text : ''))
+          .join('\n');
+      }
+      if (!content.trim()) {
+        throw new Error(`[${model}] EMPTY_RESPONSE`);
+      }
+      return content;
+    }
+
+    async function callUnifiedAiText(prompt, maxTokens = 900) {
+      const keys = getAiKeys();
+      const messages = [{ role: 'user', content: prompt }];
+      const errors = [];
+
+      if (keys.siliconflow) {
+        for (let i = 0; i < SILICONFLOW_FREE_TEXT_MODELS.length; i++) {
+          try {
+            return await callChatEndpoint(
+              'https://api.siliconflow.com/v1/chat/completions',
+              keys.siliconflow,
+              SILICONFLOW_FREE_TEXT_MODELS[i],
+              messages,
+              maxTokens
+            );
+          } catch (err) {
+            errors.push(`SiliconFlow: ${err.message}`);
+            if (String(err.message).toLowerCase().includes('balance is insufficient')) {
+              break;
+            }
+            if (i < SILICONFLOW_FREE_TEXT_MODELS.length - 1) await sleepMs(400);
+          }
+        }
+      }
+
+      if (keys.zhipu) {
+        for (const zModel of ['glm-4.7-flash', 'glm-4.5-flash']) {
+          try {
+            return await callChatEndpoint(
+              'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+              keys.zhipu,
+              zModel,
+              messages,
+              maxTokens
+            );
+          } catch (err) {
+            errors.push(`Zhipu: ${err.message}`);
+          }
+        }
+      }
+
+      if (keys.openrouter) {
+        for (let i = 0; i < OPENROUTER_FREE_TEXT_MODELS.length; i++) {
+          try {
+            return await callChatEndpoint(
+              'https://openrouter.ai/api/v1/chat/completions',
+              keys.openrouter,
+              OPENROUTER_FREE_TEXT_MODELS[i],
+              messages,
+              maxTokens,
+              extractOpenRouterSafeHeaders()
+            );
+          } catch (err) {
+            errors.push(`OpenRouter: ${err.message}`);
+            if (i < OPENROUTER_FREE_TEXT_MODELS.length - 1) await sleepMs(450);
+          }
+        }
+      }
+
+      const summary = errors.length ? errors[errors.length - 1] : 'No AI API key configured.';
+      const combinedErr = new Error(summary);
+      combinedErr.allProviderErrors = errors;
+      throw combinedErr;
+    }
+
+    async function testAllConfiguredAiKeys() {
+      const resultsBox = document.getElementById('aiTestResults');
+      const btn = document.getElementById('testAiKeysBtn');
+      const keys = getAiKeys();
+      if (!resultsBox) return;
+
+      resultsBox.classList.add('visible');
+      if (!keys.siliconflow && !keys.zhipu && !keys.openrouter) {
+        resultsBox.innerHTML = `<span style="color:var(--danger); font-weight:700;">No API keys entered yet. Paste at least one key above first.</span>`;
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      resultsBox.innerHTML = `⏳ Testing configured AI provider(s)...`;
+
+      const lines = [];
+      const pingMessages = [{ role: 'user', content: 'Reply with ONLY the word OK.' }];
+
+      if (keys.siliconflow) {
+        try {
+          const out = await callChatEndpoint(
+            'https://api.siliconflow.com/v1/chat/completions',
+            keys.siliconflow,
+            SILICONFLOW_FREE_TEXT_MODELS[0],
+            pingMessages,
+            20
+          );
+          lines.push(`<div>✅ <strong>SiliconFlow:</strong> Working (${escapeHTML(out.trim().slice(0, 30))})</div>`);
+        } catch (err) {
+          lines.push(`<div>❌ <strong>SiliconFlow:</strong> ${escapeHTML(err.message)}</div>`);
+        }
+      }
+
+      if (keys.zhipu) {
+        let zOk = false;
+        let zErr = '';
+        for (const zModel of ['glm-4.7-flash', 'glm-4.5-flash']) {
+          try {
+            const out = await callChatEndpoint(
+              'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+              keys.zhipu,
+              zModel,
+              pingMessages,
+              20
+            );
+            lines.push(`<div>✅ <strong>Zhipu AI (${zModel}):</strong> Working (${escapeHTML(out.trim().slice(0, 30))})</div>`);
+            zOk = true;
+            break;
+          } catch (err) {
+            zErr = err.message;
+          }
+        }
+        if (!zOk) {
+          lines.push(`<div>❌ <strong>Zhipu AI:</strong> ${escapeHTML(zErr)}</div>`);
+        }
+      }
+
+      if (keys.openrouter) {
+        let orOk = false;
+        const orErrors = [];
+        for (const m of OPENROUTER_FREE_TEXT_MODELS) {
+          try {
+            const out = await callChatEndpoint(
+              'https://openrouter.ai/api/v1/chat/completions',
+              keys.openrouter,
+              m,
+              pingMessages,
+              20,
+              extractOpenRouterSafeHeaders()
+            );
+            lines.push(`<div>✅ <strong>OpenRouter (${escapeHTML(m)}):</strong> Working (${escapeHTML(out.trim().slice(0, 30))})</div>`);
+            orOk = true;
+            break;
+          } catch (err) {
+            orErrors.push(err.message);
+          }
+        }
+        if (!orOk) {
+          const tip = orErrors.some(e => e.toLowerCase().includes('data policy') || e.toLowerCase().includes('no endpoints'))
+            ? ' — Tip: Enable free model logging in openrouter.ai/settings/privacy.'
+            : '';
+          lines.push(`<div>❌ <strong>OpenRouter:</strong> ${escapeHTML(orErrors[0] || 'Failed')}${escapeHTML(tip)}</div>`);
+        }
+      }
+
+      resultsBox.innerHTML = lines.join('');
+      if (btn) btn.disabled = false;
+    }
 
     function isPlaceholderOrInstruction(val, allowWordPos = false) {
       const raw = String(val || '').trim();
       if (!raw) return true;
       const low = raw.toLowerCase().replace(/\s+/g, ' ');
-
-      if (allowWordPos && low === 'word') return false;
-
+      if (allowWordPos && (low === 'word' || low === 'phrase')) return false;
       const exactMatches = new Set([
         'traditional chinese translation',
         'concise english definition',
@@ -931,10 +1253,10 @@
         '2-3 common pairings',
         'part of speech',
         'noun/verb/adjective/adverb',
-        'word'
+        'word',
+        'phrase'
       ]);
       if (exactMatches.has(low.replace(/\.+$/, ''))) return true;
-
       const forbiddenSubstrings = [
         'actual traditional chinese meaning',
         'actual clear english definition',
@@ -963,7 +1285,6 @@
       'wary', 'zealous', 'coherent', 'deter', 'fluctuate', 'inevitable',
       'plausible', 'resilient', 'substantial', 'trivial', 'undermine'
     ];
-
     const S2T_PHRASES = [
       ['信息', '資訊'], ['软件', '軟件'], ['网络', '網絡'], ['视频', '影片'],
       ['资料', '資料'], ['质量', '質素'], ['水平', '程度'], ['项目', '項目'],
@@ -973,7 +1294,6 @@
       ['认为', '認為'], ['说明', '說明'], ['形容词', '形容詞'], ['副词', '副詞'],
       ['动词', '動詞'], ['名词', '名詞']
     ];
-
     const S2T_CHARS = {
       '爱':'愛','罢':'罷','摆':'擺','败':'敗','颁':'頒','办':'辦','帮':'幫','宝':'寶','报':'報',
       '备':'備','贝':'貝','笔':'筆','毕':'畢','闭':'閉','边':'邊','编':'編','变':'變','标':'標','别':'別',
@@ -1003,7 +1323,7 @@
       '图':'圖','团':'團','托':'託','万':'萬','网':'網','卫':'衛','温':'溫','闻':'聞','问':'問','卧':'臥',
       '乌':'烏','无':'無','习':'習','系':'系','细':'細','虾':'蝦','显':'顯','现':'現','线':'線','献':'獻',
       '乡':'鄉','消':'消','销':'銷','写':'寫','谢':'謝','兴':'興','选':'選','学':'學','寻':'尋','训':'訓',
-      '压':'壓','亚':'亞','严':'嚴','颜':'顏','演':'演','验':'驗','阳':'陽','样':'樣','扬':'揚','药':'藥',
+      '压':'壓','亚':'亞','严':'嚴','颜':'顏','演':'演','验':'驗','阳':'陽','样':'樣','扬':'揚','藥':'藥',
       '业':'業','叶':'葉','页':'頁','医':'醫','仪':'儀','遗':'遺','义':'義','议':'議','艺':'藝','译':'譯',
       '银':'銀','应':'應','拥':'擁','优':'優','邮':'郵','游':'遊','鱼':'魚','娱':'娛','与':'與','语':'語',
       '预':'預','员':'員','圆':'圓','园':'園','远':'遠','愿':'願','越':'越','运':'運','韵':'韻','杂':'雜',
@@ -1117,10 +1437,8 @@
       if (!daySet || daySet.size === 0) {
         return { currentStreak: 0, bestStreak: 0, totalDays: 0 };
       }
-
       const sortedKeys = Array.from(daySet).sort();
       const totalDays = sortedKeys.length;
-
       let bestStreak = 1;
       let run = 1;
       for (let i = 1; i < sortedKeys.length; i++) {
@@ -1134,19 +1452,16 @@
           run = 1;
         }
       }
-
       const today = new Date();
       const todayKey = toDateKey(today);
       const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
       const yesterdayKey = toDateKey(yesterday);
-
       let anchorDate = null;
       if (daySet.has(todayKey)) {
         anchorDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
       } else if (daySet.has(yesterdayKey)) {
         anchorDate = yesterday;
       }
-
       let currentStreak = 0;
       if (anchorDate) {
         currentStreak = 1;
@@ -1156,7 +1471,6 @@
           cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() - 1);
         }
       }
-
       return { currentStreak, bestStreak, totalDays };
     }
 
@@ -1165,44 +1479,36 @@
       document.getElementById('currentStreakValue').textContent = `🔥 ${currentStreak}`;
       document.getElementById('bestStreakValue').textContent = `${bestStreak}`;
       document.getElementById('totalQuizDaysValue').textContent = `${totalDays}`;
-
       const todayKey = toDateKey(new Date());
       const doneToday = completedQuizDays.has(todayKey);
       const statusText = document.getElementById('streakStatusText');
-
       if (doneToday) {
         statusText.textContent = `Today (${todayKey}) earned 🔥 by completing a quiz. Complete a quiz tomorrow to keep your streak alive.`;
       } else {
         statusText.textContent = `Today (${todayKey}) does not have 🔥 yet. Complete a quiz round to earn today's streak.`;
       }
-
       renderStreakCalendar();
     }
 
     function renderStreakCalendar() {
       const monthTitleEl = document.getElementById('calendarMonthTitle');
       const daysGridEl = document.getElementById('calendarDays');
-
       const firstOfMonth = new Date(calendarYear, calendarMonth, 1);
       const startWeekday = firstOfMonth.getDay();
       const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
       const todayKey = toDateKey(new Date());
-
       monthTitleEl.textContent = firstOfMonth.toLocaleDateString('en-US', {
         month: 'long',
         year: 'numeric'
       });
-
       const cells = [];
       for (let i = 0; i < startWeekday; i++) {
         cells.push(`<div class="calendar-day empty"></div>`);
       }
-
       for (let day = 1; day <= daysInMonth; day++) {
         const key = toDateKey(new Date(calendarYear, calendarMonth, day));
         const hasFire = completedQuizDays.has(key);
         const isToday = key === todayKey;
-
         cells.push(`
           <div class="calendar-day ${hasFire ? 'streak-day' : ''} ${isToday ? 'today' : ''}" title="${key}">
             <span class="day-number">${day}</span>
@@ -1210,7 +1516,6 @@
           </div>
         `);
       }
-
       daysGridEl.innerHTML = cells.join('');
     }
 
@@ -1231,15 +1536,12 @@
         quiz: '📝 Quiz',
         streak: '🔥 Streak'
       };
-
       Object.keys(views).forEach(key => {
         views[key].classList.toggle('active', key === tabName);
         navs[key].classList.toggle('active', key === tabName);
       });
-
       document.getElementById('pageTitle').textContent = titles[tabName] || '📖 AI Vocab Book';
       updateHeaderBackButton();
-
       if (tabName === 'streak') {
         renderStreakTab();
       } else if (tabName === 'quiz') {
@@ -1247,7 +1549,6 @@
       }
     }
 
-    /* ==================== ACCOUNT-SCOPED STORAGE ==================== */
     function getSyncConfig() {
       return {
         url: (localStorage.getItem('sb_project_url') || '').replace(/\/+$/, ''),
@@ -1306,11 +1607,14 @@
           || '';
         const fallbackTs = typeof item.id === 'number' ? item.id : (Date.now() - idx * 60000);
         const ts = Number(item.addedTimestamp) || fallbackTs;
+        const numId = Number(item.id) || ts;
+        const cleanWord = String(item.word || '').trim().replace(/\s+/g, ' ');
         return {
           ...item,
-          id: Number(item.id) || ts,
+          id: numId,
           syncKey: item.syncKey || activeSyncKey || '',
-          pos: sanitizeField(item.pos, { allowWordPos: true }) || 'word',
+          word: cleanWord,
+          pos: resolveEntryPos(cleanWord, item.pos),
           chinese: sanitizeField(extractChinese(item), { trad: true }),
           definition: sanitizeField(item.definition),
           example: sanitizeField(rawExample),
@@ -1324,7 +1628,6 @@
       });
     }
 
-    /* ==================== DAY-BY-DAY DAILY VOCAB QUEUE ==================== */
     let dailyPlan = {
       wordsPerDay: 3,
       lastAutoReleaseDate: '',
@@ -1340,7 +1643,7 @@
           ? raw.queue
               .map((entry, idx) => ({
                 id: Number(entry.id) || (Date.now() + idx),
-                word: String(entry.word || '').trim(),
+                word: String(entry.word || '').trim().replace(/\s+/g, ' '),
                 queuedAt: entry.queuedAt || toDateKey(new Date())
               }))
               .filter(e => e.word.length > 0)
@@ -1395,15 +1698,18 @@
     function enqueueWordsDayByDay(words) {
       if (!Array.isArray(words) || words.length === 0) return;
       const todayKey = toDateKey(new Date());
-      const queuedSet = new Set(dailyPlan.queue.map(q => q.word.toLowerCase()));
-      const existingVocabSet = new Set(vocabList.map(v => String(v.word || '').toLowerCase()));
-
+      const queuedSet = new Set(dailyPlan.queue.map(q => normalizeVocabKey(q.word)));
+      const existingVocabSet = new Set(vocabList.map(v => normalizeVocabKey(v.word)));
       let addedCount = 0;
+      let skippedDuplicateCount = 0;
       words.forEach((rawWord, idx) => {
-        const clean = String(rawWord || '').trim();
+        const clean = String(rawWord || '').trim().replace(/\s+/g, ' ');
         if (!clean) return;
-        const low = clean.toLowerCase();
-        if (queuedSet.has(low) || existingVocabSet.has(low)) return;
+        const low = normalizeVocabKey(clean);
+        if (queuedSet.has(low) || existingVocabSet.has(low)) {
+          skippedDuplicateCount += 1;
+          return;
+        }
         queuedSet.add(low);
         dailyPlan.queue.push({
           id: Date.now() + idx + Math.floor(Math.random() * 1000),
@@ -1412,10 +1718,10 @@
         });
         addedCount += 1;
       });
-
       saveDailyPlan();
       toggleSchedulePanel(true);
-      setStatus(`Queued ${addedCount} word(s) day-by-day (${dailyPlan.wordsPerDay}/day).`);
+      const skipNote = skippedDuplicateCount > 0 ? ` (${skippedDuplicateCount} duplicate/existing skipped)` : '';
+      setStatus(`Queued ${addedCount} entry/entries day-by-day (${dailyPlan.wordsPerDay}/day)${skipNote}.`);
     }
 
     function getEstimatedDateForQueueIndex(index) {
@@ -1432,19 +1738,16 @@
       const listEl = document.getElementById('dailyScheduleList');
       const hintEl = document.getElementById('scheduleSummaryHint');
       if (!listEl) return;
-
       const queue = dailyPlan.queue;
       if (hintEl) {
         hintEl.textContent = queue.length > 0
-          ? `${queue.length} word(s) scheduled at ${dailyPlan.wordsPerDay}/day`
-          : 'No scheduled words yet';
+          ? `${queue.length} entry/entries scheduled at ${dailyPlan.wordsPerDay}/day`
+          : 'No scheduled entries yet';
       }
-
       if (queue.length === 0) {
-        listEl.innerHTML = `<p class="settings-hint" style="margin:6px 0;">Your day-by-day queue is empty. Use <strong>📋 Bulk Entries → Queue Day-by-Day</strong> to schedule words.</p>`;
+        listEl.innerHTML = `<p class="settings-hint" style="margin:6px 0;">Your day-by-day queue is empty. Use <strong>📋 Bulk Entries → Queue Day-by-Day</strong> to schedule words or phrases.</p>`;
         return;
       }
-
       const groups = new Map();
       queue.forEach((entry, idx) => {
         const estDate = getEstimatedDateForQueueIndex(idx);
@@ -1460,10 +1763,12 @@
         }
         groups.get(dayKey).items.push({ entry, idx });
       });
-
       listEl.innerHTML = Array.from(groups.values()).map(grp => {
         const rowsHtml = grp.items.map(({ entry, idx }) => {
           const isEditing = editingScheduleId === entry.id;
+          const phraseBadge = isPhraseTerm(entry.word)
+            ? `<span class="pos phrase-pos" style="margin-left:0;">phrase</span>`
+            : '';
           return `
             <div class="schedule-item-row">
               <div class="schedule-word-main">
@@ -1477,6 +1782,7 @@
                   />
                 ` : `
                   <span class="schedule-word-text">${escapeHTML(entry.word)}</span>
+                  ${phraseBadge}
                 `}
                 <span class="est-day-pill">Est. ${escapeHTML(grp.estLabel)}</span>
               </div>
@@ -1485,7 +1791,7 @@
                   <button type="button" class="btn btn-sm" onclick="saveScheduleEdit(${entry.id})">Save</button>
                   <button type="button" class="btn btn-outline btn-sm" onclick="cancelScheduleEdit()">Cancel</button>
                 ` : `
-                  <button type="button" class="btn btn-outline btn-sm" onclick="startScheduleEdit(${entry.id})" title="Edit word">✏️ Edit</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="startScheduleEdit(${entry.id})" title="Edit">✏️ Edit</button>
                   <button type="button" class="btn btn-outline btn-sm" onclick="moveScheduleItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="Move earlier">↑</button>
                   <button type="button" class="btn btn-outline btn-sm" onclick="moveScheduleItem(${idx}, 1)" ${idx === queue.length - 1 ? 'disabled' : ''} title="Move later">↓</button>
                   <button type="button" class="btn btn-outline btn-sm" onclick="addScheduledWordNow(${entry.id})" title="Add to Vocab Book now">+ Add Now</button>
@@ -1495,7 +1801,6 @@
             </div>
           `;
         }).join('');
-
         return `
           <div class="schedule-day-group">
             <div class="schedule-day-title">
@@ -1526,9 +1831,9 @@
     function saveScheduleEdit(id) {
       const input = document.getElementById(`editScheduleInput_${id}`);
       if (!input) return;
-      const nextWord = input.value.trim();
+      const nextWord = input.value.trim().replace(/\s+/g, ' ');
       if (!nextWord) {
-        alert('Word cannot be empty.');
+        alert('Entry cannot be empty.');
         return;
       }
       dailyPlan.queue = dailyPlan.queue.map(item =>
@@ -1559,41 +1864,32 @@
       if (!target) return;
       dailyPlan.queue = dailyPlan.queue.filter(item => Number(item.id) !== Number(id));
       saveDailyPlan();
-      selectPrediction(target.word, '', { isDaily: true, dailyDate: toDateKey(new Date()) });
+      selectPrediction(target.word, isPhraseTerm(target.word) ? 'phrase' : '', {
+        isDaily: true,
+        dailyDate: toDateKey(new Date())
+      });
     }
 
-    function releaseDueDailyWords(forceTodayBatch = false) {
-      const apiKey = localStorage.getItem('openrouter_api_key');
-      if (!apiKey) {
-        document.getElementById('settingsModal').style.display = 'block';
-        return alert('Please paste your OpenRouter API key first.');
-      }
+    async function releaseDueDailyWords(forceTodayBatch = false) {
       if (dailyPlan.queue.length === 0) {
-        if (forceTodayBatch) setStatus('No words in the daily queue to add.');
+        if (forceTodayBatch) setStatus('No entries in the daily queue to add.');
         return;
       }
-
       const todayKey = toDateKey(new Date());
       if (!forceTodayBatch && dailyPlan.lastAutoReleaseDate === todayKey) {
         return;
       }
-
       const pace = Math.max(1, Number(dailyPlan.wordsPerDay) || 3);
       const batch = dailyPlan.queue.slice(0, pace);
       dailyPlan.queue = dailyPlan.queue.slice(pace);
       dailyPlan.lastAutoReleaseDate = todayKey;
       saveDailyPlan();
-
-      batch.forEach((entry, idx) => {
-        setTimeout(() => {
-          selectPrediction(entry.word, '', { isDaily: true, dailyDate: todayKey });
-        }, idx * 1800);
+      await processWordsInBatches(batch.map(b => b.word), {
+        isDaily: true,
+        dailyDate: todayKey
       });
-
-      setStatus(`Adding today's ${batch.length} daily vocab word(s)...`);
     }
 
-    /* ==================== BULK SELECT & MULTI-DELETE ==================== */
     let selectMode = false;
     const selectedWordIds = new Set();
 
@@ -1602,12 +1898,10 @@
       const toggleBtn = document.getElementById('selectModeBtn');
       const countLabel = document.getElementById('selectedCountLabel');
       const deleteBtn = document.getElementById('deleteSelectedBtn');
-
       if (toggleBtn) {
         toggleBtn.classList.toggle('active-toggle', selectMode);
       }
       if (!bar) return;
-
       bar.classList.toggle('active', selectMode);
       const count = selectedWordIds.size;
       if (countLabel) {
@@ -1657,30 +1951,24 @@
     async function deleteSelectedWords() {
       const idsToDelete = Array.from(selectedWordIds);
       if (!idsToDelete.length) return;
-
-      const confirmed = confirm(`Delete ${idsToDelete.length} selected word(s)? This cannot be undone.`);
+      const confirmed = confirm(`Delete ${idsToDelete.length} selected entry/entries? This cannot be undone.`);
       if (!confirmed) return;
-
       const activeSyncKey = getSyncConfig().syncKey;
       const deleteSet = new Set(idsToDelete.map(Number));
-
       if (armedDeleteId !== null && deleteSet.has(Number(armedDeleteId))) {
         armedDeleteId = null;
       }
-
       vocabList = vocabList.filter(item => !deleteSet.has(Number(item.id)));
       selectedWordIds.clear();
       syncQuizQueueWithFlaggedWords();
       saveLocalAndRender();
       updateBulkDeleteBar();
-      setStatus(`Deleted ${idsToDelete.length} selected word(s).`);
-
+      setStatus(`Deleted ${idsToDelete.length} selected entry/entries.`);
       for (const id of idsToDelete) {
         await deleteRowFromCloud(id, activeSyncKey);
       }
     }
 
-    /* ==================== BULK ENTRIES & PHOTO / FILE OCR ==================== */
     const OCR_PROSE_NOISE = new Set([
       'so', 'let', 'lets', 'look', 'at', 'the', 'image', 'title', 'is', 'we', 'need',
       'to', 'extract', 'all', 'visible', 'english', 'words', 'phrases', 'list', 'them',
@@ -1689,6 +1977,82 @@
       'task', 'problem', 'say', 'says', 'wait', 'no', 'now', 'check', 'each', 'top'
     ]);
 
+    let tesseractScriptPromise = null;
+
+    function loadTesseractJs() {
+      if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+        return Promise.resolve(window.Tesseract);
+      }
+      if (tesseractScriptPromise) return tesseractScriptPromise;
+      tesseractScriptPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        script.async = true;
+        script.onload = () => {
+          if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+            resolve(window.Tesseract);
+          } else {
+            reject(new Error('Local OCR engine failed to initialize.'));
+          }
+        };
+        script.onerror = () => reject(new Error('Could not load local OCR engine.'));
+        document.head.appendChild(script);
+      });
+      return tesseractScriptPromise;
+    }
+
+    function filterLocalOcrResult(tesseractData, minConfidence = 60, minLetters = 2) {
+      const seen = new Set();
+      const filteredWords = [];
+
+      function acceptCandidate(rawToken, confidence = 100) {
+        if (typeof confidence === 'number' && confidence < minConfidence) return;
+        let token = String(rawToken || '')
+          .replace(/^[\s\-*•\d.)(\[\]{}:;"'“”‘’]+/, '')
+          .replace(/[\s\-*•\d.)(\[\]{}:;"'“”‘’.,!?]+$/, '')
+          .trim();
+        if (!token) return;
+        if (!/^[A-Za-z]+(?:[-'][A-Za-z]+)*$/.test(token)) return;
+        const letterCount = (token.match(/[A-Za-z]/g) || []).length;
+        if (letterCount < minLetters) return;
+        const normalized = token.toLowerCase();
+        if (OCR_PROSE_NOISE.has(normalized)) return;
+        if (!seen.has(normalized)) {
+          seen.add(normalized);
+          filteredWords.push(normalized);
+        }
+      }
+
+      if (tesseractData && Array.isArray(tesseractData.words) && tesseractData.words.length > 0) {
+        for (const w of tesseractData.words) {
+          acceptCandidate(w && w.text, typeof w?.confidence === 'number' ? w.confidence : 100);
+        }
+      }
+
+      if (filteredWords.length === 0 && tesseractData && typeof tesseractData.text === 'string') {
+        const roughTokens = tesseractData.text.split(/[\r\n\s,;/|]+/);
+        for (const tok of roughTokens) {
+          acceptCandidate(tok, 100);
+        }
+      }
+
+      return filteredWords;
+    }
+
+    async function extractWordsFromImageWithLocalOcr(file, onProgressText) {
+      const resizedUrl = await resizeImageToDataUrl(file, 1600, 0.85);
+      const TesseractLib = await loadTesseractJs();
+      const result = await TesseractLib.recognize(resizedUrl, 'eng', {
+        logger: (m) => {
+          if (onProgressText && m && m.status) {
+            const pct = typeof m.progress === 'number' ? ` (${Math.round(m.progress * 100)}%)` : '';
+            onProgressText(`Browser OCR: ${m.status}${pct}...`);
+          }
+        }
+      });
+      return filterLocalOcrResult(result && result.data ? result.data : null, 60, 2);
+    }
+
     function toggleBulkPopup(forceOpen = null) {
       const popup = document.getElementById('bulkEntriesPopup');
       if (!popup) return;
@@ -1696,16 +2060,12 @@
       popup.style.display = shouldOpen ? 'block' : 'none';
       if (shouldOpen) {
         document.getElementById('predictionsBox').style.display = 'none';
+        closeMeaningPicker();
         document.getElementById('bulkTextarea').focus();
       }
     }
 
     function triggerPhotoOcr() {
-      const apiKey = localStorage.getItem('openrouter_api_key');
-      if (!apiKey) {
-        document.getElementById('settingsModal').style.display = 'block';
-        return alert('Please paste your OpenRouter API key first.');
-      }
       const input = document.getElementById('ocrFileInput');
       input.value = '';
       input.click();
@@ -1743,16 +2103,14 @@
         .replace(/^```(?:json|text)?\s*/i, '')
         .replace(/```\s*$/i, '')
         .trim();
-
       if (!cleaned) return [];
-
       const arrayMatches = cleaned.match(/\[[\s\S]*?\]/g) || [];
       for (const match of arrayMatches) {
         try {
           const parsed = JSON.parse(match);
           if (Array.isArray(parsed) && parsed.length > 0) {
             const items = parsed
-              .map(w => String(w || '').trim())
+              .map(w => String(w || '').trim().replace(/\s+/g, ' '))
               .filter(Boolean);
             if (items.length > 0) return items;
           }
@@ -1760,20 +2118,20 @@
           // Try next array match if any
         }
       }
-
       return cleaned
         .split(/[\r\n,;]+/)
         .map(line =>
           line
             .replace(/^[\s\-*•\d.)]+/, '')
             .replace(/^["']|["']$/g, '')
+            .replace(/\s+/g, ' ')
             .trim()
         )
         .filter(token => {
           if (!token || !/[A-Za-z]/.test(token)) return false;
           if (token.includes(':')) return false;
           const wordsInToken = token.toLowerCase().split(/\s+/).filter(Boolean);
-          if (wordsInToken.length > 4) return false;
+          if (wordsInToken.length > 5) return false;
           if (wordsInToken.length === 1 && OCR_PROSE_NOISE.has(wordsInToken[0].replace(/[^a-z]/g, ''))) {
             return false;
           }
@@ -1781,118 +2139,155 @@
         });
     }
 
-    async function callOpenRouterVision(apiKey, model, imageUrl) {
-      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model,
-          max_tokens: 1600,
-          messages: [
+    async function extractWordsFromImageWithAi(file) {
+      const imageUrl = await resizeImageToDataUrl(file, 1800, 0.85);
+      const keys = getAiKeys();
+      const visionMessages = [
+        {
+          role: 'user',
+          content: [
             {
-              role: 'user',
-              content: [
-                {
-                  type: 'text',
-                  text: 'Extract every English vocabulary word or phrase visible in this image. Return ONLY a valid JSON array of strings like ["word1","word2"]. Do not include explanations, headings, or markdown.'
-                },
-                {
-                  type: 'image_url',
-                  image_url: { url: imageUrl }
-                }
-              ]
+              type: 'text',
+              text: 'Extract every English vocabulary word or multi-word phrase visible in this image. Return ONLY a valid JSON array of strings like ["word1","multi-word phrase"]. Do not include explanations, headings, or markdown.'
+            },
+            {
+              type: 'image_url',
+              image_url: { url: imageUrl }
             }
           ]
-        })
-      });
-
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        throw new Error(data.error?.message || `HTTP ${res.status}`);
-      }
-
-      const msg = data.choices?.[0]?.message || {};
-      if (typeof msg.content === 'string' && msg.content.trim()) {
-        return msg.content;
-      }
-      if (Array.isArray(msg.content)) {
-        const joined = msg.content
-          .map(p => (p && typeof p.text === 'string' ? p.text : ''))
-          .join('\n')
-          .trim();
-        if (joined) return joined;
-      }
-      return '';
-    }
-
-    async function extractWordsFromImageWithOpenRouter(file, apiKey) {
-      const imageUrl = await resizeImageToDataUrl(file, 1800, 0.85);
-      const candidateModels = [
-        'google/gemma-3-27b-it:free',
-        'qwen/qwen2.5-vl-32b-instruct:free',
-        'openrouter/free'
+        }
       ];
 
       let lastError = null;
 
-      for (let i = 0; i < candidateModels.length; i++) {
-        const model = candidateModels[i];
-        try {
-          const raw = await callOpenRouterVision(apiKey, model, imageUrl);
-          const words = parseOcrWordsFromText(raw);
-          if (words.length > 0) return words;
-          lastError = new Error('Model returned no clean word list (likely empty output or rate limit).');
-        } catch (err) {
-          lastError = err;
-        }
-
-        if (i < candidateModels.length - 1) {
-          await sleepMs(600);
+      if (keys.siliconflow) {
+        for (let i = 0; i < SILICONFLOW_FREE_VISION_MODELS.length; i++) {
+          try {
+            const raw = await callChatEndpoint(
+              'https://api.siliconflow.com/v1/chat/completions',
+              keys.siliconflow,
+              SILICONFLOW_FREE_VISION_MODELS[i],
+              visionMessages,
+              1600
+            );
+            const words = parseOcrWordsFromText(raw);
+            if (words.length > 0) return words;
+            lastError = new Error('Model returned no clean word list.');
+          } catch (err) {
+            lastError = err;
+            if (String(err.message).toLowerCase().includes('balance is insufficient')) {
+              break;
+            }
+          }
+          if (i < SILICONFLOW_FREE_VISION_MODELS.length - 1) await sleepMs(450);
         }
       }
 
-      throw lastError || new Error('OCR failed.');
+      if (keys.zhipu) {
+        try {
+          const raw = await callChatEndpoint(
+            'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+            keys.zhipu,
+            'glm-4.6v-flash',
+            visionMessages,
+            1600
+          );
+          const words = parseOcrWordsFromText(raw);
+          if (words.length > 0) return words;
+          lastError = new Error('Model returned no clean word list.');
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      if (keys.openrouter) {
+        for (let i = 0; i < OPENROUTER_FREE_VISION_MODELS.length; i++) {
+          try {
+            const raw = await callChatEndpoint(
+              'https://openrouter.ai/api/v1/chat/completions',
+              keys.openrouter,
+              OPENROUTER_FREE_VISION_MODELS[i],
+              visionMessages,
+              1600,
+              extractOpenRouterSafeHeaders()
+            );
+            const words = parseOcrWordsFromText(raw);
+            if (words.length > 0) return words;
+            lastError = new Error('Model returned no clean word list.');
+          } catch (err) {
+            lastError = err;
+          }
+          if (i < OPENROUTER_FREE_VISION_MODELS.length - 1) await sleepMs(500);
+        }
+      }
+
+      throw lastError || new Error('AI OCR failed.');
     }
 
     async function handleOcrFileSelected(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
-
-      const apiKey = localStorage.getItem('openrouter_api_key');
-      if (!apiKey) {
-        document.getElementById('settingsModal').style.display = 'block';
-        return alert('Please paste your OpenRouter API key first.');
-      }
-
       const photoBtn = document.getElementById('photoOcrBtn');
       const ocrStatus = document.getElementById('ocrStatusText');
       const textarea = document.getElementById('bulkTextarea');
-
       if (photoBtn) photoBtn.disabled = true;
-      ocrStatus.textContent = 'Scanning image with OCR...';
+
+      let words = [];
+      let usedBrowserOcr = false;
 
       try {
-        const words = await extractWordsFromImageWithOpenRouter(file, apiKey);
+        if (hasAnyAiKey()) {
+          ocrStatus.textContent = 'Scanning image with AI OCR...';
+          try {
+            words = await extractWordsFromImageWithAi(file);
+          } catch {
+            words = [];
+          }
+        }
+
         if (!words.length) {
-          ocrStatus.textContent = 'No words detected — try a clearer photo or type manually.';
+          usedBrowserOcr = true;
+          ocrStatus.textContent = 'AI OCR unavailable — running filtered browser OCR...';
+          words = await extractWordsFromImageWithLocalOcr(file, (msg) => {
+            if (ocrStatus) ocrStatus.textContent = msg;
+          });
+        }
+
+        if (!words.length) {
+          ocrStatus.textContent = 'No clean words detected (2+ letters, confidence ≥ 60%) — try a clearer photo or type manually.';
           return;
         }
 
         const existingLines = textarea.value
           .split(/[\r\n]+/)
-          .map(s => s.trim())
+          .map(s => s.trim().replace(/\s+/g, ' '))
           .filter(Boolean);
-        const existingLower = new Set(existingLines.map(s => s.toLowerCase()));
-        const uniqueNewWords = words.filter(w => !existingLower.has(w.toLowerCase()));
+        const existingBoxKeys = new Set(existingLines.map(s => normalizeVocabKey(s)));
+        const existingBookKeys = new Set(vocabList.map(v => normalizeVocabKey(v.word)));
+
+        const uniqueNewWords = [];
+        let skippedAlreadyInBook = 0;
+
+        for (const w of words) {
+          const clean = String(w || '').trim().replace(/\s+/g, ' ');
+          const norm = normalizeVocabKey(clean);
+          if (!norm || existingBoxKeys.has(norm)) continue;
+          if (existingBookKeys.has(norm)) {
+            skippedAlreadyInBook += 1;
+            continue;
+          }
+          existingBoxKeys.add(norm);
+          uniqueNewWords.push(clean);
+        }
 
         const combined = [...existingLines, ...uniqueNewWords];
         textarea.value = combined.join('\n') + (combined.length ? '\n' : '');
         toggleBulkPopup(true);
         textarea.focus();
-        ocrStatus.textContent = `Added ${uniqueNewWords.length} word(s) to box for confirmation.`;
+        const skipNote = skippedAlreadyInBook > 0 ? ` (skipped ${skippedAlreadyInBook} already in Vocab Book)` : '';
+        ocrStatus.textContent = usedBrowserOcr
+          ? `Browser OCR added ${uniqueNewWords.length} new item(s)${skipNote} — review and tap Add All Words.`
+          : `Added ${uniqueNewWords.length} new item(s) to box${skipNote} for confirmation.`;
       } catch (err) {
         console.error('OCR error:', err);
         ocrStatus.textContent = `OCR error: ${err.message}`;
@@ -1901,28 +2296,197 @@
       }
     }
 
-    function submitBulkEntries(mode = 'now') {
-      const textarea = document.getElementById('bulkTextarea');
-      const ocrStatus = document.getElementById('ocrStatusText');
-      if (!textarea) return;
+    function parseJsonArrayLoose(rawText) {
+      const cleaned = String(rawText || '')
+        .trim()
+        .replace(/^```(?:json|text)?\s*/i, '')
+        .replace(/```\s*$/i, '')
+        .trim();
+      const match = cleaned.match(/\[[\s\S]*\]/);
+      if (!match) throw new Error('NON_JSON_ARRAY');
+      const arr = JSON.parse(match[0]);
+      if (!Array.isArray(arr) || arr.length === 0) throw new Error('EMPTY_ARRAY');
+      return arr;
+    }
 
-      const rawTokens = textarea.value
-        .split(/[\r\n,;]+/)
-        .map(w => w.replace(/^[-*•\d.)]+\s*/, '').trim())
-        .filter(Boolean);
+    async function fetchDictionaryBatch(wordsChunk) {
+      const prompt = `Give primary dictionary details for each English word or multi-word phrase in this list: ${JSON.stringify(wordsChunk)}.
+If an item has more than one word, you MUST set "pos" to "phrase".
+Respond ONLY with a valid JSON array of objects in the exact same order. Every value must be a real answer for that term, never a placeholder:
+[{"word":"...","pos":"noun/verb/adjective/adverb/phrase","chinese":"<Traditional Chinese meaning>","definition":"<short English definition>","example":"<one natural sentence using the exact word or phrase>","collocations":"<2-3 common phrases>"}]`;
+      const raw = await callUnifiedAiText(prompt, 1800);
+      return parseJsonArrayLoose(raw);
+    }
 
-      const seen = new Set();
-      const words = [];
-      for (const token of rawTokens) {
-        const low = token.toLowerCase();
-        if (!seen.has(low)) {
-          seen.add(low);
-          words.push(token);
+    function saveGeneratedEntry(parsedObj, fallbackWord, fallbackPos, meta = {}) {
+      const addedForSyncKey = meta.syncKey || getSyncConfig().syncKey;
+      const isDaily = Boolean(meta.isDaily);
+      const dailyDate = meta.dailyDate || (isDaily ? toDateKey(new Date()) : '');
+      const finalTerm = (sanitizeField(parsedObj.word) || fallbackWord).trim().replace(/\s+/g, ' ');
+      const cleanPos = resolveEntryPos(finalTerm, parsedObj.pos || fallbackPos);
+      const cleanChinese = extractChinese(parsedObj);
+      const cleanDef = sanitizeField(parsedObj.definition);
+      const cleanExample = sanitizeField(parsedObj.example);
+      const cleanCollocations = sanitizeField(parsedObj.collocations, { trad: true });
+      const nowTs = Date.now() + Math.floor(Math.random() * 10);
+      const newItem = {
+        id: nowTs,
+        syncKey: addedForSyncKey,
+        word: finalTerm,
+        pos: cleanPos,
+        chinese: cleanChinese,
+        definition: cleanDef,
+        example: cleanExample,
+        collocations: cleanCollocations,
+        flagged: true,
+        isDaily,
+        dailyDate,
+        addedTimestamp: nowTs,
+        addedAt: formatDateTime(nowTs)
+      };
+
+      if (getSyncConfig().syncKey === addedForSyncKey) {
+        vocabList.unshift(newItem);
+        syncQuizQueueWithFlaggedWords();
+        saveLocalAndRender();
+      } else {
+        const existingForAccount = normalizeVocabItems(
+          loadScopedJson(BASE_VOCAB_STORAGE_KEY, [], null),
+          addedForSyncKey
+        );
+        existingForAccount.unshift(newItem);
+        localStorage.setItem(
+          getScopedStorageKey(BASE_VOCAB_STORAGE_KEY, addedForSyncKey),
+          JSON.stringify(existingForAccount)
+        );
+      }
+      queueCloudUpsert(newItem, addedForSyncKey);
+      return newItem;
+    }
+
+    async function processWordsInBatches(words, meta = {}) {
+      if (!hasAnyAiKey()) {
+        document.getElementById('settingsModal').style.display = 'block';
+        setStatus('Please enter at least one AI API key in Settings first.');
+        return;
+      }
+
+      const addedForSyncKey = getSyncConfig().syncKey;
+      const existingBookSet = new Set(vocabList.map(v => normalizeVocabKey(v.word)));
+      const seenBatchSet = new Set();
+      const uniqueWordsToProcess = [];
+      let skippedExistingCount = 0;
+
+      for (const raw of words) {
+        const clean = String(raw || '').trim().replace(/\s+/g, ' ');
+        const norm = normalizeVocabKey(clean);
+        if (!norm || seenBatchSet.has(norm)) continue;
+        if (existingBookSet.has(norm)) {
+          skippedExistingCount += 1;
+          continue;
+        }
+        seenBatchSet.add(norm);
+        uniqueWordsToProcess.push(clean);
+      }
+
+      if (uniqueWordsToProcess.length === 0) {
+        setStatus(`Skipped ${skippedExistingCount} duplicate entry/entries — all of them are already in your Vocab Book.`);
+        return;
+      }
+
+      const totalCallsEstimate = Math.ceil(uniqueWordsToProcess.length / BULK_BATCH_SIZE);
+      let aiSavedCount = 0;
+      let failedWords = [];
+      let lastAiErrorMsg = '';
+
+      for (let i = 0; i < uniqueWordsToProcess.length; i += BULK_BATCH_SIZE) {
+        const chunk = uniqueWordsToProcess.slice(i, i + BULK_BATCH_SIZE);
+        const batchNum = Math.floor(i / BULK_BATCH_SIZE) + 1;
+        setStatus(`Batch ${batchNum}/${totalCallsEstimate}: generating ${chunk.length} entry/entries...`);
+
+        let batchData = null;
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          try {
+            batchData = await fetchDictionaryBatch(chunk);
+            break;
+          } catch (err) {
+            lastAiErrorMsg = err.message;
+            if (attempt < 2) await sleepMs(1400);
+          }
+        }
+
+        if (batchData) {
+          const mapByWord = new Map();
+          batchData.forEach(entry => {
+            if (entry && entry.word) {
+              mapByWord.set(normalizeVocabKey(entry.word), entry);
+            }
+          });
+          for (let idx = 0; idx < chunk.length; idx++) {
+            const word = chunk[idx];
+            const defaultPos = isPhraseTerm(word) ? 'phrase' : 'word';
+            const matched = mapByWord.get(normalizeVocabKey(word)) || batchData[idx];
+            if (matched) {
+              saveGeneratedEntry(matched, word, defaultPos, { ...meta, syncKey: addedForSyncKey });
+              aiSavedCount += 1;
+            } else {
+              failedWords.push(word);
+            }
+          }
+        } else {
+          failedWords.push(...chunk);
+        }
+
+        if (i + BULK_BATCH_SIZE < uniqueWordsToProcess.length) {
+          await sleepMs(1400);
         }
       }
 
+      const skipSummary = skippedExistingCount > 0
+        ? ` (skipped ${skippedExistingCount} already in Vocab Book)`
+        : '';
+
+      if (failedWords.length > 0) {
+        setStatus(`Added ${aiSavedCount} via AI; ${failedWords.length} failed (${lastAiErrorMsg || 'AI error'})${skipSummary}.`);
+      } else {
+        setStatus(`Added ${aiSavedCount} new entry/entries using ${totalCallsEstimate} AI request(s)${skipSummary}!`);
+      }
+    }
+
+    async function submitBulkEntries(mode = 'now') {
+      const textarea = document.getElementById('bulkTextarea');
+      const ocrStatus = document.getElementById('ocrStatusText');
+      if (!textarea) return;
+      const rawTokens = textarea.value
+        .split(/[\r\n,;]+/)
+        .map(w => w.replace(/^[-*•\d.)]+\s*/, '').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+      const existingBookSet = new Set(vocabList.map(v => normalizeVocabKey(v.word)));
+      const seen = new Set();
+      const words = [];
+      let duplicateInBookCount = 0;
+
+      for (const token of rawTokens) {
+        const low = normalizeVocabKey(token);
+        if (!low || seen.has(low)) continue;
+        seen.add(low);
+        if (existingBookSet.has(low)) {
+          duplicateInBookCount += 1;
+          continue;
+        }
+        words.push(token);
+      }
+
       if (!words.length) {
-        ocrStatus.textContent = 'Please enter at least one word first.';
+        if (duplicateInBookCount > 0) {
+          textarea.value = '';
+          ocrStatus.textContent = '';
+          toggleBulkPopup(false);
+          setStatus(`Skipped ${duplicateInBookCount} duplicate entry/entries — all of them are already in your Vocab Book.`);
+        } else {
+          ocrStatus.textContent = 'Please enter at least one word or phrase first.';
+        }
         return;
       }
 
@@ -1933,27 +2497,116 @@
         enqueueWordsDayByDay(words);
         return;
       }
-
-      const apiKey = localStorage.getItem('openrouter_api_key');
-      if (!apiKey) {
-        document.getElementById('settingsModal').style.display = 'block';
-        return alert('Please paste your OpenRouter API key first.');
-      }
-
       textarea.value = '';
       ocrStatus.textContent = '';
       toggleBulkPopup(false);
-
-      words.forEach((word, idx) => {
-        setTimeout(() => {
-          selectPrediction(word, '');
-        }, idx * 1800);
-      });
-
-      setStatus(`Queued ${words.length} bulk word(s) in background.`);
+      await processWordsInBatches(words);
     }
 
-    /* ==================== QUIZ ENGINE (DAILY VOCAB PRIORITY + QUEUE) ==================== */
+    let pendingMeaningSelection = null;
+
+    function closeMeaningPicker() {
+      pendingMeaningSelection = null;
+      const box = document.getElementById('meaningPickerBox');
+      const list = document.getElementById('meaningChoiceList');
+      if (box) box.style.display = 'none';
+      if (list) list.innerHTML = '';
+    }
+
+    async function generateExampleForChosenSense(word, sense) {
+      const labelType = isPhraseTerm(word) ? 'phrase' : (sense.pos || 'word');
+      const prompt = `Write ONE natural English example sentence for "${word}" (${labelType}) that clearly matches THIS specific meaning:
+- Traditional Chinese meaning: ${sense.chinese}
+- English sense: ${sense.definition}
+Return ONLY the single English example sentence with no quotes or extra commentary.`;
+
+      const raw = await callUnifiedAiText(prompt, 160);
+      return sanitizeField(raw.replace(/^["']|["']$/g, ''));
+    }
+
+    async function fetchMultipleMeaningsForWord(word, preferredPos = '') {
+      const phraseMode = isPhraseTerm(word);
+      const posHint = phraseMode
+        ? ' (this is a multi-word phrase, so set "pos" to "phrase")'
+        : (preferredPos && preferredPos !== 'word' ? ` (focus especially on ${preferredPos} senses if applicable)` : '');
+      const prompt = `List 2 to 4 distinct meanings of the English ${phraseMode ? 'phrase' : 'word'} "${word}"${posHint}.
+Respond ONLY with a valid JSON array of objects. Each object represents one distinct meaning and MUST include an example sentence written specifically for THAT meaning:
+[{"pos":"${phraseMode ? 'phrase' : 'noun/verb/adjective/adverb/phrase'}","chinese":"<Traditional Chinese meaning for this sense>","definition":"<concise English definition for this sense>","example":"<one natural English sentence demonstrating this specific sense>","collocations":"<2-3 common pairings for this sense>"}]`;
+
+      const raw = await callUnifiedAiText(prompt, 1200);
+      const arr = parseJsonArrayLoose(raw);
+      return arr.map(item => ({
+        word,
+        pos: resolveEntryPos(word, item.pos || preferredPos),
+        chinese: sanitizeField(extractChinese(item), { trad: true }),
+        definition: sanitizeField(item.definition),
+        example: sanitizeField(item.example),
+        collocations: sanitizeField(item.collocations, { trad: true })
+      })).filter(s => s.chinese || s.definition);
+    }
+
+    function renderMeaningChoices(word, senses, meta) {
+      pendingMeaningSelection = { word, senses, meta };
+      const box = document.getElementById('meaningPickerBox');
+      const titleEl = document.getElementById('meaningPickerTitle');
+      const listEl = document.getElementById('meaningChoiceList');
+      if (!box || !titleEl || !listEl) return;
+
+      titleEl.textContent = `Choose which meaning of "${word}" to save (${senses.length} meanings found):`;
+
+      listEl.innerHTML = senses.map((sense, idx) => {
+        const displayPos = resolveEntryPos(word, sense.pos);
+        const posClass = displayPos === 'phrase' ? 'pos phrase-pos' : 'pos';
+        return `
+          <button type="button" class="meaning-choice-btn" onclick="confirmChosenMeaning(${idx})">
+            <div class="meaning-choice-top">
+              <span>${idx + 1}. ${escapeHTML(sense.chinese || 'Meaning')} <span class="${posClass}" style="margin-left:4px;">${escapeHTML(displayPos)}</span></span>
+              <span style="color:var(--primary); font-size:0.82rem;">Select →</span>
+            </div>
+            ${sense.definition ? `<div class="meaning-choice-sub">${escapeHTML(sense.definition)}</div>` : ''}
+            ${sense.example ? `<div class="meaning-choice-sub" style="font-style:italic;">Example: ${escapeHTML(sense.example)}</div>` : ''}
+          </button>
+        `;
+      }).join('');
+      box.style.display = 'block';
+    }
+
+    async function confirmChosenMeaning(senseIndex) {
+      if (!pendingMeaningSelection) return;
+      const { word, senses, meta } = pendingMeaningSelection;
+      const chosen = senses[senseIndex];
+      closeMeaningPicker();
+      if (!chosen) return;
+
+      const resolvedPos = resolveEntryPos(word, chosen.pos);
+      const taskId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      backgroundTasks.set(taskId, `${word} (${chosen.chinese || resolvedPos})`);
+      renderBackgroundQueue();
+      setStatus(`Saving "${word}" (${chosen.chinese || resolvedPos})...`);
+
+      try {
+        let finalExample = chosen.example;
+        if (!finalExample) {
+          finalExample = await generateExampleForChosenSense(word, { ...chosen, pos: resolvedPos });
+        }
+        const saved = saveGeneratedEntry({
+          word,
+          pos: resolvedPos,
+          chinese: chosen.chinese,
+          definition: chosen.definition,
+          example: finalExample,
+          collocations: chosen.collocations
+        }, word, resolvedPos, meta);
+
+        setStatus(`Saved & flagged "${saved.word}" (${saved.chinese || saved.pos}) with matching example sentence!`);
+      } catch (err) {
+        setStatus(`Error saving "${word}": ${err.message}`);
+      } finally {
+        backgroundTasks.delete(taskId);
+        renderBackgroundQueue();
+      }
+    }
+
     let quizQueueIds = [];
     let activeQuiz = null;
 
@@ -1976,11 +2629,9 @@
     function syncQuizQueueWithFlaggedWords() {
       const flaggedIds = vocabList.filter(v => Boolean(v.flagged)).map(v => Number(v.id));
       const flaggedSet = new Set(flaggedIds);
-
       const kept = quizQueueIds.filter(id => flaggedSet.has(id));
       const keptSet = new Set(kept);
       const newlyFlagged = flaggedIds.filter(id => !keptSet.has(id));
-
       quizQueueIds = [...kept, ...newlyFlagged];
       saveQuizQueueIds();
       return quizQueueIds;
@@ -1994,10 +2645,8 @@
         saveQuizQueueIds();
         return;
       }
-
       const withoutId = quizQueueIds.filter(x => x !== id);
       const len = withoutId.length;
-
       let targetIndex = 0;
       if (outcome === 'unrecognised') {
         targetIndex = 0;
@@ -2006,7 +2655,6 @@
       } else if (outcome === 'keep_studying') {
         targetIndex = Math.min(len, Math.max(1, Math.floor(len * 0.75)));
       }
-
       withoutId.splice(targetIndex, 0, id);
       quizQueueIds = withoutId;
       saveQuizQueueIds();
@@ -2016,7 +2664,6 @@
       const orderedIds = syncQuizQueueWithFlaggedWords();
       const byId = new Map(vocabList.filter(v => Boolean(v.flagged)).map(v => [Number(v.id), v]));
       const orderedItems = orderedIds.map(id => byId.get(id)).filter(Boolean);
-
       const dailyItems = orderedItems.filter(item => isDailyVocabItem(item));
       const otherItems = orderedItems.filter(item => !isDailyVocabItem(item));
       return [...dailyItems, ...otherItems].slice(0, count);
@@ -2041,11 +2688,9 @@
         ...vocabList.map(v => String(v.word || '').trim()),
         ...DISTRACTOR_POOL
       ];
-
       const chosen = [targetWord];
       const usedLower = new Set([targetWord.toLowerCase()]);
       const shuffledCandidates = candidates.sort(() => Math.random() - 0.5);
-
       for (const cand of shuffledCandidates) {
         if (chosen.length >= 4) break;
         const low = cand.toLowerCase();
@@ -2055,7 +2700,6 @@
         usedLower.add(low);
         chosen.push(cand);
       }
-
       return chosen.sort(() => Math.random() - 0.5);
     }
 
@@ -2063,51 +2707,29 @@
       const target = String(item.word || '').trim();
       const escaped = escapeRegex(target);
       const regex = new RegExp(`\\b(${escaped}(?:s|es|ed|ing|ly|d)?)\\b`, 'gi');
-
       if (item.example && regex.test(item.example)) {
         return item.example.replace(regex, '_____');
       }
       if (item.definition) {
-        return `In this context, a word meaning "${item.definition.replace(/\.$/, '')}" fits best here: ______.`;
+        return `In this context, an expression meaning "${item.definition.replace(/\.$/, '')}" fits best here: ______.`;
       }
-      return `Please choose the right word to complete this sentence: ______.`;
+      return `Please choose the right option to complete this sentence: ______.`;
     }
 
     async function generateBlankSentenceForItem(item) {
-      const apiKey = localStorage.getItem('openrouter_api_key');
       const fallback = buildFallbackBlankSentence(item);
-      if (!apiKey) return fallback;
-
-      const prompt = `Write ONE natural English sentence for a vocabulary quiz testing the word "${item.word}" (${item.pos || 'word'}, meaning: ${item.definition || item.chinese || ''}).
+      if (!hasAnyAiKey()) return fallback;
+      const displayPos = resolveEntryPos(item.word, item.pos);
+      const prompt = `Write ONE natural English sentence for a vocabulary quiz testing "${item.word}" (${displayPos}, meaning: ${item.definition || item.chinese || ''}).
 Replace "${item.word}" (or any inflected form of "${item.word}") with exactly "_____".
-Do not include the answer word anywhere else in the sentence.
+Do not include the answer anywhere else in the sentence.
 Return ONLY the sentence text.`;
-
       try {
-        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            model: 'openrouter/free',
-            max_tokens: 180,
-            messages: [{ role: 'user', content: prompt }]
-          })
-        });
-        const data = await res.json();
-        const choice = Array.isArray(data.choices) ? data.choices[0] : null;
-        const raw = choice && choice.message && typeof choice.message.content === 'string'
-          ? choice.message.content.trim()
-          : '';
-        if (!raw) return fallback;
-
+        const raw = await callUnifiedAiText(prompt, 180);
         const targetEsc = escapeRegex(item.word);
-        let sentence = raw
+        let sentence = raw.trim()
           .replace(/^["']|["']$/g, '')
           .replace(new RegExp(`\\b${targetEsc}(?:s|es|ed|ing|ly|d)?\\b`, 'gi'), '_____');
-
         if (!sentence.includes('_____')) {
           return fallback;
         }
@@ -2122,37 +2744,34 @@ Return ONLY the sentence text.`;
       updateHeaderBackButton();
       const container = document.getElementById('quizContainer');
       if (!container) return;
-
       const flaggedCount = vocabList.filter(v => Boolean(v.flagged)).length;
       const dailyFlaggedCount = vocabList.filter(v => Boolean(v.flagged) && isDailyVocabItem(v)).length;
-
       if (flaggedCount === 0) {
         container.innerHTML = `
           <h2 style="margin:0 0 8px;">📝 Flagged Vocabulary Quiz</h2>
           <p style="color:var(--muted); margin:0 0 14px;">
-            You don't have any flagged words yet. Flag words in your Vocab Book first to start a 5-word quiz.
+            You don't have any flagged entries yet. Flag entries in your Vocab Book first to start a 5-item quiz.
           </p>
           <button type="button" class="btn" onclick="switchTab('vocab')">Go to Vocab Book</button>
         `;
         return;
       }
-
       container.innerHTML = `
         <h2 style="margin:0 0 6px;">📝 Choose a Quiz</h2>
         <p class="settings-hint" style="margin:0 0 12px;">
-          Each round includes up to 5 flagged words (${flaggedCount} flagged available${dailyFlaggedCount > 0 ? ` · ${dailyFlaggedCount} Daily Vocab shown first` : ''}).
+          Each round includes up to 5 flagged entries (${flaggedCount} flagged available${dailyFlaggedCount > 0 ? ` · ${dailyFlaggedCount} Daily Vocab shown first` : ''}).
         </p>
         <div class="quiz-mode-grid">
           <button type="button" class="quiz-mode-card" onclick="startQuiz('flashcard')">
             <strong>Flashcard Recall</strong>
             <span class="settings-hint" style="margin:0;">
-              Tap the card to flip, then choose how familiar you are with the word to adjust how often it appears.
+              Tap the card to flip, then choose how familiar you are with the word or phrase to adjust how often it appears.
             </span>
           </button>
           <button type="button" class="quiz-mode-card" onclick="startQuiz('mcq')">
             <strong>Fill-in-the-Blank</strong>
             <span class="settings-hint" style="margin:0;">
-              Pick one of four words to complete the sentence, with instant green/red feedback and next-question prefetching.
+              Pick one of four options to complete the sentence, with instant green/red feedback and next-question prefetching.
             </span>
           </button>
         </div>
@@ -2165,7 +2784,6 @@ Return ONLY the sentence text.`;
         renderQuizHome();
         return;
       }
-
       activeQuiz = {
         mode,
         items,
@@ -2177,7 +2795,6 @@ Return ONLY the sentence text.`;
         mcqQuestions: new Map()
       };
       updateHeaderBackButton();
-
       if (mode === 'mcq') {
         renderQuizLoading("Preparing question 1's sentence...");
         const firstQ = await prepareMcqQuestion(items[0]);
@@ -2204,7 +2821,6 @@ Return ONLY the sentence text.`;
       if (!activeQuiz || activeQuiz.mode !== 'mcq') return;
       if (nextIdx >= activeQuiz.items.length) return;
       if (activeQuiz.mcqQuestions.has(nextIdx)) return;
-
       const targetItem = activeQuiz.items[nextIdx];
       prepareMcqQuestion(targetItem).then(qData => {
         if (!activeQuiz || activeQuiz.mode !== 'mcq') return;
@@ -2226,61 +2842,60 @@ Return ONLY the sentence text.`;
         renderQuizHome();
         return;
       }
-
       const { mode, items, index } = activeQuiz;
       if (index >= items.length) {
         finishQuizRound();
         return;
       }
-
       const currentItem = items[index];
       const total = items.length;
       const dailyBadge = isDailyVocabItem(currentItem)
         ? `<span class="daily-tag">📅 Daily Vocab</span>`
         : '';
-
       if (mode === 'flashcard') {
         const tradChinese = sanitizeField(currentItem.chinese || '', { trad: true });
         const defText = sanitizeField(currentItem.definition || '');
         const exText = sanitizeField(currentItem.example || '');
-
+        const displayPos = resolveEntryPos(currentItem.word, currentItem.pos);
+        const posClass = displayPos === 'phrase' ? 'pos phrase-pos' : 'pos';
         const containerHtml = `
           <div class="quiz-progress-row">
             <span>Flashcard ${index + 1} of ${total} ${dailyBadge}</span>
             <span>${activeQuiz.flipped ? 'Tap card to hide meaning' : 'Tap card to flip'}</span>
           </div>
-
           <div class="flashcard-stage" onclick="flipFlashcard()">
             <div class="flashcard-word">${escapeHTML(currentItem.word)}</div>
-            <span class="pos">${escapeHTML(sanitizeField(currentItem.pos || '', { allowWordPos: true }) || 'word')}</span>
+            <span class="${posClass}">${escapeHTML(displayPos)}</span>
             ${activeQuiz.flipped ? `
               <div class="flashcard-back">
                 ${tradChinese ? `<div><span class="chinese-meaning">${escapeHTML(tradChinese)}</span></div>` : ''}
                 ${defText ? `<div class="definition">${escapeHTML(defText)}</div>` : ''}
-                ${exText ? `<div class="example-box">${formatSentenceWithBoldWord(exText, currentItem.word)}</div>` : ''}
+                ${exText ? `
+                  <div class="example-box">
+                    ${formatSentenceWithBoldWord(exText, currentItem.word)}
+                  </div>
+                ` : ''}
               </div>
             ` : ''}
           </div>
-
           <div class="familiarity-stack">
             <button type="button" class="familiarity-btn" ${activeQuiz.flipped ? '' : 'disabled'} onclick="rateFlashcard('unrecognised')">
-              1. You don't recognise the word
+              1. You don't recognise this entry
             </button>
             <button type="button" class="familiarity-btn" ${activeQuiz.flipped ? '' : 'disabled'} onclick="rateFlashcard('not_familiar')">
-              2. You know the word, but not familiar with it
+              2. You know it, but not familiar with it
             </button>
             <button type="button" class="familiarity-btn" ${activeQuiz.flipped ? '' : 'disabled'} onclick="rateFlashcard('keep_studying')">
               3. You recognise it, and want to keep studying
             </button>
             <button type="button" class="familiarity-btn" ${activeQuiz.flipped ? '' : 'disabled'} onclick="rateFlashcard('familiar_unflag')">
-              4. You're familiar and want to unflag the word
+              4. You're familiar and want to unflag it
             </button>
           </div>
         `;
         document.getElementById('quizContainer').innerHTML = containerHtml;
         return;
       }
-
       const qData = activeQuiz.mcqQuestions.get(index);
       if (!qData) {
         renderQuizLoading(`Generating sentence for question ${index + 1}...`);
@@ -2292,7 +2907,6 @@ Return ONLY the sentence text.`;
         });
         return;
       }
-
       const correctWord = String(currentItem.word || '').trim();
       const optionButtonsHtml = qData.options.map(opt => {
         let extraClass = '';
@@ -2314,7 +2928,6 @@ Return ONLY the sentence text.`;
           </button>
         `;
       }).join('');
-
       let feedbackHtml = '';
       if (activeQuiz.answered) {
         const isCorrect = activeQuiz.selectedOption &&
@@ -2333,7 +2946,6 @@ Return ONLY the sentence text.`;
           </div>
         `;
       }
-
       document.getElementById('quizContainer').innerHTML = `
         <div class="quiz-progress-row">
           <span>Question ${index + 1} of ${total} ${dailyBadge}</span>
@@ -2343,7 +2955,6 @@ Return ONLY the sentence text.`;
         <div class="mcq-options">${optionButtonsHtml}</div>
         ${feedbackHtml}
       `;
-
       prefetchNextMcqQuestion(index + 1);
     }
 
@@ -2357,9 +2968,7 @@ Return ONLY the sentence text.`;
       if (!activeQuiz || activeQuiz.mode !== 'flashcard' || !activeQuiz.flipped) return;
       const item = activeQuiz.items[activeQuiz.index];
       if (!item) return;
-
       const isDaily = isDailyVocabItem(item);
-
       if (choice === 'familiar_unflag') {
         item.flagged = false;
         let updatedItem = null;
@@ -2383,7 +2992,6 @@ Return ONLY the sentence text.`;
         };
         activeQuiz.results.push({ word: item.word, isDaily, outcome: labels[choice] || choice });
       }
-
       activeQuiz.index += 1;
       activeQuiz.flipped = false;
       renderCurrentQuizQuestion();
@@ -2393,15 +3001,12 @@ Return ONLY the sentence text.`;
       if (!activeQuiz || activeQuiz.mode !== 'mcq' || activeQuiz.answered) return;
       const qData = activeQuiz.mcqQuestions.get(activeQuiz.index);
       if (!qData) return;
-
       const item = qData.item;
       const isDaily = isDailyVocabItem(item);
       const correctWord = String(item.word || '').trim();
       const isCorrect = String(chosenOption || '').toLowerCase() === correctWord.toLowerCase();
-
       activeQuiz.answered = true;
       activeQuiz.selectedOption = chosenOption;
-
       if (isCorrect) {
         rearrangeWordInQueue(item.id, 'keep_studying');
         activeQuiz.results.push({ word: item.word, isDaily, outcome: 'Correct (shown later)' });
@@ -2409,7 +3014,6 @@ Return ONLY the sentence text.`;
         rearrangeWordInQueue(item.id, 'not_familiar');
         activeQuiz.results.push({ word: item.word, isDaily, outcome: 'Wrong (shown fairly soon)' });
       }
-
       renderCurrentQuizQuestion();
     }
 
@@ -2426,14 +3030,12 @@ Return ONLY the sentence text.`;
         renderQuizHome();
         return;
       }
-
       const completedMode = activeQuiz.mode;
       const summaryItems = activeQuiz.results;
       activeQuiz = null;
       updateHeaderBackButton();
       syncQuizQueueWithFlaggedWords();
       recordDailyQuizCompleted(new Date());
-
       const listHtml = summaryItems.map(r => `
         <li style="margin-bottom:4px;">
           <strong>${escapeHTML(r.word)}</strong>
@@ -2441,16 +3043,15 @@ Return ONLY the sentence text.`;
           — <span style="color:var(--muted);">${escapeHTML(r.outcome)}</span>
         </li>
       `).join('');
-
       document.getElementById('quizContainer').innerHTML = `
         <h2 style="margin:0 0 6px;">🎉 Quiz Complete!</h2>
         <p class="settings-hint" style="margin:0 0 12px;">
-          Word order has been updated for future rounds and today's streak (🔥) is recorded.
+          Order has been updated for future rounds and today's streak (🔥) is recorded.
         </p>
         <ul style="margin:0 0 16px; padding-left:20px;">${listHtml}</ul>
         <div class="quiz-summary-actions">
           <button type="button" class="btn" onclick="startQuiz('${completedMode}')">
-            Do Another 5-Word Quiz
+            Do Another 5-Item Quiz
           </button>
           <button type="button" class="btn btn-outline" onclick="renderQuizHome()">
             Choose Another Quiz
@@ -2462,12 +3063,10 @@ Return ONLY the sentence text.`;
       `;
     }
 
-    /* ==================== VOCAB BOOK & SYNC ==================== */
     let vocabList = [];
     let typingTimer = null;
     let armedDeleteId = null;
     const backgroundTasks = new Map();
-
     const POS_MAP = {
       n: 'noun',
       v: 'verb',
@@ -2485,6 +3084,7 @@ Return ONLY the sentence text.`;
       syncQuizQueueWithFlaggedWords();
       exactWordFilter = '';
       updateFilterBanner();
+      closeMeaningPicker();
       armedDeleteId = null;
       selectedWordIds.clear();
       selectMode = false;
@@ -2506,28 +3106,27 @@ Return ONLY the sentence text.`;
 
     window.onload = () => {
       document.getElementById('sortOrder').value = DEFAULT_SORT;
-      const savedKey = localStorage.getItem('openrouter_api_key');
+      const sfSaved = (localStorage.getItem('siliconflow_api_key') || '').trim();
+      const zhipuSaved = (localStorage.getItem('zhipu_api_key') || '').trim();
+      const orSaved = (localStorage.getItem('openrouter_api_key') || '').trim();
       const cfg = getSyncConfig();
-
-      if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
+      if (sfSaved) document.getElementById('sfKeyInput').value = sfSaved;
+      if (zhipuSaved) document.getElementById('zhipuKeyInput').value = zhipuSaved;
+      if (orSaved) document.getElementById('apiKeyInput').value = orSaved;
       if (cfg.url) document.getElementById('sbUrlInput').value = cfg.url;
       if (cfg.anonKey) document.getElementById('sbKeyInput').value = cfg.anonKey;
       if (cfg.syncKey) document.getElementById('sbSyncKeyInput').value = cfg.syncKey;
-
-      if (!savedKey) {
+      if (!hasAnyAiKey()) {
         document.getElementById('settingsModal').style.display = 'block';
       }
-
       loadAccountStateFromStorage();
       saveLocalAndRender();
       renderBackgroundQueue();
       renderStreakTab();
       renderQuizHome();
-
-      if (savedKey && dailyPlan.queue.length > 0) {
+      if (dailyPlan.queue.length > 0) {
         releaseDueDailyWords(false);
       }
-
       if (isSyncConfigured()) {
         syncFromCloud(true);
       } else {
@@ -2541,7 +3140,6 @@ Return ONLY the sentence text.`;
       if (box && input && !box.contains(e.target) && e.target !== input) {
         box.style.display = 'none';
       }
-
       if (armedDeleteId !== null && !e.target.closest(`[data-card-id="${armedDeleteId}"]`)) {
         armedDeleteId = null;
         renderWords();
@@ -2553,30 +3151,19 @@ Return ONLY the sentence text.`;
       modal.style.display = modal.style.display === 'none' ? 'block' : 'none';
     }
 
-    function saveApiKey() {
-      const key = document.getElementById('apiKeyInput').value.trim();
-      if (!key) return alert('Please enter a valid API key.');
-      localStorage.setItem('openrouter_api_key', key);
-      setStatus('OpenRouter API key saved locally!');
-    }
-
     async function saveSyncSettings() {
       const url = document.getElementById('sbUrlInput').value.trim().replace(/\/+$/, '');
       const anonKey = document.getElementById('sbKeyInput').value.trim();
       const syncKey = document.getElementById('sbSyncKeyInput').value.trim();
-
       if (!url || !anonKey || !syncKey) {
         return alert('Please fill in all three Supabase fields (Project URL, Publishable Key, and Personal Sync Key).');
       }
-
       localStorage.setItem('sb_project_url', url);
       localStorage.setItem('sb_anon_key', anonKey);
       localStorage.setItem('sb_sync_key', syncKey);
-
       loadAccountStateFromStorage();
       saveLocalAndRender();
       renderQuizHome();
-
       document.getElementById('settingsModal').style.display = 'none';
       await syncFromCloud(true);
     }
@@ -2600,11 +3187,13 @@ Return ONLY the sentence text.`;
 
     function rowToLocalItem(row, syncKey) {
       const ts = Number(row.added_timestamp) || Number(row.id) || Date.now();
+      const numId = Number(row.id);
+      const cleanWord = String(row.word || '').trim().replace(/\s+/g, ' ');
       return {
-        id: Number(row.id),
+        id: numId,
         syncKey: row.sync_key || syncKey,
-        word: row.word || '',
-        pos: sanitizeField(row.pos, { allowWordPos: true }) || 'word',
+        word: cleanWord,
+        pos: resolveEntryPos(cleanWord, row.pos),
         chinese: sanitizeField(row.chinese, { trad: true }),
         definition: sanitizeField(row.definition),
         example: sanitizeField(row.example),
@@ -2619,11 +3208,12 @@ Return ONLY the sentence text.`;
 
     function localItemToRow(item, syncKey) {
       const ts = Number(item.addedTimestamp) || Number(item.id) || Date.now();
+      const cleanWord = String(item.word || '').trim().replace(/\s+/g, ' ');
       return {
         id: Number(item.id),
         sync_key: syncKey,
-        word: item.word || '',
-        pos: sanitizeField(item.pos, { allowWordPos: true }) || 'word',
+        word: cleanWord,
+        pos: resolveEntryPos(cleanWord, item.pos),
         chinese: sanitizeField(item.chinese, { trad: true }),
         definition: sanitizeField(item.definition),
         example: sanitizeField(item.example),
@@ -2646,7 +3236,6 @@ Return ONLY the sentence text.`;
       cloudUpsertTimer = setTimeout(async () => {
         const batch = [...pendingCloudUpserts];
         pendingCloudUpserts = [];
-
         const byKey = new Map();
         batch.forEach(({ item: it, syncKey: sk }) => {
           const key = sk || getSyncConfig().syncKey;
@@ -2654,7 +3243,6 @@ Return ONLY the sentence text.`;
           if (!byKey.has(key)) byKey.set(key, []);
           byKey.get(key).push(it);
         });
-
         for (const [key, items] of byKey.entries()) {
           await upsertRowsToCloud(items, key);
         }
@@ -2664,7 +3252,6 @@ Return ONLY the sentence text.`;
     async function syncFromCloud(pushLocalOnly = false) {
       const cfg = getSyncConfig();
       if (!cfg.url || !cfg.anonKey || !cfg.syncKey) return;
-
       const requestedSyncKey = cfg.syncKey;
       setSyncBadge('Syncing...');
       try {
@@ -2673,21 +3260,16 @@ Return ONLY the sentence text.`;
           method: 'GET',
           headers: supabaseHeaders(cfg)
         });
-
         if (!res.ok) {
           const errText = await res.text();
           throw new Error(`HTTP ${res.status}: ${errText}`);
         }
-
         const remoteRows = await res.json();
         if (getSyncConfig().syncKey !== requestedSyncKey) return;
-
         const remoteMap = new Map();
         remoteRows.forEach(r => remoteMap.set(Number(r.id), rowToLocalItem(r, requestedSyncKey)));
-
         const localOnly = [];
         const mergedMap = new Map(remoteMap);
-
         vocabList.forEach(localItem => {
           const id = Number(localItem.id);
           const belongsToActiveAccount = !localItem.syncKey || localItem.syncKey === requestedSyncKey;
@@ -2697,18 +3279,15 @@ Return ONLY the sentence text.`;
             localOnly.push(taggedItem);
           }
         });
-
         vocabList = Array.from(mergedMap.values());
         syncQuizQueueWithFlaggedWords();
         saveLocalAndRender();
         if (document.getElementById('tab-quiz').classList.contains('active') && !activeQuiz) {
           renderQuizHome();
         }
-
         if (pushLocalOnly && localOnly.length > 0) {
           await upsertRowsToCloud(localOnly, requestedSyncKey);
         }
-
         if (getSyncConfig().syncKey === requestedSyncKey) {
           setSyncBadge('Synced ✓', 'ok');
         }
@@ -2723,10 +3302,8 @@ Return ONLY the sentence text.`;
       const cfg = getSyncConfig();
       const targetSyncKey = explicitSyncKey || cfg.syncKey;
       if (!cfg.url || !cfg.anonKey || !targetSyncKey || !items.length) return;
-
       const matchingItems = items.filter(item => !item.syncKey || item.syncKey === targetSyncKey);
       if (!matchingItems.length) return;
-
       setSyncBadge('Saving...');
       try {
         const payload = matchingItems.map(item => localItemToRow(item, targetSyncKey));
@@ -2737,12 +3314,10 @@ Return ONLY the sentence text.`;
           }),
           body: JSON.stringify(payload)
         });
-
         if (!res.ok) {
           const errText = await res.text();
           throw new Error(`HTTP ${res.status}: ${errText}`);
         }
-
         if (getSyncConfig().syncKey === targetSyncKey) {
           setSyncBadge('Synced ✓', 'ok');
         }
@@ -2757,7 +3332,6 @@ Return ONLY the sentence text.`;
       const cfg = getSyncConfig();
       const targetSyncKey = explicitSyncKey || cfg.syncKey;
       if (!cfg.url || !cfg.anonKey || !targetSyncKey) return;
-
       setSyncBadge('Deleting...');
       try {
         const endpoint = `${cfg.url}/rest/v1/vocab_items?id=eq.${encodeURIComponent(id)}&sync_key=eq.${encodeURIComponent(targetSyncKey)}`;
@@ -2765,12 +3339,10 @@ Return ONLY the sentence text.`;
           method: 'DELETE',
           headers: supabaseHeaders(cfg)
         });
-
         if (!res.ok) {
           const errText = await res.text();
           throw new Error(`HTTP ${res.status}: ${errText}`);
         }
-
         if (getSyncConfig().syncKey === targetSyncKey) {
           setSyncBadge('Synced ✓', 'ok');
         }
@@ -2791,24 +3363,24 @@ Return ONLY the sentence text.`;
         return;
       }
       queueEl.innerHTML = Array.from(backgroundTasks.values())
-        .map(label => `<span class="bg-pill">⏳ Generating in background: ${escapeHTML(label)}</span>`)
+        .map(label => `<span class="bg-pill">⏳ Generating: ${escapeHTML(label)}</span>`)
         .join('');
     }
 
     function findSavedMatches(query) {
-      const q = String(query || '').trim().toLowerCase();
+      const q = normalizeVocabKey(query);
       if (!q) return [];
       return vocabList.filter(item =>
-        item.word.toLowerCase().includes(q) ||
+        normalizeVocabKey(item.word).includes(q) ||
         (item.chinese && item.chinese.toLowerCase().includes(q)) ||
         (item.definition && item.definition.toLowerCase().includes(q))
       ).slice(0, 5);
     }
 
     function hasExactSavedWord(word) {
-      const low = String(word || '').trim().toLowerCase();
+      const low = normalizeVocabKey(word);
       if (!low) return false;
-      return vocabList.some(item => String(item.word || '').trim().toLowerCase() === low);
+      return vocabList.some(item => normalizeVocabKey(item.word) === low);
     }
 
     function updateFilterBanner() {
@@ -2833,13 +3405,13 @@ Return ONLY the sentence text.`;
 
     function handleCombinedKeydown(event) {
       if (event.key === 'Enter') {
-        const val = document.getElementById('wordInput').value.trim();
+        const val = document.getElementById('wordInput').value.trim().replace(/\s+/g, ' ');
         if (!val) return;
-        const exactMatch = vocabList.find(v => v.word.toLowerCase() === val.toLowerCase());
+        const exactMatch = vocabList.find(v => normalizeVocabKey(v.word) === normalizeVocabKey(val));
         if (exactMatch) {
           focusExistingWord(exactMatch.word);
         } else {
-          selectPrediction(val, '');
+          selectPrediction(val, isPhraseTerm(val) ? 'phrase' : '');
         }
       }
     }
@@ -2854,71 +3426,66 @@ Return ONLY the sentence text.`;
 
     function handleCombinedInput() {
       clearTimeout(typingTimer);
-      const query = document.getElementById('wordInput').value.trim();
+      const query = document.getElementById('wordInput').value.trim().replace(/\s+/g, ' ');
       const box = document.getElementById('predictionsBox');
-
-      if (exactWordFilter && query.toLowerCase() !== exactWordFilter.toLowerCase()) {
+      if (exactWordFilter && normalizeVocabKey(query) !== normalizeVocabKey(exactWordFilter)) {
         exactWordFilter = '';
         updateFilterBanner();
       }
-
       renderWords();
-
       if (!query) {
         box.style.display = 'none';
         box.innerHTML = '';
         return;
       }
-
       const savedMatches = findSavedMatches(query);
-      renderCombinedDropdown(savedMatches, []);
-
+      const directOptions = !hasExactSavedWord(query)
+        ? [{ word: query, form: isPhraseTerm(query) ? 'phrase' : 'word' }]
+        : [];
+      renderCombinedDropdown(savedMatches, directOptions);
       typingTimer = setTimeout(() => fetchPredictions(query, savedMatches), 200);
     }
 
     function renderCombinedDropdown(savedMatches, newOptions) {
       const box = document.getElementById('predictionsBox');
       let html = '';
-
       if (savedMatches.length > 0) {
         html += `<div class="prediction-section-label">Already in Vocab Book</div>`;
         html += savedMatches.map(item => `
           <button type="button" class="prediction-item existing-item" onclick="focusExistingWord('${escapeAttr(item.word)}')">
             <span>
-              <strong>${escapeHTML(item.word)}</strong> (${escapeHTML(item.pos || 'word')})
+              <strong>${escapeHTML(item.word)}</strong> (${escapeHTML(resolveEntryPos(item.word, item.pos))})
               ${item.chinese ? `<span style="color:var(--muted);">— ${escapeHTML(item.chinese)}</span>` : ''}
             </span>
             <span class="existing-badge">✓ Already in Vocab Book</span>
           </button>
         `).join('');
       }
-
       if (newOptions.length > 0) {
-        html += `<div class="prediction-section-label">Add New Word</div>`;
+        html += `<div class="prediction-section-label">Add New Entry</div>`;
         html += newOptions.map(opt => {
+          const resolvedForm = resolveEntryPos(opt.word, opt.form);
           const alreadyAdded = hasExactSavedWord(opt.word);
           if (alreadyAdded) {
             return `
               <button type="button" class="prediction-item existing-item" onclick="focusExistingWord('${escapeAttr(opt.word)}')">
-                <span><strong>${escapeHTML(opt.word)}</strong> (${escapeHTML(opt.form)})</span>
+                <span><strong>${escapeHTML(opt.word)}</strong> (${escapeHTML(resolvedForm)})</span>
                 <span class="existing-badge">✓ Already in Vocab Book</span>
               </button>
             `;
           }
           return `
-            <button type="button" class="prediction-item" onclick="selectPrediction('${escapeAttr(opt.word)}', '${escapeAttr(opt.form)}')">
-              <span><strong>${escapeHTML(opt.word)}</strong> (${escapeHTML(opt.form)})</span>
-              <span class="prediction-hint">+ Add & flag</span>
+            <button type="button" class="prediction-item" onclick="selectPrediction('${escapeAttr(opt.word)}', '${escapeAttr(resolvedForm)}')">
+              <span><strong>${escapeHTML(opt.word)}</strong> (${escapeHTML(resolvedForm)})</span>
+              <span class="prediction-hint">+ Pick meaning</span>
             </button>
           `;
         }).join('');
       }
-
       if (!html) {
         box.style.display = 'none';
         return;
       }
-
       box.innerHTML = html;
       box.style.display = 'block';
     }
@@ -2927,19 +3494,23 @@ Return ONLY the sentence text.`;
       try {
         const res = await fetch(`https://api.datamuse.com/sug?s=${encodeURIComponent(query)}&max=10`);
         const suggestions = await res.json();
-
         const exactRes = await fetch(`https://api.datamuse.com/words?sp=${encodeURIComponent(query)}&md=p&max=1`);
         const exactData = await exactRes.json();
-
         const options = [];
         const seen = new Set();
+
+        if (isPhraseTerm(query)) {
+          const phraseKey = `${normalizeVocabKey(query)}|phrase`;
+          seen.add(phraseKey);
+          options.push({ word: query, form: 'phrase' });
+        }
 
         if (exactData.length > 0 && Array.isArray(exactData[0].tags)) {
           const word = exactData[0].word;
           exactData[0].tags.forEach(tag => {
             if (POS_MAP[tag] && POS_MAP[tag] !== 'other') {
-              const form = POS_MAP[tag];
-              const key = `${word.toLowerCase()}|${form}`;
+              const form = resolveEntryPos(word, POS_MAP[tag]);
+              const key = `${normalizeVocabKey(word)}|${form}`;
               if (!seen.has(key)) {
                 seen.add(key);
                 options.push({ word, form });
@@ -2947,132 +3518,53 @@ Return ONLY the sentence text.`;
             }
           });
         }
-
         const topWords = suggestions.slice(0, 6).map(s => s.word);
         if (topWords.length > 0) {
           const detailPromises = topWords.map(w =>
             fetch(`https://api.datamuse.com/words?sp=${encodeURIComponent(w)}&md=p&max=1`).then(r => r.json())
           );
           const details = await Promise.all(detailPromises);
-
           details.forEach(arr => {
             if (arr.length > 0) {
               const item = arr[0];
               const tags = Array.isArray(item.tags) ? item.tags.filter(t => POS_MAP[t] && POS_MAP[t] !== 'other') : [];
               if (tags.length > 0) {
                 tags.forEach(t => {
-                  const form = POS_MAP[t];
-                  const key = `${item.word.toLowerCase()}|${form}`;
+                  const form = resolveEntryPos(item.word, POS_MAP[t]);
+                  const key = `${normalizeVocabKey(item.word)}|${form}`;
                   if (!seen.has(key) && options.length < 8) {
                     seen.add(key);
                     options.push({ word: item.word, form });
                   }
                 });
               } else {
-                const key = `${item.word.toLowerCase()}|word`;
+                const form = resolveEntryPos(item.word, 'word');
+                const key = `${normalizeVocabKey(item.word)}|${form}`;
                 if (!seen.has(key) && options.length < 8) {
                   seen.add(key);
-                  options.push({ word: item.word, form: 'word' });
+                  options.push({ word: item.word, form });
                 }
               }
             }
           });
         }
-
-        if (document.getElementById('wordInput').value.trim().toLowerCase() !== query.toLowerCase()) {
+        if (normalizeVocabKey(document.getElementById('wordInput').value) !== normalizeVocabKey(query)) {
           return;
         }
-
         renderCombinedDropdown(savedMatches, options);
       } catch (err) {
         console.error('Prediction error:', err);
       }
     }
 
-    function parseWordResponseLoose(rawText, fallbackWord) {
-      const cleaned = String(rawText || '')
-        .trim()
-        .replace(/^```(?:json|text)?\s*/i, '')
-        .replace(/```\s*$/i, '')
-        .trim();
-
-      if (!cleaned) {
-        throw new Error('EMPTY_RESPONSE');
-      }
-
-      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        try {
-          const parsed = JSON.parse(jsonMatch[0]);
-          if (parsed && typeof parsed === 'object') {
-            return parsed;
-          }
-        } catch {
-          // Fall through to loose line extraction
-        }
-      }
-
-      const lines = cleaned.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const result = { word: fallbackWord };
-      for (const line of lines) {
-        const zhMatch = line.match(/^(?:chinese|meaning|translation|中文)[:\-–]\s*(.+)$/i);
-        const defMatch = line.match(/^(?:definition|meaning|def)[:\-–]\s*(.+)$/i);
-        const exMatch = line.match(/^(?:example|sentence)[:\-–]\s*(.+)$/i);
-        const posMatch = line.match(/^(?:pos|part of speech)[:\-–]\s*(.+)$/i);
-        const colMatch = line.match(/^(?:collocations?|notes?)[:\-–]\s*(.+)$/i);
-
-        if (posMatch && !result.pos) result.pos = posMatch[1].trim();
-        else if (zhMatch && !result.chinese) result.chinese = zhMatch[1].trim();
-        else if (defMatch && !result.definition) result.definition = defMatch[1].trim();
-        else if (exMatch && !result.example) result.example = exMatch[1].trim();
-        else if (colMatch && !result.collocations) result.collocations = colMatch[1].trim();
-      }
-
-      if (!result.chinese && !result.definition && !result.example) {
-        throw new Error(`NON_JSON_PROSE: ${cleaned.slice(0, 40)}`);
-      }
-      return result;
-    }
-
-    async function callOpenRouterForWord(apiKey, prompt, fallbackWord) {
-      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: 'openrouter/free',
-          max_tokens: 700,
-          messages: [{ role: 'user', content: prompt }]
-        })
-      });
-
-      const data = await response.json();
-      if (!response.ok || data.error) {
-        throw new Error(data.error?.message || `HTTP ${response.status}`);
-      }
-
-      const choice = Array.isArray(data.choices) ? data.choices[0] : null;
-      const msg = choice && choice.message ? choice.message : {};
-
-      let rawContent = '';
-      if (typeof msg.content === 'string' && msg.content.trim()) {
-        rawContent = msg.content;
-      } else if (Array.isArray(msg.content)) {
-        rawContent = msg.content.map(part => (part && typeof part.text === 'string' ? part.text : '')).join('');
-      }
-
-      return parseWordResponseLoose(rawContent, fallbackWord);
-    }
-
     function selectPrediction(word, chosenForm, meta = {}) {
-      if (!word) return;
+      const cleanWord = String(word || '').trim().replace(/\s+/g, ' ');
+      if (!cleanWord) return;
 
-      const apiKey = localStorage.getItem('openrouter_api_key');
-      if (!apiKey) {
+      if (!hasAnyAiKey()) {
         document.getElementById('settingsModal').style.display = 'block';
-        return alert('Please paste your OpenRouter API key first.');
+        setStatus('Please enter at least one AI API key in Settings first.');
+        return;
       }
 
       const box = document.getElementById('predictionsBox');
@@ -3086,88 +3578,47 @@ Return ONLY the sentence text.`;
       }
       wordInput.focus();
 
+      const resolvedChosenForm = resolveEntryPos(cleanWord, chosenForm);
       const addedForSyncKey = getSyncConfig().syncKey;
       const isDaily = Boolean(meta.isDaily);
       const dailyDate = meta.dailyDate || (isDaily ? toDateKey(new Date()) : '');
       const taskId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      const displayLabel = chosenForm && chosenForm !== 'word' ? `${word} (${chosenForm})` : word;
+      const displayLabel = resolvedChosenForm && resolvedChosenForm !== 'word' ? `${cleanWord} (${resolvedChosenForm})` : cleanWord;
       backgroundTasks.set(taskId, displayLabel);
       renderBackgroundQueue();
-      setStatus(`Queued "${displayLabel}" in background — you can keep typing new words.`);
-
-      const targetPos = chosenForm && chosenForm !== 'word' ? chosenForm : 'noun';
-      const prompt = `Give dictionary details for the English term "${word}" (${targetPos}).
-Respond ONLY with a single JSON object. Every value must be a real answer for "${word}", never a description of the field:
-{"word":"${word}","pos":"${targetPos}","chinese":"<Traditional Chinese meaning>","definition":"<short English definition>","example":"<one sentence using ${word}>","collocations":"<common phrases with ${word}>"}`;
+      setStatus(`Fetching meanings for "${displayLabel}"...`);
 
       (async () => {
         try {
-          let parsed;
-          try {
-            parsed = await callOpenRouterForWord(apiKey, prompt, word);
-          } catch (firstErr) {
-            if (firstErr.message === 'EMPTY_RESPONSE' || firstErr.message.startsWith('NON_JSON_PROSE')) {
-              await sleepMs(900);
-              parsed = await callOpenRouterForWord(apiKey, prompt, word);
-            } else {
-              throw firstErr;
-            }
+          const senses = await fetchMultipleMeaningsForWord(cleanWord, resolvedChosenForm);
+          if (!senses || !senses.length) {
+            throw new Error('AI returned no valid meanings.');
           }
 
-          const cleanPos = sanitizeField(parsed.pos, { allowWordPos: true })
-            || (chosenForm && chosenForm !== 'word' ? chosenForm : 'word');
-          const cleanChinese = extractChinese(parsed);
-          const cleanDef = sanitizeField(parsed.definition);
-          const cleanExample = sanitizeField(parsed.example);
-          const cleanCollocations = sanitizeField(parsed.collocations, { trad: true });
-
-          const nowTs = Date.now() + Math.floor(Math.random() * 10);
-          const newItem = {
-            id: nowTs,
-            syncKey: addedForSyncKey,
-            word: sanitizeField(parsed.word) || word,
-            pos: cleanPos,
-            chinese: cleanChinese,
-            definition: cleanDef,
-            example: cleanExample,
-            collocations: cleanCollocations,
-            flagged: true,
-            isDaily,
-            dailyDate,
-            addedTimestamp: nowTs,
-            addedAt: formatDateTime(nowTs)
-          };
-
-          if (getSyncConfig().syncKey === addedForSyncKey) {
-            vocabList.unshift(newItem);
-            syncQuizQueueWithFlaggedWords();
-            saveLocalAndRender();
-            if (!cleanDef && !cleanChinese) {
-              setStatus(`Added "${newItem.word}" (AI returned partial/unusable fields — tap/re-add if needed).`);
-            } else {
-              setStatus(`Finished & flagged "${newItem.word}" (${newItem.pos})!`);
+          if (senses.length === 1) {
+            const single = senses[0];
+            const finalPos = resolveEntryPos(cleanWord, single.pos || resolvedChosenForm);
+            let finalExample = single.example;
+            if (!finalExample) {
+              finalExample = await generateExampleForChosenSense(cleanWord, { ...single, pos: finalPos });
             }
+            const saved = saveGeneratedEntry({
+              word: cleanWord,
+              pos: finalPos,
+              chinese: single.chinese,
+              definition: single.definition,
+              example: finalExample,
+              collocations: single.collocations
+            }, cleanWord, finalPos, { isDaily, dailyDate, syncKey: addedForSyncKey });
+
+            setStatus(`Finished & flagged "${saved.word}" (${saved.chinese || saved.pos})!`);
           } else {
-            const existingForAccount = normalizeVocabItems(
-              loadScopedJson(BASE_VOCAB_STORAGE_KEY, [], null),
-              addedForSyncKey
-            );
-            existingForAccount.unshift(newItem);
-            localStorage.setItem(
-              getScopedStorageKey(BASE_VOCAB_STORAGE_KEY, addedForSyncKey),
-              JSON.stringify(existingForAccount)
-            );
+            renderMeaningChoices(cleanWord, senses, { isDaily, dailyDate, syncKey: addedForSyncKey });
+            setStatus(`Select which meaning of "${cleanWord}" you want to save.`);
           }
-
-          queueCloudUpsert(newItem, addedForSyncKey);
         } catch (err) {
           console.error(err);
-          const readableErr = err.message === 'EMPTY_RESPONSE'
-            ? 'Free AI model returned an empty reply — please try again.'
-            : err.message.startsWith('NON_JSON_PROSE')
-              ? 'Free AI model replied with explanation text instead of structured data — try again.'
-              : err.message;
-          setStatus(`Error generating "${displayLabel}": ${readableErr}`);
+          setStatus(`Error adding "${displayLabel}": ${err.message}`);
         } finally {
           backgroundTasks.delete(taskId);
           renderBackgroundQueue();
@@ -3211,7 +3662,6 @@ Respond ONLY with a single JSON object. Every value must be a real answer for "$
       const escapedSentence = escapeHTML(sentence || '');
       const cleanWord = (targetWord || '').trim();
       if (!cleanWord) return escapedSentence;
-
       const escapedTarget = escapeRegex(escapeHTML(cleanWord));
       const regex = new RegExp(`\\b(${escapedTarget}(?:s|es|ed|ing|ly|d)?)\\b`, 'gi');
       return escapedSentence.replace(regex, '<strong>$1</strong>');
@@ -3221,15 +3671,12 @@ Respond ONLY with a single JSON object. Every value must be a real answer for "$
       const query = document.getElementById('wordInput').value.toLowerCase().trim();
       const flagFilter = document.getElementById('flagFilter').value;
       const sortOrder = document.getElementById('sortOrder').value || DEFAULT_SORT;
-
       const filtered = vocabList.filter(item => {
         if (flagFilter === 'flagged' && !item.flagged) return false;
         if (flagFilter === 'unflagged' && item.flagged) return false;
-
         if (exactWordFilter) {
-          return item.word.toLowerCase() === exactWordFilter.toLowerCase();
+          return normalizeVocabKey(item.word) === normalizeVocabKey(exactWordFilter);
         }
-
         if (!query) return true;
         return (
           item.word.toLowerCase().includes(query) ||
@@ -3238,7 +3685,6 @@ Respond ONLY with a single JSON object. Every value must be a real answer for "$
           (item.pos && item.pos.toLowerCase().includes(query))
         );
       });
-
       return filtered.sort((a, b) => {
         if (sortOrder === 'date-desc') {
           return (b.addedTimestamp || 0) - (a.addedTimestamp || 0);
@@ -3258,7 +3704,6 @@ Respond ONLY with a single JSON object. Every value must be a real answer for "$
       let lockedHorizontal = false;
       const revealOffset = -120;
       const threshold = -55;
-
       function setOffset(x, animate = false) {
         if (animate) {
           cardEl.classList.remove('dragging');
@@ -3267,7 +3712,6 @@ Respond ONLY with a single JSON object. Every value must be a real answer for "$
         }
         cardEl.style.transform = `translateX(${x}px)`;
       }
-
       function onStart(clientX, clientY, target) {
         if (selectMode) return;
         if (target.closest('button') || target.closest('input')) return;
@@ -3277,12 +3721,10 @@ Respond ONLY with a single JSON object. Every value must be a real answer for "$
         isDragging = true;
         lockedHorizontal = false;
       }
-
       function onMove(clientX, clientY, e) {
         if (!isDragging || selectMode) return;
         const dx = clientX - startX;
         const dy = clientY - startY;
-
         if (!lockedHorizontal) {
           if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
             lockedHorizontal = true;
@@ -3293,25 +3735,21 @@ Respond ONLY with a single JSON object. Every value must be a real answer for "$
             return;
           }
         }
-
         if (e && e.cancelable) e.preventDefault();
         const base = armedDeleteId === id ? revealOffset : 0;
         const nextX = Math.min(0, Math.max(-150, base + dx));
         currentX = nextX;
         setOffset(nextX, false);
       }
-
       function onEnd() {
         if (!isDragging) return;
         isDragging = false;
         const delta = currentX - (armedDeleteId === id ? revealOffset : 0);
-
         if (armedDeleteId === id && delta < -25) {
           setOffset(-320, true);
           setTimeout(() => deleteWord(id), 160);
           return;
         }
-
         if (currentX <= threshold) {
           armedDeleteId = id;
           containerEl.classList.add('armed');
@@ -3322,30 +3760,24 @@ Respond ONLY with a single JSON object. Every value must be a real answer for "$
           setOffset(0, true);
         }
       }
-
       cardEl.addEventListener('touchstart', (e) => {
         const t = e.touches[0];
         onStart(t.clientX, t.clientY, e.target);
       }, { passive: true });
-
       cardEl.addEventListener('touchmove', (e) => {
         const t = e.touches[0];
         onMove(t.clientX, t.clientY, e);
       }, { passive: false });
-
       cardEl.addEventListener('touchend', onEnd);
-
       cardEl.addEventListener('mousedown', (e) => {
         if (e.button !== 0) return;
         onStart(e.clientX, e.clientY, e.target);
-
         const handleMouseMove = (moveEvent) => onMove(moveEvent.clientX, moveEvent.clientY, moveEvent);
         const handleMouseUp = () => {
           onEnd();
           window.removeEventListener('mousemove', handleMouseMove);
           window.removeEventListener('mouseup', handleMouseUp);
         };
-
         window.addEventListener('mousemove', handleMouseMove);
         window.addEventListener('mouseup', handleMouseUp);
       });
@@ -3354,12 +3786,10 @@ Respond ONLY with a single JSON object. Every value must be a real answer for "$
     function renderWords() {
       const container = document.getElementById('wordList');
       const items = getFilteredAndSortedWords();
-
       if (items.length === 0) {
-        container.innerHTML = `<p style="text-align:center; color:var(--muted); margin-top:40px;">No matching words found.</p>`;
+        container.innerHTML = `<p style="text-align:center; color:var(--muted); margin-top:40px;">No matching entries found.</p>`;
         return;
       }
-
       container.innerHTML = items.map(item => {
         const isArmed = !selectMode && armedDeleteId === item.id;
         const isSelected = selectMode && selectedWordIds.has(Number(item.id));
@@ -3368,9 +3798,9 @@ Respond ONLY with a single JSON object. Every value must be a real answer for "$
         const defText = sanitizeField(item.definition || '');
         const exText = sanitizeField(item.example || '');
         const collText = sanitizeField(item.collocations || '', { trad: true });
-        const posText = sanitizeField(item.pos || '', { allowWordPos: true }) || 'word';
+        const posText = resolveEntryPos(item.word, item.pos);
+        const posClass = posText === 'phrase' ? 'pos phrase-pos' : 'pos';
         const dailyBadge = isDailyVocabItem(item) ? `<span class="daily-tag">📅 Daily Vocab</span>` : '';
-
         return `
           <div class="swipe-container ${isArmed ? 'armed' : ''} ${isSelected ? 'selected-card' : ''}" data-card-id="${item.id}">
             <div class="delete-backdrop" aria-hidden="true">
@@ -3392,7 +3822,7 @@ Respond ONLY with a single JSON object. Every value must be a real answer for "$
                     ` : ''}
                     <div>
                       <span class="word-title">${escapeHTML(item.word)}</span>
-                      <span class="pos">${escapeHTML(posText)}</span>
+                      <span class="${posClass}">${escapeHTML(posText)}</span>
                       ${dailyBadge}
                     </div>
                   </div>
@@ -3403,7 +3833,11 @@ Respond ONLY with a single JSON object. Every value must be a real answer for "$
                 </div>
               </div>
               ${defText ? `<div class="definition">${escapeHTML(defText)}</div>` : ''}
-              ${exText ? `<div class="example-box">${formatSentenceWithBoldWord(exText, item.word)}</div>` : ''}
+              ${exText ? `
+                <div class="example-box">
+                  ${formatSentenceWithBoldWord(exText, item.word)}
+                </div>
+              ` : ''}
               ${collText ? `<div class="collocations"><strong>Collocations / Notes:</strong> ${escapeHTML(collText)}</div>` : ''}
               <div class="added-time">Added: ${escapeHTML(addedLabel)}</div>
               <div class="slide-tip">← Slide left once to reveal bin, slide left again to delete</div>
@@ -3411,7 +3845,6 @@ Respond ONLY with a single JSON object. Every value must be a real answer for "$
           </div>
         `;
       }).join('');
-
       items.forEach(item => {
         const swipeEl = container.querySelector(`[data-card-id="${item.id}"]`);
         const cardEl = swipeEl ? swipeEl.querySelector('.vocab-card') : null;
