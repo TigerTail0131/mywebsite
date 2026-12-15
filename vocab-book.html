@@ -278,6 +278,17 @@
     .settings-hint { font-size: 0.83rem; color: var(--muted); margin: 4px 0 8px; }
     .key-row { display: flex; gap: 8px; align-items: center; }
     .key-label { font-size: 0.82rem; font-weight: 700; color: var(--text); margin-bottom: 2px; display: block; }
+    .ai-test-results {
+      display: none;
+      margin-top: 8px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+    .ai-test-results.visible { display: block; }
     .sync-badge {
       font-size: 0.8rem;
       padding: 4px 10px;
@@ -767,7 +778,7 @@
     <div id="settingsModal" class="panel">
       <strong>1. AI API Keys (Saved locally in your browser only — No VPN needed in HK)</strong>
       <p class="settings-hint">
-        Save one or more keys below. If AI providers hit a limit or error, Photo OCR falls back to local browser OCR and word/phrase lookups fall back to the offline dictionary, automatically upgrading with AI once AI is available again.
+        Save one or more keys below. For <strong>OpenRouter (:free)</strong>, make sure free-model privacy/data-logging is allowed in your OpenRouter Privacy settings so free endpoints can route requests.
       </p>
       <div class="settings-grid">
         <div>
@@ -793,7 +804,9 @@
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
           <button type="button" class="btn" onclick="saveAiKeys()">Save AI Keys</button>
+          <button type="button" id="testAiKeysBtn" class="btn btn-outline" onclick="testAllConfiguredAiKeys()">🩺 Test AI Keys</button>
         </div>
+        <div id="aiTestResults" class="ai-test-results"></div>
       </div>
       <div class="settings-section-title">2. Cross-Device Cloud Sync (Supabase)</div>
       <p class="settings-hint">
@@ -1004,14 +1017,16 @@
       'Qwen/Qwen2.5-VL-7B-Instruct'
     ];
     const OPENROUTER_FREE_TEXT_MODELS = [
-      'meta-llama/llama-3.3-70b-instruct:free',
-      'qwen/qwen-2.5-72b-instruct:free',
-      'deepseek/deepseek-chat-v3-0324:free',
-      'openrouter/free'
+      'openrouter/free',
+      'google/gemma-4-26b-a4b-it:free',
+      'google/gemma-4-31b-it:free',
+      'nvidia/nemotron-3.5-lightning:free',
+      'nvidia/nemotron-3-ultra-550b-a55b:free'
     ];
     const OPENROUTER_FREE_VISION_MODELS = [
-      'qwen/qwen2.5-vl-32b-instruct:free',
-      'mistralai/mistral-small-3.1-24b-instruct:free',
+      'nvidia/nemotron-3.5-super-vl:free',
+      'google/gemma-4-31b-it:free',
+      'google/gemma-4-26b-a4b-it:free',
       'openrouter/free'
     ];
 
@@ -1032,10 +1047,13 @@
     }
 
     function getAiKeys() {
+      const sfInput = document.getElementById('sfKeyInput');
+      const zhipuInput = document.getElementById('zhipuKeyInput');
+      const orInput = document.getElementById('apiKeyInput');
       return {
-        siliconflow: (localStorage.getItem('siliconflow_api_key') || '').trim(),
-        zhipu: (localStorage.getItem('zhipu_api_key') || '').trim(),
-        openrouter: (localStorage.getItem('openrouter_api_key') || '').trim()
+        siliconflow: ((sfInput && sfInput.value.trim()) || localStorage.getItem('siliconflow_api_key') || '').trim(),
+        zhipu: ((zhipuInput && zhipuInput.value.trim()) || localStorage.getItem('zhipu_api_key') || '').trim(),
+        openrouter: ((orInput && orInput.value.trim()) || localStorage.getItem('openrouter_api_key') || '').trim()
       };
     }
 
@@ -1071,6 +1089,15 @@
       setStatus(`Cleared ${label} API key.`);
     }
 
+    function extractOpenRouterSafeHeaders() {
+      const origin = window.location.origin;
+      const referer = origin && origin.startsWith('http') ? origin : 'https://vocab-book.local';
+      return {
+        'HTTP-Referer': referer,
+        'X-Title': 'My AI Vocab Book'
+      };
+    }
+
     async function callChatEndpoint(endpoint, apiKey, model, messages, maxTokens = 900, extraHeaders = {}) {
       const cleanKey = String(apiKey || '').trim();
       if (!cleanKey) throw new Error('Missing API key');
@@ -1089,10 +1116,13 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.error) {
+        const rawDetail = data?.error?.metadata?.raw
+          ? ` (${String(data.error.metadata.raw).slice(0, 140)})`
+          : '';
         const msg = typeof data?.error === 'string'
           ? data.error
-          : data?.error?.message || data?.message || `HTTP ${res.status}`;
-        throw new Error(msg);
+          : (data?.error?.message || data?.message || `HTTP ${res.status}`) + rawDetail;
+        throw new Error(`[${model}] ${msg}`);
       }
       const choice = Array.isArray(data.choices) ? data.choices[0] : null;
       const msg = choice && choice.message ? choice.message : {};
@@ -1105,7 +1135,7 @@
           .join('\n');
       }
       if (!content.trim()) {
-        throw new Error('EMPTY_RESPONSE');
+        throw new Error(`[${model}] EMPTY_RESPONSE`);
       }
       return content;
     }
@@ -1113,7 +1143,7 @@
     async function callUnifiedAiText(prompt, maxTokens = 900) {
       const keys = getAiKeys();
       const messages = [{ role: 'user', content: prompt }];
-      let lastError = null;
+      const errors = [];
 
       if (keys.siliconflow) {
         for (let i = 0; i < SILICONFLOW_FREE_TEXT_MODELS.length; i++) {
@@ -1126,23 +1156,28 @@
               maxTokens
             );
           } catch (err) {
-            lastError = err;
-            if (i < SILICONFLOW_FREE_TEXT_MODELS.length - 1) await sleepMs(450);
+            errors.push(`SiliconFlow: ${err.message}`);
+            if (String(err.message).toLowerCase().includes('balance is insufficient')) {
+              break;
+            }
+            if (i < SILICONFLOW_FREE_TEXT_MODELS.length - 1) await sleepMs(400);
           }
         }
       }
 
       if (keys.zhipu) {
-        try {
-          return await callChatEndpoint(
-            'https://open.bigmodel.cn/api/paas/v4/chat/completions',
-            keys.zhipu,
-            'glm-4.5-flash',
-            messages,
-            maxTokens
-          );
-        } catch (err) {
-          lastError = err;
+        for (const zModel of ['glm-4.7-flash', 'glm-4.5-flash']) {
+          try {
+            return await callChatEndpoint(
+              'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+              keys.zhipu,
+              zModel,
+              messages,
+              maxTokens
+            );
+          } catch (err) {
+            errors.push(`Zhipu: ${err.message}`);
+          }
         }
       }
 
@@ -1155,19 +1190,108 @@
               OPENROUTER_FREE_TEXT_MODELS[i],
               messages,
               maxTokens,
-              {
-                'HTTP-Referer': window.location.origin || 'https://localhost',
-                'X-Title': 'My AI Vocab Book'
-              }
+              extractOpenRouterSafeHeaders()
             );
           } catch (err) {
-            lastError = err;
-            if (i < OPENROUTER_FREE_TEXT_MODELS.length - 1) await sleepMs(550);
+            errors.push(`OpenRouter: ${err.message}`);
+            if (i < OPENROUTER_FREE_TEXT_MODELS.length - 1) await sleepMs(450);
           }
         }
       }
 
-      throw lastError || new Error('No AI API key configured.');
+      const summary = errors.length ? errors[errors.length - 1] : 'No AI API key configured.';
+      const combinedErr = new Error(summary);
+      combinedErr.allProviderErrors = errors;
+      throw combinedErr;
+    }
+
+    async function testAllConfiguredAiKeys() {
+      const resultsBox = document.getElementById('aiTestResults');
+      const btn = document.getElementById('testAiKeysBtn');
+      const keys = getAiKeys();
+      if (!resultsBox) return;
+
+      resultsBox.classList.add('visible');
+      if (!keys.siliconflow && !keys.zhipu && !keys.openrouter) {
+        resultsBox.innerHTML = `<span style="color:var(--danger); font-weight:700;">No API keys entered yet. Paste at least one key above first.</span>`;
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      resultsBox.innerHTML = `⏳ Testing configured AI provider(s)...`;
+
+      const lines = [];
+      const pingMessages = [{ role: 'user', content: 'Reply with ONLY the word OK.' }];
+
+      if (keys.siliconflow) {
+        try {
+          const out = await callChatEndpoint(
+            'https://api.siliconflow.com/v1/chat/completions',
+            keys.siliconflow,
+            SILICONFLOW_FREE_TEXT_MODELS[0],
+            pingMessages,
+            20
+          );
+          lines.push(`<div>✅ <strong>SiliconFlow:</strong> Working (${escapeHTML(out.trim().slice(0, 30))})</div>`);
+        } catch (err) {
+          lines.push(`<div>❌ <strong>SiliconFlow:</strong> ${escapeHTML(err.message)}</div>`);
+        }
+      }
+
+      if (keys.zhipu) {
+        let zOk = false;
+        let zErr = '';
+        for (const zModel of ['glm-4.7-flash', 'glm-4.5-flash']) {
+          try {
+            const out = await callChatEndpoint(
+              'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+              keys.zhipu,
+              zModel,
+              pingMessages,
+              20
+            );
+            lines.push(`<div>✅ <strong>Zhipu AI (${zModel}):</strong> Working (${escapeHTML(out.trim().slice(0, 30))})</div>`);
+            zOk = true;
+            break;
+          } catch (err) {
+            zErr = err.message;
+          }
+        }
+        if (!zOk) {
+          lines.push(`<div>❌ <strong>Zhipu AI:</strong> ${escapeHTML(zErr)}</div>`);
+        }
+      }
+
+      if (keys.openrouter) {
+        let orOk = false;
+        const orErrors = [];
+        for (const m of OPENROUTER_FREE_TEXT_MODELS) {
+          try {
+            const out = await callChatEndpoint(
+              'https://openrouter.ai/api/v1/chat/completions',
+              keys.openrouter,
+              m,
+              pingMessages,
+              20,
+              extractOpenRouterSafeHeaders()
+            );
+            lines.push(`<div>✅ <strong>OpenRouter (${escapeHTML(m)}):</strong> Working (${escapeHTML(out.trim().slice(0, 30))})</div>`);
+            orOk = true;
+            break;
+          } catch (err) {
+            orErrors.push(err.message);
+          }
+        }
+        if (!orOk) {
+          const tip = orErrors.some(e => e.toLowerCase().includes('data policy') || e.toLowerCase().includes('no endpoints'))
+            ? ' — Tip: Enable free model logging in openrouter.ai/settings/privacy.'
+            : '';
+          lines.push(`<div>❌ <strong>OpenRouter:</strong> ${escapeHTML(orErrors[0] || 'Failed')}${escapeHTML(tip)}</div>`);
+        }
+      }
+
+      resultsBox.innerHTML = lines.join('');
+      if (btn) btn.disabled = false;
     }
 
     function isPlaceholderOrInstruction(val, allowWordPos = false) {
@@ -1546,7 +1670,8 @@
       return (
         zh.includes('待 AI 補充') ||
         zh.includes('離線儲存') ||
-        def.startsWith('Saved offline')
+        def.startsWith('Saved offline') ||
+        def.startsWith('Phrase saved offline')
       );
     }
 
@@ -2422,6 +2547,9 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
             lastError = new Error('Model returned no clean word list.');
           } catch (err) {
             lastError = err;
+            if (String(err.message).toLowerCase().includes('balance is insufficient')) {
+              break;
+            }
           }
           if (i < SILICONFLOW_FREE_VISION_MODELS.length - 1) await sleepMs(450);
         }
@@ -2453,10 +2581,7 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
               OPENROUTER_FREE_VISION_MODELS[i],
               visionMessages,
               1600,
-              {
-                'HTTP-Referer': window.location.origin || 'https://localhost',
-                'X-Title': 'My AI Vocab Book'
-              }
+              extractOpenRouterSafeHeaders()
             );
             const words = parseOcrWordsFromText(raw);
             if (words.length > 0) return words;
@@ -2464,7 +2589,7 @@ Respond ONLY with a valid JSON array of objects in the exact same order:
           } catch (err) {
             lastError = err;
           }
-          if (i < OPENROUTER_FREE_VISION_MODELS.length - 1) await sleepMs(600);
+          if (i < OPENROUTER_FREE_VISION_MODELS.length - 1) await sleepMs(500);
         }
       }
 
@@ -2644,6 +2769,7 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
       const totalCallsEstimate = Math.ceil(uniqueWordsToProcess.length / BULK_BATCH_SIZE);
       let aiSavedCount = 0;
       let offlineSavedCount = 0;
+      let lastAiErrorMsg = '';
 
       for (let i = 0; i < uniqueWordsToProcess.length; i += BULK_BATCH_SIZE) {
         const chunk = uniqueWordsToProcess.slice(i, i + BULK_BATCH_SIZE);
@@ -2656,8 +2782,9 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
             try {
               batchData = await fetchDictionaryBatch(chunk);
               break;
-            } catch {
-              if (attempt < 2) await sleepMs(1600);
+            } catch (err) {
+              lastAiErrorMsg = err.message;
+              if (attempt < 2) await sleepMs(1400);
             }
           }
         }
@@ -2699,9 +2826,10 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
       const skipSummary = skippedExistingCount > 0
         ? ` (skipped ${skippedExistingCount} already in Vocab Book)`
         : '';
+      const errDetail = lastAiErrorMsg ? ` — AI error: ${lastAiErrorMsg}` : '';
 
       if (offlineSavedCount > 0) {
-        setStatus(`Saved ${aiSavedCount} via AI and ${offlineSavedCount} via Offline Dictionary${skipSummary}.`);
+        setStatus(`Saved ${aiSavedCount} via AI and ${offlineSavedCount} via Offline Dictionary${skipSummary}${errDetail}`);
       } else {
         setStatus(`Added ${aiSavedCount} new entry/entries using ${totalCallsEstimate} AI request(s)${skipSummary}!`);
       }
@@ -3386,11 +3514,13 @@ Return ONLY the sentence text.`;
 
     window.onload = () => {
       document.getElementById('sortOrder').value = DEFAULT_SORT;
-      const aiKeys = getAiKeys();
+      const sfSaved = (localStorage.getItem('siliconflow_api_key') || '').trim();
+      const zhipuSaved = (localStorage.getItem('zhipu_api_key') || '').trim();
+      const orSaved = (localStorage.getItem('openrouter_api_key') || '').trim();
       const cfg = getSyncConfig();
-      if (aiKeys.siliconflow) document.getElementById('sfKeyInput').value = aiKeys.siliconflow;
-      if (aiKeys.zhipu) document.getElementById('zhipuKeyInput').value = aiKeys.zhipu;
-      if (aiKeys.openrouter) document.getElementById('apiKeyInput').value = aiKeys.openrouter;
+      if (sfSaved) document.getElementById('sfKeyInput').value = sfSaved;
+      if (zhipuSaved) document.getElementById('zhipuKeyInput').value = zhipuSaved;
+      if (orSaved) document.getElementById('apiKeyInput').value = orSaved;
       if (cfg.url) document.getElementById('sbUrlInput').value = cfg.url;
       if (cfg.anonKey) document.getElementById('sbKeyInput').value = cfg.anonKey;
       if (cfg.syncKey) document.getElementById('sbSyncKeyInput').value = cfg.syncKey;
@@ -3886,11 +4016,13 @@ Return ONLY the sentence text.`;
         try {
           let senses = null;
           let usedOfflineFallback = false;
+          let aiErrorReason = '';
 
           if (hasAnyAiKey()) {
             try {
               senses = await fetchMultipleMeaningsForWord(cleanWord, resolvedChosenForm);
-            } catch {
+            } catch (err) {
+              aiErrorReason = err.message;
               senses = null;
             }
           }
@@ -3922,7 +4054,8 @@ Return ONLY the sentence text.`;
             }, cleanWord, finalPos, { isDaily, dailyDate, syncKey: addedForSyncKey, offlineFallback: isOffline });
 
             if (saved.offlineFallback) {
-              setStatus(`AI unavailable — saved "${saved.word}" (${saved.pos}) from Offline Dictionary.`);
+              const reasonSuffix = aiErrorReason ? ` (${aiErrorReason})` : '';
+              setStatus(`AI unavailable${reasonSuffix} — saved "${saved.word}" (${saved.pos}) from Offline Dictionary.`);
             } else {
               setStatus(`Finished & flagged "${saved.word}" (${saved.chinese || saved.pos})!`);
             }
@@ -3930,7 +4063,7 @@ Return ONLY the sentence text.`;
             renderMeaningChoices(cleanWord, senses, { isDaily, dailyDate, syncKey: addedForSyncKey });
             setStatus(
               usedOfflineFallback
-                ? `AI unavailable — choose a meaning of "${cleanWord}" from the Offline Dictionary.`
+                ? `AI unavailable${aiErrorReason ? ` (${aiErrorReason})` : ''} — choose a meaning of "${cleanWord}" from the Offline Dictionary.`
                 : `Select which meaning of "${cleanWord}" you want to save.`
             );
           }
