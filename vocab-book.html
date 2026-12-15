@@ -813,7 +813,7 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="toggleBulkPopup()">✕ Close</button>
           </div>
           <p class="settings-hint">
-            Enter one word or phrase per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words/phrases. Already-saved entries are automatically skipped, and multi-word entries are labeled as <strong>phrase</strong>.
+            Enter one word or phrase per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words/phrases with AI vision. Already-saved entries are automatically skipped, and multi-word entries are labeled as <strong>phrase</strong>.
           </p>
           <textarea
             id="bulkTextarea"
@@ -1977,82 +1977,6 @@
       'task', 'problem', 'say', 'says', 'wait', 'no', 'now', 'check', 'each', 'top'
     ]);
 
-    let tesseractScriptPromise = null;
-
-    function loadTesseractJs() {
-      if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
-        return Promise.resolve(window.Tesseract);
-      }
-      if (tesseractScriptPromise) return tesseractScriptPromise;
-      tesseractScriptPromise = new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-        script.async = true;
-        script.onload = () => {
-          if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
-            resolve(window.Tesseract);
-          } else {
-            reject(new Error('Local OCR engine failed to initialize.'));
-          }
-        };
-        script.onerror = () => reject(new Error('Could not load local OCR engine.'));
-        document.head.appendChild(script);
-      });
-      return tesseractScriptPromise;
-    }
-
-    function filterLocalOcrResult(tesseractData, minConfidence = 60, minLetters = 2) {
-      const seen = new Set();
-      const filteredWords = [];
-
-      function acceptCandidate(rawToken, confidence = 100) {
-        if (typeof confidence === 'number' && confidence < minConfidence) return;
-        let token = String(rawToken || '')
-          .replace(/^[\s\-*•\d.)(\[\]{}:;"'“”‘’]+/, '')
-          .replace(/[\s\-*•\d.)(\[\]{}:;"'“”‘’.,!?]+$/, '')
-          .trim();
-        if (!token) return;
-        if (!/^[A-Za-z]+(?:[-'][A-Za-z]+)*$/.test(token)) return;
-        const letterCount = (token.match(/[A-Za-z]/g) || []).length;
-        if (letterCount < minLetters) return;
-        const normalized = token.toLowerCase();
-        if (OCR_PROSE_NOISE.has(normalized)) return;
-        if (!seen.has(normalized)) {
-          seen.add(normalized);
-          filteredWords.push(normalized);
-        }
-      }
-
-      if (tesseractData && Array.isArray(tesseractData.words) && tesseractData.words.length > 0) {
-        for (const w of tesseractData.words) {
-          acceptCandidate(w && w.text, typeof w?.confidence === 'number' ? w.confidence : 100);
-        }
-      }
-
-      if (filteredWords.length === 0 && tesseractData && typeof tesseractData.text === 'string') {
-        const roughTokens = tesseractData.text.split(/[\r\n\s,;/|]+/);
-        for (const tok of roughTokens) {
-          acceptCandidate(tok, 100);
-        }
-      }
-
-      return filteredWords;
-    }
-
-    async function extractWordsFromImageWithLocalOcr(file, onProgressText) {
-      const resizedUrl = await resizeImageToDataUrl(file, 1600, 0.85);
-      const TesseractLib = await loadTesseractJs();
-      const result = await TesseractLib.recognize(resizedUrl, 'eng', {
-        logger: (m) => {
-          if (onProgressText && m && m.status) {
-            const pct = typeof m.progress === 'number' ? ` (${Math.round(m.progress * 100)}%)` : '';
-            onProgressText(`Browser OCR: ${m.status}${pct}...`);
-          }
-        }
-      });
-      return filterLocalOcrResult(result && result.data ? result.data : null, 60, 2);
-    }
-
     function toggleBulkPopup(forceOpen = null) {
       const popup = document.getElementById('bulkEntriesPopup');
       if (!popup) return;
@@ -2066,6 +1990,11 @@
     }
 
     function triggerPhotoOcr() {
+      if (!hasAnyAiKey()) {
+        document.getElementById('settingsModal').style.display = 'block';
+        setStatus('Please enter at least one AI API key in Settings to use Photo / File OCR.');
+        return;
+      }
       const input = document.getElementById('ocrFileInput');
       input.value = '';
       input.click();
@@ -2227,34 +2156,22 @@
     async function handleOcrFileSelected(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
+      if (!hasAnyAiKey()) {
+        document.getElementById('settingsModal').style.display = 'block';
+        setStatus('Please enter at least one AI API key in Settings to use Photo / File OCR.');
+        return;
+      }
+
       const photoBtn = document.getElementById('photoOcrBtn');
       const ocrStatus = document.getElementById('ocrStatusText');
       const textarea = document.getElementById('bulkTextarea');
       if (photoBtn) photoBtn.disabled = true;
-
-      let words = [];
-      let usedBrowserOcr = false;
+      ocrStatus.textContent = 'Scanning image with AI OCR...';
 
       try {
-        if (hasAnyAiKey()) {
-          ocrStatus.textContent = 'Scanning image with AI OCR...';
-          try {
-            words = await extractWordsFromImageWithAi(file);
-          } catch {
-            words = [];
-          }
-        }
-
+        const words = await extractWordsFromImageWithAi(file);
         if (!words.length) {
-          usedBrowserOcr = true;
-          ocrStatus.textContent = 'AI OCR unavailable — running filtered browser OCR...';
-          words = await extractWordsFromImageWithLocalOcr(file, (msg) => {
-            if (ocrStatus) ocrStatus.textContent = msg;
-          });
-        }
-
-        if (!words.length) {
-          ocrStatus.textContent = 'No clean words detected (2+ letters, confidence ≥ 60%) — try a clearer photo or type manually.';
+          ocrStatus.textContent = 'No words detected in image — try a clearer photo or type manually.';
           return;
         }
 
@@ -2285,12 +2202,10 @@
         toggleBulkPopup(true);
         textarea.focus();
         const skipNote = skippedAlreadyInBook > 0 ? ` (skipped ${skippedAlreadyInBook} already in Vocab Book)` : '';
-        ocrStatus.textContent = usedBrowserOcr
-          ? `Browser OCR added ${uniqueNewWords.length} new item(s)${skipNote} — review and tap Add All Words.`
-          : `Added ${uniqueNewWords.length} new item(s) to box${skipNote} for confirmation.`;
+        ocrStatus.textContent = `Added ${uniqueNewWords.length} new item(s) to box${skipNote} for confirmation.`;
       } catch (err) {
-        console.error('OCR error:', err);
-        ocrStatus.textContent = `OCR error: ${err.message}`;
+        console.error('AI OCR error:', err);
+        ocrStatus.textContent = `AI OCR failed: ${err.message}`;
       } finally {
         if (photoBtn) photoBtn.disabled = false;
       }
@@ -2513,35 +2428,49 @@ Respond ONLY with a valid JSON array of objects in the exact same order. Every v
       if (list) list.innerHTML = '';
     }
 
-    async function generateExampleForChosenSense(word, sense) {
+    async function generateDetailsForChosenSense(word, sense) {
       const labelType = isPhraseTerm(word) ? 'phrase' : (sense.pos || 'word');
-      const prompt = `Write ONE natural English example sentence for "${word}" (${labelType}) that clearly matches THIS specific meaning:
+      const prompt = `For the English ${labelType} "${word}" with THIS chosen meaning:
 - Traditional Chinese meaning: ${sense.chinese}
 - English sense: ${sense.definition}
-Return ONLY the single English example sentence with no quotes or extra commentary.`;
+Respond ONLY with a valid JSON object containing:
+{"example":"<one natural English sentence using '${word}' that clearly matches this exact meaning>","collocations":"<2-3 common pairings for this sense>"}`;
 
-      const raw = await callUnifiedAiText(prompt, 160);
-      return sanitizeField(raw.replace(/^["']|["']$/g, ''));
+      const raw = await callUnifiedAiText(prompt, 260);
+      const cleaned = String(raw || '')
+        .trim()
+        .replace(/^```(?:json|text)?\s*/i, '')
+        .replace(/```\s*$/i, '')
+        .trim();
+      const match = cleaned.match(/\{[\s\S]*\}/);
+      if (!match) {
+        return { example: '', collocations: '' };
+      }
+      const parsed = JSON.parse(match[0]);
+      return {
+        example: sanitizeField(parsed.example),
+        collocations: sanitizeField(parsed.collocations, { trad: true })
+      };
     }
 
-    async function fetchMultipleMeaningsForWord(word, preferredPos = '') {
+    async function fetchMeaningsOnlyForWord(word, preferredPos = '') {
       const phraseMode = isPhraseTerm(word);
       const posHint = phraseMode
         ? ' (this is a multi-word phrase, so set "pos" to "phrase")'
         : (preferredPos && preferredPos !== 'word' ? ` (focus especially on ${preferredPos} senses if applicable)` : '');
       const prompt = `List 2 to 4 distinct meanings of the English ${phraseMode ? 'phrase' : 'word'} "${word}"${posHint}.
-Respond ONLY with a valid JSON array of objects. Each object represents one distinct meaning and MUST include an example sentence written specifically for THAT meaning:
-[{"pos":"${phraseMode ? 'phrase' : 'noun/verb/adjective/adverb/phrase'}","chinese":"<Traditional Chinese meaning for this sense>","definition":"<concise English definition for this sense>","example":"<one natural English sentence demonstrating this specific sense>","collocations":"<2-3 common pairings for this sense>"}]`;
+Do NOT write example sentences yet. Respond ONLY with a valid JSON array of objects:
+[{"pos":"${phraseMode ? 'phrase' : 'noun/verb/adjective/adverb/phrase'}","chinese":"<Traditional Chinese meaning for this sense>","definition":"<concise English definition for this sense>"}]`;
 
-      const raw = await callUnifiedAiText(prompt, 1200);
+      const raw = await callUnifiedAiText(prompt, 700);
       const arr = parseJsonArrayLoose(raw);
       return arr.map(item => ({
         word,
         pos: resolveEntryPos(word, item.pos || preferredPos),
         chinese: sanitizeField(extractChinese(item), { trad: true }),
         definition: sanitizeField(item.definition),
-        example: sanitizeField(item.example),
-        collocations: sanitizeField(item.collocations, { trad: true })
+        example: '',
+        collocations: ''
       })).filter(s => s.chinese || s.definition);
     }
 
@@ -2561,10 +2490,9 @@ Respond ONLY with a valid JSON array of objects. Each object represents one dist
           <button type="button" class="meaning-choice-btn" onclick="confirmChosenMeaning(${idx})">
             <div class="meaning-choice-top">
               <span>${idx + 1}. ${escapeHTML(sense.chinese || 'Meaning')} <span class="${posClass}" style="margin-left:4px;">${escapeHTML(displayPos)}</span></span>
-              <span style="color:var(--primary); font-size:0.82rem;">Select →</span>
+              <span style="color:var(--primary); font-size:0.82rem;">Choose & Generate →</span>
             </div>
             ${sense.definition ? `<div class="meaning-choice-sub">${escapeHTML(sense.definition)}</div>` : ''}
-            ${sense.example ? `<div class="meaning-choice-sub" style="font-style:italic;">Example: ${escapeHTML(sense.example)}</div>` : ''}
           </button>
         `;
       }).join('');
@@ -2582,23 +2510,20 @@ Respond ONLY with a valid JSON array of objects. Each object represents one dist
       const taskId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       backgroundTasks.set(taskId, `${word} (${chosen.chinese || resolvedPos})`);
       renderBackgroundQueue();
-      setStatus(`Saving "${word}" (${chosen.chinese || resolvedPos})...`);
+      setStatus(`Generating example sentence for "${word}" (${chosen.chinese || resolvedPos})...`);
 
       try {
-        let finalExample = chosen.example;
-        if (!finalExample) {
-          finalExample = await generateExampleForChosenSense(word, { ...chosen, pos: resolvedPos });
-        }
+        const details = await generateDetailsForChosenSense(word, { ...chosen, pos: resolvedPos });
         const saved = saveGeneratedEntry({
           word,
           pos: resolvedPos,
           chinese: chosen.chinese,
           definition: chosen.definition,
-          example: finalExample,
-          collocations: chosen.collocations
+          example: details.example,
+          collocations: details.collocations
         }, word, resolvedPos, meta);
 
-        setStatus(`Saved & flagged "${saved.word}" (${saved.chinese || saved.pos}) with matching example sentence!`);
+        setStatus(`Saved & flagged "${saved.word}" (${saved.chinese || saved.pos})!`);
       } catch (err) {
         setStatus(`Error saving "${word}": ${err.message}`);
       } finally {
@@ -3590,7 +3515,7 @@ Return ONLY the sentence text.`;
 
       (async () => {
         try {
-          const senses = await fetchMultipleMeaningsForWord(cleanWord, resolvedChosenForm);
+          const senses = await fetchMeaningsOnlyForWord(cleanWord, resolvedChosenForm);
           if (!senses || !senses.length) {
             throw new Error('AI returned no valid meanings.');
           }
@@ -3598,17 +3523,14 @@ Return ONLY the sentence text.`;
           if (senses.length === 1) {
             const single = senses[0];
             const finalPos = resolveEntryPos(cleanWord, single.pos || resolvedChosenForm);
-            let finalExample = single.example;
-            if (!finalExample) {
-              finalExample = await generateExampleForChosenSense(cleanWord, { ...single, pos: finalPos });
-            }
+            const details = await generateDetailsForChosenSense(cleanWord, { ...single, pos: finalPos });
             const saved = saveGeneratedEntry({
               word: cleanWord,
               pos: finalPos,
               chinese: single.chinese,
               definition: single.definition,
-              example: finalExample,
-              collocations: single.collocations
+              example: details.example,
+              collocations: details.collocations
             }, cleanWord, finalPos, { isDaily, dailyDate, syncKey: addedForSyncKey });
 
             setStatus(`Finished & flagged "${saved.word}" (${saved.chinese || saved.pos})!`);
