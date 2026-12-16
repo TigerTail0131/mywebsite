@@ -939,21 +939,22 @@
     const BASE_VOCAB_STORAGE_KEY = 'my_vocab_list';
     const BASE_QUEUE_STORAGE_KEY = 'vocab_quiz_queue_v1';
     const BASE_DAILY_PLAN_STORAGE_KEY = 'vocab_daily_plan_v1';
-    const BULK_BATCH_SIZE = 4;
+    const BULK_BATCH_SIZE = 8;
+    const BULK_CONCURRENCY = 2;
 
     const OPENROUTER_FREE_TEXT_MODELS = [
-      'openrouter/free',
       'google/gemma-4-26b-a4b-it:free',
-      'google/gemma-4-31b-it:free',
       'nvidia/nemotron-3.5-lightning:free',
-      'nvidia/nemotron-3-ultra-550b-a55b:free'
-    ];
-    const OPENROUTER_FREE_VISION_MODELS = [
-      'nvidia/nemotron-3.5-super-vl:free',
       'google/gemma-4-31b-it:free',
-      'google/gemma-4-26b-a4b-it:free',
       'openrouter/free'
     ];
+    const OPENROUTER_FREE_VISION_MODELS = [
+      'google/gemma-4-26b-a4b-it:free',
+      'nvidia/nemotron-3.5-super-vl:free',
+      'google/gemma-4-31b-it:free',
+      'openrouter/free'
+    ];
+    let preferredFastModel = '';
 
     function normalizeVocabKey(text) {
       return String(text || '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -986,11 +987,13 @@
         return alert('Please enter a valid OpenRouter API key.');
       }
       localStorage.setItem('openrouter_api_key', orKey);
+      preferredFastModel = '';
       setStatus('Saved OpenRouter API key locally!');
     }
 
     function clearOpenRouterKey() {
       localStorage.removeItem('openrouter_api_key');
+      preferredFastModel = '';
       const inputEl = document.getElementById('apiKeyInput');
       if (inputEl) inputEl.value = '';
       setStatus('Cleared OpenRouter API key.');
@@ -1005,7 +1008,7 @@
       };
     }
 
-    async function callChatEndpoint(endpoint, apiKey, model, messages, maxTokens = 900, extraHeaders = {}, timeoutMs = 15000) {
+    async function callChatEndpoint(endpoint, apiKey, model, messages, maxTokens = 900, extraHeaders = {}, timeoutMs = 8000) {
       const cleanKey = String(apiKey || '').trim();
       if (!cleanKey) throw new Error('Missing OpenRouter API key');
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -1021,6 +1024,8 @@
           body: JSON.stringify({
             model,
             max_tokens: maxTokens,
+            temperature: 0.2,
+            reasoning: { enabled: false },
             messages
           }),
           signal: controller ? controller.signal : undefined
@@ -1028,7 +1033,7 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.error) {
           const rawDetail = data?.error?.metadata?.raw
-            ? ` (${String(data.error.metadata.raw).slice(0, 140)})`
+            ? ` (${String(data.error.metadata.raw).slice(0, 120)})`
             : '';
           const msg = typeof data?.error === 'string'
             ? data.error
@@ -1059,35 +1064,83 @@
       }
     }
 
-    async function callUnifiedAiText(prompt, maxTokens = 900, timeoutMs = 15000) {
+    function getOrderedTextModels() {
+      if (!preferredFastModel) return OPENROUTER_FREE_TEXT_MODELS;
+      return [preferredFastModel, ...OPENROUTER_FREE_TEXT_MODELS.filter(m => m !== preferredFastModel)];
+    }
+
+    function racePromisesFirstSuccess(promises) {
+      return new Promise((resolve, reject) => {
+        let pending = promises.length;
+        const errors = [];
+        if (pending === 0) return reject(new Error('No models to call.'));
+        promises.forEach(p => {
+          Promise.resolve(p).then(
+            val => resolve(val),
+            err => {
+              errors.push(err);
+              pending -= 1;
+              if (pending === 0) {
+                reject(errors[0] || new Error('All parallel AI requests failed.'));
+              }
+            }
+          );
+        });
+      });
+    }
+
+    async function callUnifiedAiText(prompt, maxTokens = 900, timeoutMs = 8000) {
       const apiKey = getOpenRouterApiKey();
       if (!apiKey) {
         throw new Error('No OpenRouter API key configured.');
       }
       const messages = [{ role: 'user', content: prompt }];
-      const errors = [];
+      const models = getOrderedTextModels();
+      const headers = extractOpenRouterSafeHeaders();
 
-      for (let i = 0; i < OPENROUTER_FREE_TEXT_MODELS.length; i++) {
-        try {
-          return await callChatEndpoint(
-            'https://openrouter.ai/api/v1/chat/completions',
-            apiKey,
-            OPENROUTER_FREE_TEXT_MODELS[i],
-            messages,
-            maxTokens,
-            extractOpenRouterSafeHeaders(),
-            timeoutMs
-          );
-        } catch (err) {
-          errors.push(`OpenRouter: ${err.message}`);
-          if (i < OPENROUTER_FREE_TEXT_MODELS.length - 1) await sleepMs(250);
+      // Race top 2 fastest models in parallel so a slow/queued provider never stalls the user
+      const primaryPair = models.slice(0, 2);
+      try {
+        const winner = await racePromisesFirstSuccess(
+          primaryPair.map(async m => {
+            const text = await callChatEndpoint(
+              'https://openrouter.ai/api/v1/chat/completions',
+              apiKey,
+              m,
+              messages,
+              maxTokens,
+              headers,
+              timeoutMs
+            );
+            preferredFastModel = m;
+            return text;
+          })
+        );
+        return winner;
+      } catch (firstErr) {
+        const remaining = models.slice(2);
+        const errors = [firstErr.message];
+        for (const m of remaining) {
+          try {
+            const text = await callChatEndpoint(
+              'https://openrouter.ai/api/v1/chat/completions',
+              apiKey,
+              m,
+              messages,
+              maxTokens,
+              headers,
+              timeoutMs
+            );
+            preferredFastModel = m;
+            return text;
+          } catch (err) {
+            errors.push(err.message);
+          }
         }
+        const combinedErr = new Error(errors[errors.length - 1] || 'OpenRouter request failed.');
+        combinedErr.allProviderErrors = errors;
+        throw combinedErr;
       }
-
-      const summary = errors.length ? errors[errors.length - 1] : 'OpenRouter request failed.';
-      const combinedErr = new Error(summary);
-      combinedErr.allProviderErrors = errors;
-      throw combinedErr;
     }
 
     async function testAllConfiguredAiKeys() {
@@ -1103,9 +1156,10 @@
       }
 
       if (btn) btn.disabled = true;
-      resultsBox.innerHTML = `⏳ Testing OpenRouter API...`;
+      resultsBox.innerHTML = `⏳ Testing OpenRouter speed...`;
 
-      const pingMessages = [{ role: 'user', content: 'Reply with ONLY the word OK.' }];
+      const t0 = performance.now();
+      const pingMessages = [{ role: 'user', content: 'Reply with OK.' }];
       let orOk = false;
       let workingModel = '';
       let sampleReply = '';
@@ -1118,12 +1172,13 @@
             apiKey,
             m,
             pingMessages,
-            20,
+            12,
             extractOpenRouterSafeHeaders(),
-            10000
+            7000
           );
           orOk = true;
           workingModel = m;
+          preferredFastModel = m;
           sampleReply = out.trim().slice(0, 30);
           break;
         } catch (err) {
@@ -1131,8 +1186,9 @@
         }
       }
 
+      const elapsedSec = ((performance.now() - t0) / 1000).toFixed(2);
       if (orOk) {
-        resultsBox.innerHTML = `<div>✅ <strong>OpenRouter (${escapeHTML(workingModel)}):</strong> Working (${escapeHTML(sampleReply)})</div>`;
+        resultsBox.innerHTML = `<div>✅ <strong>OpenRouter (${escapeHTML(workingModel)}):</strong> Working in ${elapsedSec}s (${escapeHTML(sampleReply)})</div>`;
       } else {
         const tip = orErrors.some(e => e.toLowerCase().includes('data policy') || e.toLowerCase().includes('no endpoints'))
           ? ' — Tip: Enable free model logging in openrouter.ai/settings/privacy.'
@@ -1902,7 +1958,7 @@
       input.click();
     }
 
-    function resizeImageToDataUrl(file, maxWidth = 1800, quality = 0.85) {
+    function resizeImageToDataUrl(file, maxWidth = 1600, quality = 0.82) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error('Could not read image file.'));
@@ -1971,7 +2027,7 @@
     }
 
     async function extractWordsFromImageWithAi(file) {
-      const imageUrl = await resizeImageToDataUrl(file, 1800, 0.85);
+      const imageUrl = await resizeImageToDataUrl(file, 1600, 0.82);
       const apiKey = getOpenRouterApiKey();
       if (!apiKey) throw new Error('Missing OpenRouter API key.');
       const visionMessages = [
@@ -1980,7 +2036,7 @@
           content: [
             {
               type: 'text',
-              text: 'Extract every English vocabulary word or multi-word phrase visible in this image. Return ONLY a valid JSON array of strings like ["word1","multi-word phrase"]. Do not include explanations, headings, or markdown.'
+              text: 'Extract every English vocabulary word or multi-word phrase visible in this image. Return ONLY a valid JSON array of strings like ["word1","multi-word phrase"]. No markdown.'
             },
             {
               type: 'image_url',
@@ -1998,9 +2054,9 @@
             apiKey,
             OPENROUTER_FREE_VISION_MODELS[i],
             visionMessages,
-            1600,
+            1200,
             extractOpenRouterSafeHeaders(),
-            15000
+            12000
           );
           const words = parseOcrWordsFromText(raw);
           if (words.length > 0) return words;
@@ -2008,7 +2064,6 @@
         } catch (err) {
           lastError = err;
         }
-        if (i < OPENROUTER_FREE_VISION_MODELS.length - 1) await sleepMs(300);
       }
 
       throw lastError || new Error('AI OCR failed.');
@@ -2162,10 +2217,10 @@
     }
 
     async function fetchDictionaryBatch(wordsChunk) {
-      const prompt = `Return ONLY a compact JSON array for these English words/phrases: ${JSON.stringify(wordsChunk)}.
-Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped (no raw newlines inside strings):
-[{"word":"...","pos":"noun/verb/adjective/adverb/phrase","chinese":"<Traditional Chinese>","definition":"<short English meaning>","example":"<short natural sentence>","collocations":"<2 short pairings>"}]`;
-      const raw = await callUnifiedAiText(prompt, 1400, 14000);
+      const prompt = `JSON array ONLY for ${JSON.stringify(wordsChunk)} ("pos":"phrase" if multi-word):
+[{"word":"...","pos":"noun/verb/adjective/adverb/phrase","chinese":"繁體中文","definition":"concise English","example":"short natural sentence","collocations":"2 common pairings"}]`;
+      const maxTok = Math.min(1800, 160 * wordsChunk.length + 120);
+      const raw = await callUnifiedAiText(prompt, maxTok, 9000);
       return repairAndParseJsonArray(raw);
     }
 
@@ -2251,92 +2306,91 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
         return;
       }
 
-      const totalCallsEstimate = Math.ceil(uniqueWordsToProcess.length / BULK_BATCH_SIZE);
+      const tStart = performance.now();
+      const chunks = [];
+      for (let i = 0; i < uniqueWordsToProcess.length; i += BULK_BATCH_SIZE) {
+        chunks.push(uniqueWordsToProcess.slice(i, i + BULK_BATCH_SIZE));
+      }
+
       let aiSavedCount = 0;
+      let completedChunks = 0;
       const failedWords = [];
       let lastAiErrorMsg = '';
       const taskId = `bulk_${Date.now()}`;
       backgroundTasks.set(taskId, `Bulk (${uniqueWordsToProcess.length} items)`);
       renderBackgroundQueue();
+      setStatus(`Generating ${uniqueWordsToProcess.length} entry/entries in ${chunks.length} batch(es)...`);
 
-      try {
-        for (let i = 0; i < uniqueWordsToProcess.length; i += BULK_BATCH_SIZE) {
-          const chunk = uniqueWordsToProcess.slice(i, i + BULK_BATCH_SIZE);
-          const batchNum = Math.floor(i / BULK_BATCH_SIZE) + 1;
-          setStatus(`Batch ${batchNum}/${totalCallsEstimate}: generating ${chunk.length} entry/entries...`);
-
-          let batchData = null;
+      async function runSingleChunk(chunk) {
+        let batchData = null;
+        try {
+          batchData = await fetchDictionaryBatch(chunk);
+        } catch (err) {
+          lastAiErrorMsg = err.message;
           try {
             batchData = await fetchDictionaryBatch(chunk);
-          } catch (err) {
-            lastAiErrorMsg = err.message;
-            await sleepMs(450);
+          } catch (err2) {
+            lastAiErrorMsg = err2.message;
+          }
+        }
+
+        if (Array.isArray(batchData) && batchData.length > 0) {
+          const mapByWord = new Map();
+          batchData.forEach(entry => {
+            if (entry && entry.word) {
+              mapByWord.set(normalizeVocabKey(entry.word), entry);
+            }
+          });
+
+          const matchedChunk = new Set();
+          for (let idx = 0; idx < chunk.length; idx++) {
+            const word = chunk[idx];
+            const normKey = normalizeVocabKey(word);
+            const matched = mapByWord.get(normKey) || (!mapByWord.size && batchData[idx] ? batchData[idx] : null);
+            if (matched) {
+              const defaultPos = isPhraseTerm(word) ? 'phrase' : 'word';
+              saveGeneratedEntry(matched, word, defaultPos, { ...meta, syncKey: addedForSyncKey }, { deferRender: true });
+              aiSavedCount += 1;
+              matchedChunk.add(normKey);
+            }
+          }
+
+          const missingInChunk = chunk.filter(w => !matchedChunk.has(normalizeVocabKey(w)));
+          if (missingInChunk.length > 0) {
             try {
-              batchData = await fetchDictionaryBatch(chunk);
-            } catch (err2) {
-              lastAiErrorMsg = err2.message;
-            }
-          }
-
-          if (Array.isArray(batchData) && batchData.length > 0) {
-            const mapByWord = new Map();
-            batchData.forEach(entry => {
-              if (entry && entry.word) {
-                mapByWord.set(normalizeVocabKey(entry.word), entry);
-              }
-            });
-
-            const matchedChunk = new Set();
-            for (let idx = 0; idx < chunk.length; idx++) {
-              const word = chunk[idx];
-              const normKey = normalizeVocabKey(word);
-              const matched = mapByWord.get(normKey) || (!mapByWord.size && batchData[idx] ? batchData[idx] : null);
-              if (matched) {
-                const defaultPos = isPhraseTerm(word) ? 'phrase' : 'word';
-                saveGeneratedEntry(matched, word, defaultPos, { ...meta, syncKey: addedForSyncKey }, { deferRender: true });
-                aiSavedCount += 1;
-                matchedChunk.add(normKey);
-              }
-            }
-
-            for (const word of chunk) {
-              const normKey = normalizeVocabKey(word);
-              if (matchedChunk.has(normKey)) continue;
-              try {
-                const singleArr = await fetchDictionaryBatch([word]);
-                if (singleArr && singleArr[0]) {
+              const retryArr = await fetchDictionaryBatch(missingInChunk);
+              const retryMap = new Map();
+              (retryArr || []).forEach(e => {
+                if (e && e.word) retryMap.set(normalizeVocabKey(e.word), e);
+              });
+              missingInChunk.forEach((word, idx) => {
+                const matched = retryMap.get(normalizeVocabKey(word)) || (retryArr && retryArr[idx]);
+                if (matched) {
                   const defaultPos = isPhraseTerm(word) ? 'phrase' : 'word';
-                  saveGeneratedEntry(singleArr[0], word, defaultPos, { ...meta, syncKey: addedForSyncKey }, { deferRender: true });
+                  saveGeneratedEntry(matched, word, defaultPos, { ...meta, syncKey: addedForSyncKey }, { deferRender: true });
                   aiSavedCount += 1;
                 } else {
                   failedWords.push(word);
                 }
-              } catch (singleErr) {
-                lastAiErrorMsg = singleErr.message;
-                failedWords.push(word);
-              }
-            }
-          } else {
-            for (const word of chunk) {
-              try {
-                const singleArr = await fetchDictionaryBatch([word]);
-                if (singleArr && singleArr[0]) {
-                  const defaultPos = isPhraseTerm(word) ? 'phrase' : 'word';
-                  saveGeneratedEntry(singleArr[0], word, defaultPos, { ...meta, syncKey: addedForSyncKey }, { deferRender: true });
-                  aiSavedCount += 1;
-                } else {
-                  failedWords.push(word);
-                }
-              } catch (singleErr) {
-                lastAiErrorMsg = singleErr.message;
-                failedWords.push(word);
-              }
+              });
+            } catch (singleErr) {
+              lastAiErrorMsg = singleErr.message;
+              failedWords.push(...missingInChunk);
             }
           }
+        } else {
+          failedWords.push(...chunk);
+        }
 
-          if (i + BULK_BATCH_SIZE < uniqueWordsToProcess.length) {
-            await sleepMs(350);
-          }
+        completedChunks += 1;
+        saveLocalAndRender();
+        setStatus(`Completed batch ${completedChunks}/${chunks.length} (${aiSavedCount}/${uniqueWordsToProcess.length} saved)...`);
+      }
+
+      try {
+        for (let i = 0; i < chunks.length; i += BULK_CONCURRENCY) {
+          const wave = chunks.slice(i, i + BULK_CONCURRENCY);
+          await Promise.all(wave.map(c => runSingleChunk(c)));
         }
       } finally {
         backgroundTasks.delete(taskId);
@@ -2344,14 +2398,15 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
         saveLocalAndRender();
       }
 
+      const elapsedSec = ((performance.now() - tStart) / 1000).toFixed(1);
       const skipSummary = skippedExistingCount > 0
         ? ` (skipped ${skippedExistingCount} already in Vocab Book)`
         : '';
 
       if (failedWords.length > 0) {
-        setStatus(`Added ${aiSavedCount} via AI; ${failedWords.length} failed (${lastAiErrorMsg || 'AI error'})${skipSummary}.`);
+        setStatus(`Added ${aiSavedCount} in ${elapsedSec}s; ${failedWords.length} failed (${lastAiErrorMsg || 'AI error'})${skipSummary}.`);
       } else {
-        setStatus(`Added ${aiSavedCount} new entry/entries in ${totalCallsEstimate} batch(es)${skipSummary}!`);
+        setStatus(`Added ${aiSavedCount} new entry/entries in ${elapsedSec}s${skipSummary}!`);
       }
     }
 
@@ -2417,13 +2472,10 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
 
     async function generateDetailsForChosenSense(word, sense) {
       const labelType = isPhraseTerm(word) ? 'phrase' : (sense.pos || 'word');
-      const prompt = `For the English ${labelType} "${word}" with THIS chosen meaning:
-- Traditional Chinese meaning: ${sense.chinese}
-- English sense: ${sense.definition}
-Respond ONLY with a valid JSON object containing:
-{"example":"<one natural English sentence using '${word}' that clearly matches this exact meaning>","collocations":"<2-3 common pairings for this sense>"}`;
+      const prompt = `JSON ONLY for English ${labelType} "${word}" (${sense.chinese} / ${sense.definition}):
+{"example":"one natural sentence using '${word}' in this sense","collocations":"2 common pairings"}`;
 
-      const raw = await callUnifiedAiText(prompt, 260, 12000);
+      const raw = await callUnifiedAiText(prompt, 180, 7500);
       const cleaned = String(raw || '')
         .trim()
         .replace(/<think>[\s\S]*?<\/think>/gi, '')
@@ -2444,13 +2496,12 @@ Respond ONLY with a valid JSON object containing:
     async function fetchMeaningsOnlyForWord(word, preferredPos = '') {
       const phraseMode = isPhraseTerm(word);
       const posHint = phraseMode
-        ? ' (this is a multi-word phrase, so set "pos" to "phrase")'
-        : (preferredPos && preferredPos !== 'word' ? ` (focus especially on ${preferredPos} senses if applicable)` : '');
-      const prompt = `List 2 to 4 distinct meanings of the English ${phraseMode ? 'phrase' : 'word'} "${word}"${posHint}.
-Do NOT write example sentences yet. Respond ONLY with a valid JSON array of objects:
-[{"pos":"${phraseMode ? 'phrase' : 'noun/verb/adjective/adverb/phrase'}","chinese":"<Traditional Chinese meaning for this sense>","definition":"<concise English definition for this sense>"}]`;
+        ? ' ("pos":"phrase")'
+        : (preferredPos && preferredPos !== 'word' ? ` (focus on ${preferredPos})` : '');
+      const prompt = `JSON array ONLY of 1-3 distinct meanings of "${word}"${posHint}:
+[{"pos":"${phraseMode ? 'phrase' : 'noun/verb/adjective/adverb/phrase'}","chinese":"繁體中文","definition":"short English meaning"}]`;
 
-      const raw = await callUnifiedAiText(prompt, 700, 12000);
+      const raw = await callUnifiedAiText(prompt, 360, 7500);
       const arr = repairAndParseJsonArray(raw);
       return arr.map(item => ({
         word,
@@ -2633,12 +2684,9 @@ Do NOT write example sentences yet. Respond ONLY with a valid JSON array of obje
       const fallback = buildFallbackBlankSentence(item);
       if (!hasAnyAiKey()) return fallback;
       const displayPos = resolveEntryPos(item.word, item.pos);
-      const prompt = `Write ONE natural English sentence for a vocabulary quiz testing "${item.word}" (${displayPos}, meaning: ${item.definition || item.chinese || ''}).
-Replace "${item.word}" (or any inflected form of "${item.word}") with exactly "_____".
-Do not include the answer anywhere else in the sentence.
-Return ONLY the sentence text.`;
+      const prompt = `Write ONE natural English sentence testing "${item.word}" (${displayPos}, ${item.definition || item.chinese || ''}) with "${item.word}" replaced by "_____". Return ONLY the sentence.`;
       try {
-        const raw = await callUnifiedAiText(prompt, 180, 10000);
+        const raw = await callUnifiedAiText(prompt, 110, 6500);
         const targetEsc = escapeRegex(item.word);
         let sentence = raw.trim()
           .replace(/^["']|["']$/g, '')
@@ -3352,7 +3400,7 @@ Return ONLY the sentence text.`;
         ? [{ word: query, form: isPhraseTerm(query) ? 'phrase' : 'word' }]
         : [];
       renderCombinedDropdown(savedMatches, directOptions);
-      typingTimer = setTimeout(() => fetchPredictions(query, savedMatches), 200);
+      typingTimer = setTimeout(() => fetchPredictions(query, savedMatches), 180);
     }
 
     function renderCombinedDropdown(savedMatches, newOptions) {
