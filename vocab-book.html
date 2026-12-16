@@ -740,9 +740,9 @@
       </div>
       <div class="header-actions">
         <span id="syncStatusBadge" class="sync-badge">Local only</span>
-        <button class="btn btn-outline btn-sm" onclick="manualSync()" title="Sync now">🔄 Sync</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="manualSync()" title="Sync now">🔄 Sync</button>
         <a href="index.html" class="btn btn-outline btn-sm" title="Go to Home">🏠 Home</a>
-        <button class="btn btn-outline btn-sm" onclick="toggleSettingsModal()">⚙️ Settings</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleSettingsModal()">⚙️ Settings</button>
       </div>
     </header>
 
@@ -973,25 +973,30 @@
     const BASE_DELETED_IDS_STORAGE_KEY = 'vocab_deleted_ids_v1';
     const BASE_DIRTY_IDS_STORAGE_KEY = 'vocab_dirty_ids_v1';
     const BULK_BATCH_SIZE = 8;
-    const BULK_CONCURRENCY = 1;
     const MAX_EXTRA_CALLS = 1;
     const INTER_CALL_DELAY_MS = 550;
     const RATE_LIMIT_COOLDOWN_MS = 1800;
 
-    // NVIDIA-hosted fast free models first so HK users avoid Google AI Studio region blocks on call 1
+    // Prioritize fast, HK-compatible OpenRouter free models first
     const OPENROUTER_FREE_TEXT_MODELS = [
       'nvidia/nemotron-3.5-lightning:free',
+      'nvidia/nemotron-3-ultra-550b-a55b:free',
+      'openrouter/free',
       'google/gemma-4-26b-a4b-it:free',
-      'google/gemma-4-31b-it:free',
-      'nvidia/nemotron-3.5-super-vl:free'
+      'google/gemma-4-31b-it:free'
     ];
     const OPENROUTER_FREE_VISION_MODELS = [
       'nvidia/nemotron-3.5-super-vl:free',
+      'openrouter/free',
       'google/gemma-4-31b-it:free',
       'google/gemma-4-26b-a4b-it:free'
     ];
     let preferredFastModel = '';
     let lastApiCallTimestamp = 0;
+
+    function sleepMs(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
 
     function normalizeVocabKey(text) {
       return String(text || '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -1021,7 +1026,8 @@
     function saveAiKeys() {
       const orKey = document.getElementById('apiKeyInput').value.trim();
       if (!orKey) {
-        return alert('Please enter a valid OpenRouter API key.');
+        setStatus('Please enter a valid OpenRouter API key.');
+        return;
       }
       localStorage.setItem('openrouter_api_key', orKey);
       setStatus('Saved OpenRouter API key locally!');
@@ -1043,6 +1049,17 @@
       };
     }
 
+    function isDailyRateLimitError(err) {
+      const msg = String((err && err.message) || err || '').toLowerCase();
+      return (
+        msg.includes('free-models-per-day') ||
+        msg.includes('daily limit') ||
+        msg.includes('401') ||
+        msg.includes('invalid api key') ||
+        msg.includes('user not found')
+      );
+    }
+
     function isRateLimitOrCongestionError(err) {
       const msg = String((err && err.message) || err || '').toLowerCase();
       return (
@@ -1058,8 +1075,7 @@
       );
     }
 
-    // Region-blocked or model-incompatible errors skip immediately to the next model
-    function isRegionOrModelUnavailableError(err) {
+    function isRegionOrEmptyResponseError(err) {
       const msg = String((err && err.message) || err || '').toLowerCase();
       return (
         msg.includes('not available in your region') ||
@@ -1068,18 +1084,8 @@
         msg.includes('404') ||
         msg.includes('no endpoints found') ||
         msg.includes('does not support') ||
-        msg.includes('not a valid model')
-      );
-    }
-
-    function isDailyQuotaOrAuthError(err) {
-      const msg = String((err && err.message) || err || '').toLowerCase();
-      return (
-        msg.includes('free-models-per-day') ||
-        msg.includes('daily limit') ||
-        msg.includes('401') ||
-        msg.includes('invalid api key') ||
-        msg.includes('user not found')
+        msg.includes('not a valid model') ||
+        msg.includes('empty_response')
       );
     }
 
@@ -1170,7 +1176,7 @@
       const models = buildOrderedTextModels().slice(0, 1 + MAX_EXTRA_CALLS);
       const errors = [];
 
-      // Primary attempt + at most MAX_EXTRA_CALLS (1) fallback call
+      // Strict budget: 1 initial attempt + at most MAX_EXTRA_CALLS (1) fallback attempt
       for (let i = 0; i < models.length; i++) {
         const m = models[i];
         try {
@@ -1190,10 +1196,10 @@
           if (preferredFastModel === m) {
             preferredFastModel = '';
           }
-          if (isDailyQuotaOrAuthError(err)) {
-            throw new Error(`${err.message} (OpenRouter free daily quota resets at 00:00 UTC / 8:00 AM HKT.)`);
+          if (isDailyRateLimitError(err)) {
+            throw new Error(`${err.message} — Daily free quota resets at 00:00 UTC (8:00 AM HKT).`);
           }
-          if (!isRegionOrModelUnavailableError(err) && isRateLimitOrCongestionError(err) && i < models.length - 1) {
+          if (!isRegionOrEmptyResponseError(err) && isRateLimitOrCongestionError(err) && i < models.length - 1) {
             await sleepMs(RATE_LIMIT_COOLDOWN_MS);
           }
         }
@@ -1246,10 +1252,10 @@
           break;
         } catch (err) {
           orErrors.push(err.message);
-          if (isDailyQuotaOrAuthError(err)) {
+          if (isDailyRateLimitError(err)) {
             break;
           }
-          if (!isRegionOrModelUnavailableError(err) && isRateLimitOrCongestionError(err) && i < testOrder.length - 1) {
+          if (!isRegionOrEmptyResponseError(err) && isRateLimitOrCongestionError(err) && i < testOrder.length - 1) {
             await sleepMs(RATE_LIMIT_COOLDOWN_MS);
           }
         }
@@ -1259,9 +1265,9 @@
       if (orOk) {
         resultsBox.innerHTML = `<div>✅ <strong>OpenRouter (${escapeHTML(workingModel)}):</strong> Working in ${elapsedSec}s (${escapeHTML(sampleReply)})</div>`;
       } else {
-        const isDailyLimit = orErrors.some(e => e.toLowerCase().includes('free-models-per-day') || e.toLowerCase().includes('daily limit'));
+        const isDailyLimit = orErrors.some(e => isDailyRateLimitError(e));
         const tip = isDailyLimit
-          ? ' — Free daily limit reached (resets at 00:00 UTC / 8:00 AM HKT).'
+          ? ' — Daily free limit resets at 00:00 UTC (8:00 AM HKT).'
           : orErrors.some(e => e.toLowerCase().includes('data policy') || e.toLowerCase().includes('no endpoints'))
             ? ' — Tip: Enable free model logging in openrouter.ai/settings/privacy.'
             : '';
@@ -1933,7 +1939,7 @@
       if (!input) return;
       const nextWord = input.value.trim().replace(/\s+/g, ' ');
       if (!nextWord) {
-        alert('Entry cannot be empty.');
+        setStatus('Scheduled entry cannot be empty.');
         return;
       }
       dailyPlan.queue = dailyPlan.queue.map(item =>
@@ -2051,8 +2057,6 @@
     async function deleteSelectedWords() {
       const idsToDelete = Array.from(selectedWordIds);
       if (!idsToDelete.length) return;
-      const confirmed = confirm(`Delete ${idsToDelete.length} selected entry/entries? This cannot be undone.`);
-      if (!confirmed) return;
       const activeSyncKey = getSyncConfig().syncKey;
       const deleteSet = new Set(idsToDelete.map(Number));
       if (armedDeleteId !== null && deleteSet.has(Number(armedDeleteId))) {
@@ -2132,8 +2136,101 @@
         alertEl.classList.add('visible');
       }
     }
+
+    function triggerPhotoOcr() {
+      if (!hasAnyAiKey()) {
+        document.getElementById('settingsModal').style.display = 'block';
+        setStatus('Please enter your OpenRouter API key in Settings first to scan photos.');
+        return;
+      }
+      const fileInput = document.getElementById('ocrFileInput');
+      if (!fileInput) return;
+      fileInput.value = '';
+      fileInput.click();
+    }
+
+    function parseOcrWordsFromText(rawText) {
+      const cleanedRaw = String(rawText || '')
+        .replace(/<think>[\s\S]*?<\/think>/gi, '')
+        .replace(/```(?:json|text)?/gi, '')
+        .replace(/```/g, '')
+        .trim();
+
+      const jsonMatch = cleanedRaw.match(/\[[\s\S]*\]/);
+      if (jsonMatch) {
+        try {
+          const parsed = JSON.parse(jsonMatch[0].replace(/,\s*\]/g, ']'));
+          if (Array.isArray(parsed)) {
+            const seen = new Set();
+            const out = [];
+            for (const entry of parsed) {
+              const phrase = String(entry || '')
+                .replace(/^[-*•\d.)]+\s*/, '')
+                .replace(/[^A-Za-z'\-\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+              if (!phrase || phrase.length < 2) continue;
+              const wordTokens = phrase.split(' ').filter(Boolean);
+              if (wordTokens.length > 6) continue;
+              if (wordTokens.length === 1 && OCR_PROSE_NOISE.has(phrase.toLowerCase())) continue;
+              const low = phrase.toLowerCase();
+              if (seen.has(low)) continue;
+              seen.add(low);
+              out.push(phrase);
+            }
+            if (out.length > 0) return out;
+          }
+        } catch {
+          // Fall back to line-based extraction below
+        }
+      }
+
+      const lines = cleanedRaw.split(/[\r\n,;]+/);
+      const seen = new Set();
+      const result = [];
+      for (const line of lines) {
+        const cleanedLine = line
+          .replace(/^[-*•\d.)]+\s*/, '')
+          .replace(/\([^)]*\)/g, ' ')
+          .replace(/[^A-Za-z'\-\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!cleanedLine || cleanedLine.length < 2) continue;
+        const parts = cleanedLine.split(' ').filter(Boolean);
+        if (parts.length > 6) continue;
+        if (parts.length === 1 && OCR_PROSE_NOISE.has(cleanedLine.toLowerCase())) continue;
+        const low = cleanedLine.toLowerCase();
+        if (seen.has(low)) continue;
+        seen.add(low);
+        result.push(cleanedLine);
+      }
+      return result;
+    }
+
+    function resizeImageToDataUrl(file, maxSide = 1600, quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read image file'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Unsupported image format'));
+          img.onload = () => {
+            const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
     async function extractWordsFromImageWithAi(file) {
-      const imageUrl = await resizeImageToDataUrl(file, 1800, 0.85);
+      const imageUrl = await resizeImageToDataUrl(file, 1600, 0.85);
       const apiKey = getOpenRouterApiKey();
       if (!apiKey) throw new Error('Missing OpenRouter API key.');
       const visionMessages = [
@@ -2164,24 +2261,87 @@
             visionMessages,
             1600,
             extractOpenRouterSafeHeaders(),
-            15000
+            16000
           );
           const words = parseOcrWordsFromText(raw);
           if (words.length > 0) return words;
           lastError = new Error('Model returned no clean word list.');
         } catch (err) {
           lastError = err;
-          if (isDailyQuotaOrAuthError(err)) {
-            throw new Error(`${err.message} (OpenRouter free daily quota resets at 00:00 UTC / 8:00 AM HKT.)`);
+          if (isDailyRateLimitError(err)) {
+            throw new Error(`${err.message} — Daily free quota resets at 00:00 UTC (8:00 AM HKT).`);
           }
-          if (!isRegionOrModelUnavailableError(err) && isRateLimitOrCongestionError(err) && i < modelsToTry.length - 1) {
+          if (!isRegionOrEmptyResponseError(err) && isRateLimitOrCongestionError(err) && i < modelsToTry.length - 1) {
             await sleepMs(RATE_LIMIT_COOLDOWN_MS);
           }
         }
       }
 
-      throw lastError || new Error('AI OCR failed.');
+      throw lastError || new Error('AI vision OCR failed.');
     }
+
+    async function handleOcrFileSelected(event) {
+      const file = event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      const ocrBtn = document.getElementById('photoOcrBtn');
+      const ocrStatus = document.getElementById('ocrStatusText');
+      const textarea = document.getElementById('bulkTextarea');
+      clearBulkFailedAlert();
+      ocrBtn.disabled = true;
+      ocrStatus.textContent = 'Scanning image with AI vision...';
+      try {
+        const extractedWords = await extractWordsFromImageWithAi(file);
+        if (!extractedWords.length) {
+          ocrStatus.textContent = 'No English words or phrases detected in that image.';
+          return;
+        }
+        const existingBookSet = new Set(vocabList.map(v => normalizeVocabKey(v.word)));
+        const existingBoxSet = new Set(
+          textarea.value
+            .split(/[\r\n,;]+/)
+            .map(w => normalizeVocabKey(w))
+            .filter(Boolean)
+        );
+        const newOnly = [];
+        let skippedExisting = 0;
+        for (const w of extractedWords) {
+          const low = normalizeVocabKey(w);
+          if (existingBookSet.has(low)) {
+            skippedExisting += 1;
+            continue;
+          }
+          if (existingBoxSet.has(low)) continue;
+          existingBoxSet.add(low);
+          newOnly.push(w);
+        }
+        if (newOnly.length > 0) {
+          const prefix = textarea.value.trim() ? textarea.value.trim() + '\n' : '';
+          textarea.value = prefix + newOnly.join('\n') + '\n';
+        }
+        const skipNote = skippedExisting > 0 ? ` (${skippedExisting} already in Vocab Book skipped)` : '';
+        ocrStatus.textContent = newOnly.length > 0
+          ? `Added ${newOnly.length} new entry/entries to the box${skipNote}.`
+          : `All ${extractedWords.length} detected entry/entries are already in your Vocab Book.`;
+      } catch (err) {
+        console.error('AI OCR error:', err);
+        ocrStatus.textContent = `Could not scan image (${err.message}).`;
+      } finally {
+        ocrBtn.disabled = false;
+      }
+    }
+
+    function repairAndParseJsonArray(rawText) {
+      let cleaned = String(rawText || '')
+        .trim()
+        .replace(/<think>[\s\S]*?<\/think>/gi, '')
+        .replace(/^```(?:json|text|javascript)?\s*/i, '')
+        .replace(/```\s*$/i, '')
+        .trim();
+
+      const startIdx = cleaned.indexOf('[');
+      if (startIdx === -1) {
+        throw new Error('NON_JSON_ARRAY');
+      }
       cleaned = cleaned.slice(startIdx);
 
       const endIdx = cleaned.lastIndexOf(']');
@@ -2352,7 +2512,7 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
       renderBackgroundQueue();
 
       try {
-        for (let i = 0; i < uniqueWordsToProcess.length; i += BULK_BATCH_SIZE * BULK_CONCURRENCY) {
+        for (let i = 0; i < uniqueWordsToProcess.length; i += BULK_BATCH_SIZE) {
           const chunk = uniqueWordsToProcess.slice(i, i + BULK_BATCH_SIZE);
           const batchNum = Math.floor(i / BULK_BATCH_SIZE) + 1;
           setStatus(`Batch ${batchNum}/${totalCallsEstimate}: generating ${chunk.length} entry/entries...`);
@@ -2381,6 +2541,7 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
                 saveGeneratedEntry(matched, word, defaultPos, { ...meta, syncKey: addedForSyncKey }, { deferRender: true });
                 aiSavedCount += 1;
               } else {
+                // Individual word omitted or incomplete — drop it back into Bulk Entries without extra per-word API calls
                 failedWords.push(word);
                 if (!lastAiErrorMsg) {
                   lastAiErrorMsg = 'Entry omitted or incomplete in AI batch response.';
@@ -2388,14 +2549,14 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
               }
             }
           } else {
-            // Whole chunk failed — drop all words in this chunk back into the bulk box without extra per-word calls
+            // Whole batch failed — drop all words in this batch back into Bulk Entries
             failedWords.push(...chunk);
             if (!lastAiErrorMsg) {
               lastAiErrorMsg = 'AI batch call did not return valid entries.';
             }
           }
 
-          if (lastAiErrorMsg && isDailyQuotaOrAuthError(lastAiErrorMsg)) {
+          if (lastAiErrorMsg && isDailyRateLimitError(lastAiErrorMsg)) {
             const remainingUnprocessed = uniqueWordsToProcess.slice(i + BULK_BATCH_SIZE);
             if (remainingUnprocessed.length > 0) {
               failedWords.push(...remainingUnprocessed);
@@ -2553,249 +2714,6 @@ Respond ONLY with a valid JSON array of objects (keep strings concise and proper
       }, word, resolvedPos, meta);
 
       setStatus(`Saved & flagged "${saved.word}" (${saved.chinese || saved.pos})!`);
-    }
-          }
-
-          if (Array.isArray(batchData) && batchData.length > 0) {
-            const mapByWord = new Map();
-            batchData.forEach(entry => {
-              if (entry && entry.word) {
-                mapByWord.set(normalizeVocabKey(entry.word), entry);
-              }
-            });
-
-            const matchedChunk = new Set();
-            for (let idx = 0; idx < chunk.length; idx++) {
-              const word = chunk[idx];
-              const normKey = normalizeVocabKey(word);
-              const matched = mapByWord.get(normKey) || (!mapByWord.size && batchData[idx] ? batchData[idx] : null);
-              if (matched) {
-                const defaultPos = isPhraseTerm(word) ? 'phrase' : 'word';
-                saveGeneratedEntry(matched, word, defaultPos, { ...meta, syncKey: addedForSyncKey }, { deferRender: true });
-                aiSavedCount += 1;
-                matchedChunk.add(normKey);
-              }
-            }
-
-            for (const word of chunk) {
-              const normKey = normalizeVocabKey(word);
-              if (matchedChunk.has(normKey)) continue;
-              try {
-                const singleArr = await fetchDictionaryBatch([word]);
-                if (singleArr && singleArr[0]) {
-                  const defaultPos = isPhraseTerm(word) ? 'phrase' : 'word';
-                  saveGeneratedEntry(singleArr[0], word, defaultPos, { ...meta, syncKey: addedForSyncKey }, { deferRender: true });
-                  aiSavedCount += 1;
-                } else {
-                  failedWords.push(word);
-                }
-              } catch (singleErr) {
-                lastAiErrorMsg = singleErr.message;
-                failedWords.push(word);
-              }
-            }
-          } else {
-            for (const word of chunk) {
-              try {
-                const singleArr = await fetchDictionaryBatch([word]);
-                if (singleArr && singleArr[0]) {
-                  const defaultPos = isPhraseTerm(word) ? 'phrase' : 'word';
-                  saveGeneratedEntry(singleArr[0], word, defaultPos, { ...meta, syncKey: addedForSyncKey }, { deferRender: true });
-                  aiSavedCount += 1;
-                } else {
-                  failedWords.push(word);
-                }
-              } catch (singleErr) {
-                lastAiErrorMsg = singleErr.message;
-                failedWords.push(word);
-              }
-            }
-          }
-
-          if (i + BULK_BATCH_SIZE < uniqueWordsToProcess.length) {
-            await sleepMs(INTER_CALL_DELAY_MS);
-          }
-        }
-      } finally {
-        backgroundTasks.delete(taskId);
-        renderBackgroundQueue();
-        saveLocalAndRender();
-      }
-
-      const skipSummary = skippedExistingCount > 0
-        ? ` (skipped ${skippedExistingCount} already in Vocab Book)`
-        : '';
-
-      if (failedWords.length > 0) {
-        setStatus(`Added ${aiSavedCount} via AI; ${failedWords.length} failed (${lastAiErrorMsg || 'AI error'})${skipSummary}.`);
-      } else {
-        setStatus(`Added ${aiSavedCount} new entry/entries in ${totalCallsEstimate} batch(es)${skipSummary}!`);
-      }
-    }
-
-    async function submitBulkEntries(mode = 'now') {
-      const textarea = document.getElementById('bulkTextarea');
-      const ocrStatus = document.getElementById('ocrStatusText');
-      if (!textarea) return;
-      const rawTokens = textarea.value
-        .split(/[\r\n,;]+/)
-        .map(w => w.replace(/^[-*•\d.)]+\s*/, '').replace(/\s+/g, ' ').trim())
-        .filter(Boolean);
-
-      const existingBookSet = new Set(vocabList.map(v => normalizeVocabKey(v.word)));
-      const seen = new Set();
-      const words = [];
-      let duplicateInBookCount = 0;
-
-      for (const token of rawTokens) {
-        const low = normalizeVocabKey(token);
-        if (!low || seen.has(low)) continue;
-        seen.add(low);
-        if (existingBookSet.has(low)) {
-          duplicateInBookCount += 1;
-          continue;
-        }
-        words.push(token);
-      }
-
-      if (!words.length) {
-        if (duplicateInBookCount > 0) {
-          textarea.value = '';
-          ocrStatus.textContent = '';
-          toggleBulkPopup(false);
-          setStatus(`Skipped ${duplicateInBookCount} duplicate entry/entries — all of them are already in your Vocab Book.`);
-        } else {
-          ocrStatus.textContent = 'Please enter at least one word or phrase first.';
-        }
-        return;
-      }
-
-      if (mode === 'daily') {
-        textarea.value = '';
-        ocrStatus.textContent = '';
-        toggleBulkPopup(false);
-        enqueueWordsDayByDay(words);
-        return;
-      }
-      textarea.value = '';
-      ocrStatus.textContent = '';
-      toggleBulkPopup(false);
-      await processWordsInBatches(words);
-    }
-
-    let pendingMeaningSelection = null;
-
-    function closeMeaningPicker() {
-      pendingMeaningSelection = null;
-      const box = document.getElementById('meaningPickerBox');
-      const list = document.getElementById('meaningChoiceList');
-      if (box) box.style.display = 'none';
-      if (list) list.innerHTML = '';
-    }
-
-    async function generateDetailsForChosenSense(word, sense) {
-      const labelType = isPhraseTerm(word) ? 'phrase' : (sense.pos || 'word');
-      const prompt = `For the English ${labelType} "${word}" with THIS chosen meaning:
-- Traditional Chinese meaning: ${sense.chinese}
-- English sense: ${sense.definition}
-Respond ONLY with a valid JSON object containing:
-{"example":"<one natural English sentence using '${word}' that clearly matches this exact meaning>","collocations":"<2-3 common pairings for this sense>"}`;
-
-      const raw = await callUnifiedAiText(prompt, 260, 12000);
-      const cleaned = String(raw || '')
-        .trim()
-        .replace(/<think>[\s\S]*?<\/think>/gi, '')
-        .replace(/^```(?:json|text)?\s*/i, '')
-        .replace(/```\s*$/i, '')
-        .trim();
-      const match = cleaned.match(/\{[\s\S]*\}/);
-      if (!match) {
-        return { example: '', collocations: '' };
-      }
-      const parsed = JSON.parse(match[0].replace(/,\s*\}/g, '}'));
-      return {
-        example: sanitizeField(parsed.example),
-        collocations: sanitizeField(parsed.collocations, { trad: true })
-      };
-    }
-
-    async function fetchMeaningsOnlyForWord(word, preferredPos = '') {
-      const phraseMode = isPhraseTerm(word);
-      const posHint = phraseMode
-        ? ' (this is a multi-word phrase, so set "pos" to "phrase")'
-        : (preferredPos && preferredPos !== 'word' ? ` (focus especially on ${preferredPos} senses if applicable)` : '');
-      const prompt = `List 2 to 4 distinct meanings of the English ${phraseMode ? 'phrase' : 'word'} "${word}"${posHint}.
-Do NOT write example sentences yet. Respond ONLY with a valid JSON array of objects:
-[{"pos":"${phraseMode ? 'phrase' : 'noun/verb/adjective/adverb/phrase'}","chinese":"<Traditional Chinese meaning for this sense>","definition":"<concise English definition for this sense>"}]`;
-
-      const raw = await callUnifiedAiText(prompt, 700, 12000);
-      const arr = repairAndParseJsonArray(raw);
-      return arr.map(item => ({
-        word,
-        pos: resolveEntryPos(word, item.pos || preferredPos),
-        chinese: sanitizeField(extractChinese(item), { trad: true }),
-        definition: sanitizeField(item.definition),
-        example: '',
-        collocations: ''
-      })).filter(s => s.chinese || s.definition);
-    }
-
-    function renderMeaningChoices(word, senses, meta) {
-      pendingMeaningSelection = { word, senses, meta };
-      const box = document.getElementById('meaningPickerBox');
-      const titleEl = document.getElementById('meaningPickerTitle');
-      const listEl = document.getElementById('meaningChoiceList');
-      if (!box || !titleEl || !listEl) return;
-
-      titleEl.textContent = `Choose which meaning of "${word}" to save (${senses.length} meanings found):`;
-
-      listEl.innerHTML = senses.map((sense, idx) => {
-        const displayPos = resolveEntryPos(word, sense.pos);
-        const posClass = displayPos === 'phrase' ? 'pos phrase-pos' : 'pos';
-        return `
-          <button type="button" class="meaning-choice-btn" onclick="confirmChosenMeaning(${idx})">
-            <div class="meaning-choice-top">
-              <span>${idx + 1}. ${escapeHTML(sense.chinese || 'Meaning')} <span class="${posClass}" style="margin-left:4px;">${escapeHTML(displayPos)}</span></span>
-              <span style="color:var(--primary); font-size:0.82rem;">Choose & Generate →</span>
-            </div>
-            ${sense.definition ? `<div class="meaning-choice-sub">${escapeHTML(sense.definition)}</div>` : ''}
-          </button>
-        `;
-      }).join('');
-      box.style.display = 'block';
-    }
-
-    async function confirmChosenMeaning(senseIndex) {
-      if (!pendingMeaningSelection) return;
-      const { word, senses, meta } = pendingMeaningSelection;
-      const chosen = senses[senseIndex];
-      closeMeaningPicker();
-      if (!chosen) return;
-
-      const resolvedPos = resolveEntryPos(word, chosen.pos);
-      const taskId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      backgroundTasks.set(taskId, `${word} (${chosen.chinese || resolvedPos})`);
-      renderBackgroundQueue();
-      setStatus(`Generating example sentence for "${word}" (${chosen.chinese || resolvedPos})...`);
-
-      try {
-        const details = await generateDetailsForChosenSense(word, { ...chosen, pos: resolvedPos });
-        const saved = saveGeneratedEntry({
-          word,
-          pos: resolvedPos,
-          chinese: chosen.chinese,
-          definition: chosen.definition,
-          example: details.example,
-          collocations: details.collocations
-        }, word, resolvedPos, meta);
-
-        setStatus(`Saved & flagged "${saved.word}" (${saved.chinese || saved.pos})!`);
-      } catch (err) {
-        setStatus(`Error saving "${word}": ${err.message}`);
-      } finally {
-        backgroundTasks.delete(taskId);
-        renderBackgroundQueue();
-      }
     }
 
     let quizQueueIds = [];
@@ -3358,7 +3276,8 @@ Respond ONLY with a valid JSON array:
       const anonKey = document.getElementById('sbKeyInput').value.trim();
       const syncKey = document.getElementById('sbSyncKeyInput').value.trim();
       if (!url || !anonKey || !syncKey) {
-        return alert('Please fill in all three Supabase fields (Project URL, Publishable Key, and Personal Sync Key).');
+        setStatus('Please fill in all three Supabase fields (Project URL, Publishable Key, and Personal Sync Key).');
+        return;
       }
       localStorage.setItem('sb_project_url', url);
       localStorage.setItem('sb_anon_key', anonKey);
@@ -3373,7 +3292,8 @@ Respond ONLY with a valid JSON array:
     async function manualSync() {
       if (!isSyncConfigured()) {
         document.getElementById('settingsModal').style.display = 'block';
-        return setStatus('Enter your Supabase settings first to enable cross-device sync.');
+        setStatus('Enter your Supabase settings first to enable cross-device sync.');
+        return;
       }
       await syncFromCloud(true);
     }
@@ -3479,7 +3399,6 @@ Respond ONLY with a valid JSON array:
       try {
         await flushPendingCloudUpserts(requestedSyncKey);
 
-        // 1. Push any queued tombstone deletions to Supabase first so deleted items are removed in the cloud
         const deletedSet = getDeletedIdSet(requestedSyncKey);
         if (deletedSet.size > 0) {
           const deletedArr = Array.from(deletedSet);
@@ -3489,7 +3408,6 @@ Respond ONLY with a valid JSON array:
           }
         }
 
-        // 2. Push any unsynced local additions/edits (dirtyIds) to Supabase
         const dirtySet = getDirtyIdSet(requestedSyncKey);
         if (pushLocalOnly && dirtySet.size > 0) {
           const itemsToPush = vocabList.filter(item =>
@@ -3504,7 +3422,6 @@ Respond ONLY with a valid JSON array:
           }
         }
 
-        // 3. Fetch authoritative cloud state from Supabase
         const endpoint = `${cfg.url}/rest/v1/vocab_items?sync_key=eq.${encodeURIComponent(requestedSyncKey)}&select=*`;
         const res = await fetch(endpoint, {
           method: 'GET',
@@ -3527,8 +3444,6 @@ Respond ONLY with a valid JSON array:
           }
         });
 
-        // Keep ONLY remote items + any still-unsynced local dirty items.
-        // Any word missing from Supabase that is NOT in dirtyIds was deleted on another device -> drop it!
         const mergedMap = new Map(remoteMap);
         vocabList.forEach(localItem => {
           const id = Number(localItem.id);
@@ -3763,7 +3678,7 @@ Respond ONLY with a valid JSON array:
           return `
             <button type="button" class="prediction-item" onclick="selectPrediction('${escapeAttr(opt.word)}', '${escapeAttr(resolvedForm)}')">
               <span><strong>${escapeHTML(opt.word)}</strong> (${escapeHTML(resolvedForm)})</span>
-              <span class="prediction-hint">+ Pick meaning</span>
+              <span class="prediction-hint">+ Add (1 call)</span>
             </button>
           `;
         }).join('');
