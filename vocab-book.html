@@ -939,8 +939,12 @@
     const BASE_VOCAB_STORAGE_KEY = 'my_vocab_list';
     const BASE_QUEUE_STORAGE_KEY = 'vocab_quiz_queue_v1';
     const BASE_DAILY_PLAN_STORAGE_KEY = 'vocab_daily_plan_v1';
-    const BULK_BATCH_SIZE = 8;
-    const BULK_CONCURRENCY = 2;
+    const BASE_DELETED_IDS_STORAGE_KEY = 'vocab_deleted_ids_v1';
+    const BASE_DIRTY_IDS_STORAGE_KEY = 'vocab_dirty_ids_v1';
+    const BULK_BATCH_SIZE = 5;
+    const BULK_CONCURRENCY = 1;
+    const INTER_CALL_DELAY_MS = 550;
+    const RATE_LIMIT_COOLDOWN_MS = 1800;
 
     const OPENROUTER_FREE_TEXT_MODELS = [
       'google/gemma-4-26b-a4b-it:free',
@@ -955,6 +959,7 @@
       'openrouter/free'
     ];
     let preferredFastModel = '';
+    let lastApiCallTimestamp = 0;
 
     function normalizeVocabKey(text) {
       return String(text || '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -1008,9 +1013,34 @@
       };
     }
 
-    async function callChatEndpoint(endpoint, apiKey, model, messages, maxTokens = 900, extraHeaders = {}, timeoutMs = 8000) {
+    function isRateLimitOrCongestionError(err) {
+      const msg = String((err && err.message) || err || '').toLowerCase();
+      return (
+        msg.includes('429') ||
+        msg.includes('rate limit') ||
+        msg.includes('rate-limit') ||
+        msg.includes('too many requests') ||
+        msg.includes('quota') ||
+        msg.includes('503') ||
+        msg.includes('502') ||
+        msg.includes('overloaded') ||
+        msg.includes('temporarily unavailable')
+      );
+    }
+
+    async function paceApiCall(minGapMs = INTER_CALL_DELAY_MS) {
+      const now = Date.now();
+      const elapsed = now - lastApiCallTimestamp;
+      if (elapsed < minGapMs) {
+        await sleepMs(minGapMs - elapsed);
+      }
+      lastApiCallTimestamp = Date.now();
+    }
+
+    async function callChatEndpoint(endpoint, apiKey, model, messages, maxTokens = 900, extraHeaders = {}, timeoutMs = 9500) {
       const cleanKey = String(apiKey || '').trim();
       if (!cleanKey) throw new Error('Missing OpenRouter API key');
+      await paceApiCall(INTER_CALL_DELAY_MS);
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
       try {
@@ -1069,27 +1099,7 @@
       return [preferredFastModel, ...OPENROUTER_FREE_TEXT_MODELS.filter(m => m !== preferredFastModel)];
     }
 
-    function racePromisesFirstSuccess(promises) {
-      return new Promise((resolve, reject) => {
-        let pending = promises.length;
-        const errors = [];
-        if (pending === 0) return reject(new Error('No models to call.'));
-        promises.forEach(p => {
-          Promise.resolve(p).then(
-            val => resolve(val),
-            err => {
-              errors.push(err);
-              pending -= 1;
-              if (pending === 0) {
-                reject(errors[0] || new Error('All parallel AI requests failed.'));
-              }
-            }
-          );
-        });
-      });
-    }
-
-    async function callUnifiedAiText(prompt, maxTokens = 900, timeoutMs = 8000) {
+    async function callUnifiedAiText(prompt, maxTokens = 900, timeoutMs = 9500) {
       const apiKey = getOpenRouterApiKey();
       if (!apiKey) {
         throw new Error('No OpenRouter API key configured.');
@@ -1097,50 +1107,38 @@
       const messages = [{ role: 'user', content: prompt }];
       const models = getOrderedTextModels();
       const headers = extractOpenRouterSafeHeaders();
+      const errors = [];
 
-      // Race top 2 fastest models in parallel so a slow/queued provider never stalls the user
-      const primaryPair = models.slice(0, 2);
-      try {
-        const winner = await racePromisesFirstSuccess(
-          primaryPair.map(async m => {
-            const text = await callChatEndpoint(
-              'https://openrouter.ai/api/v1/chat/completions',
-              apiKey,
-              m,
-              messages,
-              maxTokens,
-              headers,
-              timeoutMs
-            );
-            preferredFastModel = m;
-            return text;
-          })
-        );
-        return winner;
-      } catch (firstErr) {
-        const remaining = models.slice(2);
-        const errors = [firstErr.message];
-        for (const m of remaining) {
-          try {
-            const text = await callChatEndpoint(
-              'https://openrouter.ai/api/v1/chat/completions',
-              apiKey,
-              m,
-              messages,
-              maxTokens,
-              headers,
-              timeoutMs
-            );
-            preferredFastModel = m;
-            return text;
-          } catch (err) {
-            errors.push(err.message);
+      // Rotate sequentially across candidate models without parallel bursts
+      for (let i = 0; i < models.length; i++) {
+        const m = models[i];
+        try {
+          const text = await callChatEndpoint(
+            'https://openrouter.ai/api/v1/chat/completions',
+            apiKey,
+            m,
+            messages,
+            maxTokens,
+            headers,
+            timeoutMs
+          );
+          preferredFastModel = m;
+          return text;
+        } catch (err) {
+          errors.push(err.message);
+          if (preferredFastModel === m) {
+            preferredFastModel = '';
+          }
+          // Brief cool-down when hitting 429/congestion before trying the next model once
+          if (isRateLimitOrCongestionError(err) && i < models.length - 1) {
+            await sleepMs(RATE_LIMIT_COOLDOWN_MS);
           }
         }
-        const combinedErr = new Error(errors[errors.length - 1] || 'OpenRouter request failed.');
-        combinedErr.allProviderErrors = errors;
-        throw combinedErr;
       }
+
+      const combinedErr = new Error(errors[errors.length - 1] || 'OpenRouter request failed.');
+      combinedErr.allProviderErrors = errors;
+      throw combinedErr;
     }
 
     async function testAllConfiguredAiKeys() {
@@ -1802,72 +1800,72 @@
     }
 
     function moveScheduleItem(index, delta) {
-      const targetIndex = index + delta;
-      if (targetIndex < 0 || targetIndex >= dailyPlan.queue.length) return;
-      const copy = [...dailyPlan.queue];
-      const [moved] = copy.splice(index, 1);
-      copy.splice(targetIndex, 0, moved);
-      dailyPlan.queue = copy;
-      saveDailyPlan();
+    let deletedIds = new Set();
+    let dirtyIds = new Set();
+
+    function loadIdSet(baseKey) {
+      try {
+        const raw = loadScopedJson(baseKey, [], null);
+        if (!Array.isArray(raw)) return new Set();
+        return new Set(raw.map(Number).filter(n => !Number.isNaN(n)));
+      } catch {
+        return new Set();
+      }
     }
 
-    function removeScheduledWord(id) {
-      if (Number(editingScheduleId) === Number(id)) editingScheduleId = null;
-      dailyPlan.queue = dailyPlan.queue.filter(item => Number(item.id) !== Number(id));
-      saveDailyPlan();
+    function saveIdSet(baseKey, idSet) {
+      saveScopedJson(baseKey, Array.from(idSet).map(Number).filter(n => !Number.isNaN(n)));
     }
 
-    function addScheduledWordNow(id) {
-      const target = dailyPlan.queue.find(item => Number(item.id) === Number(id));
-      if (!target) return;
-      dailyPlan.queue = dailyPlan.queue.filter(item => Number(item.id) !== Number(id));
-      saveDailyPlan();
-      selectPrediction(target.word, isPhraseTerm(target.word) ? 'phrase' : '', {
-        isDaily: true,
-        dailyDate: toDateKey(new Date())
-      });
+    function markDeletedId(id, syncKey = null) {
+      const numId = Number(id);
+      if (Number.isNaN(numId)) return;
+      const activeKey = getSyncConfig().syncKey;
+      if (!syncKey || syncKey === activeKey) {
+        deletedIds.add(numId);
+        dirtyIds.delete(numId);
+        saveIdSet(BASE_DELETED_IDS_STORAGE_KEY, deletedIds);
+        saveIdSet(BASE_DIRTY_IDS_STORAGE_KEY, dirtyIds);
+      } else {
+        const keyDel = loadScopedJson(BASE_DELETED_IDS_STORAGE_KEY, [], null);
+        const setDel = new Set((Array.isArray(keyDel) ? keyDel : []).map(Number).filter(n => !Number.isNaN(n)));
+        setDel.add(numId);
+        localStorage.setItem(getScopedStorageKey(BASE_DELETED_IDS_STORAGE_KEY, syncKey), JSON.stringify(Array.from(setDel)));
+      }
     }
 
-    async function releaseDueDailyWords(forceTodayBatch = false) {
-      if (dailyPlan.queue.length === 0) {
-        if (forceTodayBatch) setStatus('No entries in the daily queue to add.');
-        return;
+    function clearDeletedId(id, syncKey = null) {
+      const numId = Number(id);
+      if (Number.isNaN(numId)) return;
+      const activeKey = getSyncConfig().syncKey;
+      if (!syncKey || syncKey === activeKey) {
+        deletedIds.delete(numId);
+        saveIdSet(BASE_DELETED_IDS_STORAGE_KEY, deletedIds);
       }
-      const todayKey = toDateKey(new Date());
-      if (!forceTodayBatch && dailyPlan.lastAutoReleaseDate === todayKey) {
-        return;
-      }
-      const pace = Math.max(1, Number(dailyPlan.wordsPerDay) || 3);
-      const batch = dailyPlan.queue.slice(0, pace);
-      dailyPlan.queue = dailyPlan.queue.slice(pace);
-      dailyPlan.lastAutoReleaseDate = todayKey;
-      saveDailyPlan();
-      await processWordsInBatches(batch.map(b => b.word), {
-        isDaily: true,
-        dailyDate: todayKey
-      });
     }
 
-    let selectMode = false;
-    const selectedWordIds = new Set();
+    function markDirtyId(id, syncKey = null) {
+      const numId = Number(id);
+      if (Number.isNaN(numId)) return;
+      const activeKey = getSyncConfig().syncKey;
+      if (!syncKey || syncKey === activeKey) {
+        deletedIds.delete(numId);
+        dirtyIds.add(numId);
+        saveIdSet(BASE_DELETED_IDS_STORAGE_KEY, deletedIds);
+        saveIdSet(BASE_DIRTY_IDS_STORAGE_KEY, dirtyIds);
+      } else {
+        const keyDirty = loadScopedJson(BASE_DIRTY_IDS_STORAGE_KEY, [], null);
+        const setDirty = new Set((Array.isArray(keyDirty) ? keyDirty : []).map(Number).filter(n => !Number.isNaN(n)));
+        setDirty.add(numId);
+        localStorage.setItem(getScopedStorageKey(BASE_DIRTY_IDS_STORAGE_KEY, syncKey), JSON.stringify(Array.from(setDirty)));
+      }
+    }
 
-    function updateBulkDeleteBar() {
-      const bar = document.getElementById('bulkDeleteBar');
-      const toggleBtn = document.getElementById('selectModeBtn');
-      const countLabel = document.getElementById('selectedCountLabel');
-      const deleteBtn = document.getElementById('deleteSelectedBtn');
-      if (toggleBtn) {
-        toggleBtn.classList.toggle('active-toggle', selectMode);
-      }
-      if (!bar) return;
-      bar.classList.toggle('active', selectMode);
-      const count = selectedWordIds.size;
-      if (countLabel) {
-        countLabel.textContent = `${count} selected`;
-      }
-      if (deleteBtn) {
-        deleteBtn.disabled = count === 0;
-        deleteBtn.textContent = count > 0 ? `🗑️ Delete Selected (${count})` : '🗑️ Delete Selected';
+    function clearDirtyIds(ids, syncKey = null) {
+      const activeKey = getSyncConfig().syncKey;
+      if (!syncKey || syncKey === activeKey) {
+        (ids || []).forEach(id => dirtyIds.delete(Number(id)));
+        saveIdSet(BASE_DIRTY_IDS_STORAGE_KEY, dirtyIds);
       }
     }
 
@@ -1916,6 +1914,7 @@
       if (armedDeleteId !== null && deleteSet.has(Number(armedDeleteId))) {
         armedDeleteId = null;
       }
+      idsToDelete.forEach(id => markDeletedId(id, activeSyncKey));
       vocabList = vocabList.filter(item => !deleteSet.has(Number(item.id)));
       selectedWordIds.clear();
       syncQuizQueueWithFlaggedWords();
@@ -2327,10 +2326,13 @@
           batchData = await fetchDictionaryBatch(chunk);
         } catch (err) {
           lastAiErrorMsg = err.message;
-          try {
-            batchData = await fetchDictionaryBatch(chunk);
-          } catch (err2) {
-            lastAiErrorMsg = err2.message;
+          // Do not immediately hammer retries on 429/rate-limit errors
+          if (!isRateLimitOrCongestionError(err)) {
+            try {
+              batchData = await fetchDictionaryBatch(chunk);
+            } catch (err2) {
+              lastAiErrorMsg = err2.message;
+            }
           }
         }
 
@@ -2357,25 +2359,29 @@
 
           const missingInChunk = chunk.filter(w => !matchedChunk.has(normalizeVocabKey(w)));
           if (missingInChunk.length > 0) {
-            try {
-              const retryArr = await fetchDictionaryBatch(missingInChunk);
-              const retryMap = new Map();
-              (retryArr || []).forEach(e => {
-                if (e && e.word) retryMap.set(normalizeVocabKey(e.word), e);
-              });
-              missingInChunk.forEach((word, idx) => {
-                const matched = retryMap.get(normalizeVocabKey(word)) || (retryArr && retryArr[idx]);
-                if (matched) {
-                  const defaultPos = isPhraseTerm(word) ? 'phrase' : 'word';
-                  saveGeneratedEntry(matched, word, defaultPos, { ...meta, syncKey: addedForSyncKey }, { deferRender: true });
-                  aiSavedCount += 1;
-                } else {
-                  failedWords.push(word);
-                }
-              });
-            } catch (singleErr) {
-              lastAiErrorMsg = singleErr.message;
+            if (lastAiErrorMsg && isRateLimitOrCongestionError({ message: lastAiErrorMsg })) {
               failedWords.push(...missingInChunk);
+            } else {
+              try {
+                const retryArr = await fetchDictionaryBatch(missingInChunk);
+                const retryMap = new Map();
+                (retryArr || []).forEach(e => {
+                  if (e && e.word) retryMap.set(normalizeVocabKey(e.word), e);
+                });
+                missingInChunk.forEach((word, idx) => {
+                  const matched = retryMap.get(normalizeVocabKey(word)) || (retryArr && retryArr[idx]);
+                  if (matched) {
+                    const defaultPos = isPhraseTerm(word) ? 'phrase' : 'word';
+                    saveGeneratedEntry(matched, word, defaultPos, { ...meta, syncKey: addedForSyncKey }, { deferRender: true });
+                    aiSavedCount += 1;
+                  } else {
+                    failedWords.push(word);
+                  }
+                });
+              } catch (singleErr) {
+                lastAiErrorMsg = singleErr.message;
+                failedWords.push(...missingInChunk);
+              }
             }
           }
         } else {
@@ -3040,6 +3046,8 @@
       const cfg = getSyncConfig();
       const rawVocab = loadScopedJson(BASE_VOCAB_STORAGE_KEY, [], BASE_VOCAB_STORAGE_KEY);
       vocabList = normalizeVocabItems(rawVocab, cfg.syncKey);
+      deletedIds = loadIdSet(BASE_DELETED_IDS_STORAGE_KEY);
+      dirtyIds = loadIdSet(BASE_DIRTY_IDS_STORAGE_KEY);
       loadDailyPlan();
       quizQueueIds = loadQuizQueueIds();
       syncQuizQueueWithFlaggedWords();
@@ -3188,7 +3196,11 @@
     let cloudUpsertTimer = null;
 
     function queueCloudUpsert(item, syncKey = null) {
-      pendingCloudUpserts.push({ item, syncKey: syncKey || getSyncConfig().syncKey });
+      const targetKey = syncKey || getSyncConfig().syncKey;
+      if (item && item.id !== undefined) {
+        markDirtyId(item.id, targetKey);
+      }
+      pendingCloudUpserts.push({ item, syncKey: targetKey });
       clearTimeout(cloudUpsertTimer);
       cloudUpsertTimer = setTimeout(async () => {
         const batch = [...pendingCloudUpserts];
@@ -3223,27 +3235,52 @@
         }
         const remoteRows = await res.json();
         if (getSyncConfig().syncKey !== requestedSyncKey) return;
+
+        // Purge any remote rows that were tombstoned locally
+        for (const delId of Array.from(deletedIds)) {
+          await deleteRowFromCloud(delId, requestedSyncKey);
+        }
+
         const remoteMap = new Map();
-        remoteRows.forEach(r => remoteMap.set(Number(r.id), rowToLocalItem(r, requestedSyncKey)));
-        const localOnly = [];
-        const mergedMap = new Map(remoteMap);
+        remoteRows.forEach(r => {
+          const id = Number(r.id);
+          if (!deletedIds.has(id)) {
+            remoteMap.set(id, rowToLocalItem(r, requestedSyncKey));
+          }
+        });
+
+        const localById = new Map();
         vocabList.forEach(localItem => {
           const id = Number(localItem.id);
           const belongsToActiveAccount = !localItem.syncKey || localItem.syncKey === requestedSyncKey;
-          if (belongsToActiveAccount && !remoteMap.has(id)) {
-            const taggedItem = { ...localItem, syncKey: requestedSyncKey };
-            mergedMap.set(id, taggedItem);
-            localOnly.push(taggedItem);
+          if (belongsToActiveAccount && !deletedIds.has(id)) {
+            localById.set(id, { ...localItem, syncKey: requestedSyncKey });
           }
         });
+
+        const mergedMap = new Map(remoteMap);
+        const toPush = [];
+
+        localById.forEach((localItem, id) => {
+          if (!remoteMap.has(id)) {
+            mergedMap.set(id, localItem);
+            if (pushLocalOnly || dirtyIds.has(id)) {
+              toPush.push(localItem);
+            }
+          } else if (dirtyIds.has(id)) {
+            mergedMap.set(id, localItem);
+            toPush.push(localItem);
+          }
+        });
+
         vocabList = Array.from(mergedMap.values());
         syncQuizQueueWithFlaggedWords();
         saveLocalAndRender();
         if (document.getElementById('tab-quiz').classList.contains('active') && !activeQuiz) {
           renderQuizHome();
         }
-        if (pushLocalOnly && localOnly.length > 0) {
-          await upsertRowsToCloud(localOnly, requestedSyncKey);
+        if (toPush.length > 0) {
+          await upsertRowsToCloud(toPush, requestedSyncKey);
         }
         if (getSyncConfig().syncKey === requestedSyncKey) {
           setSyncBadge('Synced ✓', 'ok');
@@ -3275,6 +3312,7 @@
           const errText = await res.text();
           throw new Error(`HTTP ${res.status}: ${errText}`);
         }
+        clearDirtyIds(matchingItems.map(i => i.id), targetSyncKey);
         if (getSyncConfig().syncKey === targetSyncKey) {
           setSyncBadge('Synced ✓', 'ok');
         }
@@ -3289,6 +3327,7 @@
       const cfg = getSyncConfig();
       const targetSyncKey = explicitSyncKey || cfg.syncKey;
       if (!cfg.url || !cfg.anonKey || !targetSyncKey) return;
+      markDeletedId(id, targetSyncKey);
       setSyncBadge('Deleting...');
       try {
         const endpoint = `${cfg.url}/rest/v1/vocab_items?id=eq.${encodeURIComponent(id)}&sync_key=eq.${encodeURIComponent(targetSyncKey)}`;
@@ -3300,6 +3339,7 @@
           const errText = await res.text();
           throw new Error(`HTTP ${res.status}: ${errText}`);
         }
+        clearDeletedId(id, targetSyncKey);
         if (getSyncConfig().syncKey === targetSyncKey) {
           setSyncBadge('Synced ✓', 'ok');
         }
@@ -3599,6 +3639,7 @@
       const activeSyncKey = getSyncConfig().syncKey;
       if (armedDeleteId === id) armedDeleteId = null;
       selectedWordIds.delete(Number(id));
+      markDeletedId(id, activeSyncKey);
       vocabList = vocabList.filter(item => item.id !== id);
       syncQuizQueueWithFlaggedWords();
       saveLocalAndRender();
