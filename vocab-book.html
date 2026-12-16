@@ -164,6 +164,20 @@
       margin-bottom: 8px;
       flex-wrap: wrap;
     }
+    .bulk-failed-alert {
+      display: none;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--danger-bg);
+      border: 1px solid #fecaca;
+      color: var(--danger-dark);
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+    .bulk-failed-alert.visible {
+      display: block;
+    }
     .bulk-actions {
       display: flex;
       gap: 10px;
@@ -807,9 +821,11 @@
           <p class="settings-hint">
             Enter one word or phrase per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words/phrases with AI vision. Already-saved entries are automatically skipped, and multi-word entries are labeled as <strong>phrase</strong>.
           </p>
+          <div id="bulkFailedAlert" class="bulk-failed-alert" role="alert"></div>
           <textarea
             id="bulkTextarea"
             placeholder="ephemeral&#10;candid&#10;a far cry from&#10;pragmatic&#10;resilient"
+            oninput="clearBulkFailedAlert()"
           ></textarea>
           <input
             type="file"
@@ -956,23 +972,23 @@
     const BASE_DAILY_PLAN_STORAGE_KEY = 'vocab_daily_plan_v1';
     const BASE_DELETED_IDS_STORAGE_KEY = 'vocab_deleted_ids_v1';
     const BASE_DIRTY_IDS_STORAGE_KEY = 'vocab_dirty_ids_v1';
-    const BULK_BATCH_SIZE = 5;
+    const BULK_BATCH_SIZE = 8;
     const BULK_CONCURRENCY = 1;
+    const MAX_EXTRA_CALLS = 1;
     const INTER_CALL_DELAY_MS = 550;
     const RATE_LIMIT_COOLDOWN_MS = 1800;
 
-    // Direct free OpenRouter models come before openrouter/free so region blocks on openrouter/free do not block requests
+    // NVIDIA-hosted fast free models first so HK users avoid Google AI Studio region blocks on call 1
     const OPENROUTER_FREE_TEXT_MODELS = [
+      'nvidia/nemotron-3.5-lightning:free',
       'google/gemma-4-26b-a4b-it:free',
       'google/gemma-4-31b-it:free',
-      'nvidia/nemotron-3.5-lightning:free',
-      'openrouter/free'
+      'nvidia/nemotron-3.5-super-vl:free'
     ];
     const OPENROUTER_FREE_VISION_MODELS = [
-      'google/gemma-4-26b-a4b-it:free',
-      'google/gemma-4-31b-it:free',
       'nvidia/nemotron-3.5-super-vl:free',
-      'openrouter/free'
+      'google/gemma-4-31b-it:free',
+      'google/gemma-4-26b-a4b-it:free'
     ];
     let preferredFastModel = '';
     let lastApiCallTimestamp = 0;
@@ -1053,6 +1069,17 @@
         msg.includes('no endpoints found') ||
         msg.includes('does not support') ||
         msg.includes('not a valid model')
+      );
+    }
+
+    function isDailyQuotaOrAuthError(err) {
+      const msg = String((err && err.message) || err || '').toLowerCase();
+      return (
+        msg.includes('free-models-per-day') ||
+        msg.includes('daily limit') ||
+        msg.includes('401') ||
+        msg.includes('invalid api key') ||
+        msg.includes('user not found')
       );
     }
 
@@ -1140,10 +1167,10 @@
       }
       const messages = [{ role: 'user', content: prompt }];
       const headers = extractOpenRouterSafeHeaders();
-      const models = buildOrderedTextModels();
+      const models = buildOrderedTextModels().slice(0, 1 + MAX_EXTRA_CALLS);
       const errors = [];
 
-      // Rotate sequentially across candidate models without parallel bursts
+      // Primary attempt + at most MAX_EXTRA_CALLS (1) fallback call
       for (let i = 0; i < models.length; i++) {
         const m = models[i];
         try {
@@ -1163,7 +1190,9 @@
           if (preferredFastModel === m) {
             preferredFastModel = '';
           }
-          // Skip immediately on region/model errors; pause briefly only on rate limits/congestion
+          if (isDailyQuotaOrAuthError(err)) {
+            throw new Error(`${err.message} (OpenRouter free daily quota resets at 00:00 UTC / 8:00 AM HKT.)`);
+          }
           if (!isRegionOrModelUnavailableError(err) && isRateLimitOrCongestionError(err) && i < models.length - 1) {
             await sleepMs(RATE_LIMIT_COOLDOWN_MS);
           }
@@ -1188,12 +1217,11 @@
       }
 
       if (btn) btn.disabled = true;
-      resultsBox.innerHTML = `⏳ Testing direct OpenRouter free models...`;
+      resultsBox.innerHTML = `⏳ Testing OpenRouter free models (max ${1 + MAX_EXTRA_CALLS} calls)...`;
 
       const t0 = performance.now();
       const pingMessages = [{ role: 'user', content: 'Reply with OK.' }];
-      const directModels = OPENROUTER_FREE_TEXT_MODELS.filter(m => m !== 'openrouter/free');
-      const testOrder = [...directModels, 'openrouter/free'];
+      const testOrder = OPENROUTER_FREE_TEXT_MODELS.slice(0, 1 + MAX_EXTRA_CALLS);
       let orOk = false;
       let workingModel = '';
       let sampleReply = '';
@@ -1218,6 +1246,9 @@
           break;
         } catch (err) {
           orErrors.push(err.message);
+          if (isDailyQuotaOrAuthError(err)) {
+            break;
+          }
           if (!isRegionOrModelUnavailableError(err) && isRateLimitOrCongestionError(err) && i < testOrder.length - 1) {
             await sleepMs(RATE_LIMIT_COOLDOWN_MS);
           }
@@ -1228,10 +1259,13 @@
       if (orOk) {
         resultsBox.innerHTML = `<div>✅ <strong>OpenRouter (${escapeHTML(workingModel)}):</strong> Working in ${elapsedSec}s (${escapeHTML(sampleReply)})</div>`;
       } else {
-        const tip = orErrors.some(e => e.toLowerCase().includes('data policy') || e.toLowerCase().includes('no endpoints'))
-          ? ' — Tip: Enable free model logging in openrouter.ai/settings/privacy.'
-          : '';
-        resultsBox.innerHTML = `<div>❌ <strong>OpenRouter:</strong> ${escapeHTML(orErrors[0] || 'Failed')}${escapeHTML(tip)}</div>`;
+        const isDailyLimit = orErrors.some(e => e.toLowerCase().includes('free-models-per-day') || e.toLowerCase().includes('daily limit'));
+        const tip = isDailyLimit
+          ? ' — Free daily limit reached (resets at 00:00 UTC / 8:00 AM HKT).'
+          : orErrors.some(e => e.toLowerCase().includes('data policy') || e.toLowerCase().includes('no endpoints'))
+            ? ' — Tip: Enable free model logging in openrouter.ai/settings/privacy.'
+            : '';
+        resultsBox.innerHTML = `<div>❌ <strong>OpenRouter:</strong> ${escapeHTML(orErrors[orErrors.length - 1] || 'Failed')}${escapeHTML(tip)}</div>`;
       }
 
       if (btn) btn.disabled = false;
@@ -2054,85 +2088,50 @@
       }
     }
 
-    function triggerPhotoOcr() {
-      if (!hasAnyAiKey()) {
-        document.getElementById('settingsModal').style.display = 'block';
-        setStatus('Please enter your OpenRouter API key in Settings to use Photo / File OCR.');
-        return;
+    function clearBulkFailedAlert() {
+      const alertEl = document.getElementById('bulkFailedAlert');
+      if (!alertEl) return;
+      alertEl.classList.remove('visible');
+      alertEl.innerHTML = '';
+    }
+
+    function returnFailedWordsToBulkBox(failedWords, reasonMsg = '') {
+      if (!Array.isArray(failedWords) || failedWords.length === 0) return;
+      const textarea = document.getElementById('bulkTextarea');
+      const alertEl = document.getElementById('bulkFailedAlert');
+      if (!textarea) return;
+
+      const existingLines = textarea.value
+        .split(/[\r\n]+/)
+        .map(s => s.trim().replace(/\s+/g, ' '))
+        .filter(Boolean);
+      const existingKeys = new Set(existingLines.map(s => normalizeVocabKey(s)));
+      const uniqueFailed = [];
+
+      for (const fw of failedWords) {
+        const clean = String(fw || '').trim().replace(/\s+/g, ' ');
+        const norm = normalizeVocabKey(clean);
+        if (!norm || existingKeys.has(norm)) continue;
+        existingKeys.add(norm);
+        uniqueFailed.push(clean);
       }
-      const input = document.getElementById('ocrFileInput');
-      input.value = '';
-      input.click();
-    }
 
-    function resizeImageToDataUrl(file, maxWidth = 1800, quality = 0.85) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error('Could not read image file.'));
-        reader.onload = () => {
-          const img = new Image();
-          img.onerror = () => reject(new Error('Invalid image format.'));
-          img.onload = () => {
-            const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          };
-          img.src = reader.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
+      const combined = [...uniqueFailed, ...existingLines];
+      textarea.value = combined.join('\n') + (combined.length ? '\n' : '');
+      toggleBulkPopup(true);
 
-    function sleepMs(ms) {
-      return new Promise(resolve => setTimeout(resolve, ms));
-    }
-
-    function parseOcrWordsFromText(rawText) {
-      const cleaned = String(rawText || '')
-        .trim()
-        .replace(/^```(?:json|text)?\s*/i, '')
-        .replace(/```\s*$/i, '')
-        .trim();
-      if (!cleaned) return [];
-      const arrayMatches = cleaned.match(/\[[\s\S]*?\]/g) || [];
-      for (const match of arrayMatches) {
-        try {
-          const parsed = JSON.parse(match);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            const items = parsed
-              .map(w => String(w || '').trim().replace(/\s+/g, ' '))
-              .filter(Boolean);
-            if (items.length > 0) return items;
-          }
-        } catch {
-          // Try next array match if any
-        }
+      if (alertEl) {
+        const wordListStr = failedWords.map(w => `<strong>${escapeHTML(w)}</strong>`).join(', ');
+        const cleanReason = reasonMsg
+          ? `<div style="margin-top:4px; font-size:0.81rem;">Reason: ${escapeHTML(reasonMsg)}</div>`
+          : '';
+        alertEl.innerHTML = `
+          <div>⚠️ <strong>${failedWords.length} entry/entries failed</strong> and ${failedWords.length === 1 ? 'was' : 'were'} returned to the box below: ${wordListStr}</div>
+          ${cleanReason}
+        `;
+        alertEl.classList.add('visible');
       }
-      return cleaned
-        .split(/[\r\n,;]+/)
-        .map(line =>
-          line
-            .replace(/^[\s\-*•\d.)]+/, '')
-            .replace(/^["']|["']$/g, '')
-            .replace(/\s+/g, ' ')
-            .trim()
-        )
-        .filter(token => {
-          if (!token || !/[A-Za-z]/.test(token)) return false;
-          if (token.includes(':')) return false;
-          const wordsInToken = token.toLowerCase().split(/\s+/).filter(Boolean);
-          if (wordsInToken.length > 5) return false;
-          if (wordsInToken.length === 1 && OCR_PROSE_NOISE.has(wordsInToken[0].replace(/[^a-z]/g, ''))) {
-            return false;
-          }
-          return true;
-        });
     }
-
     async function extractWordsFromImageWithAi(file) {
       const imageUrl = await resizeImageToDataUrl(file, 1800, 0.85);
       const apiKey = getOpenRouterApiKey();
@@ -2153,9 +2152,10 @@
         }
       ];
 
+      const modelsToTry = OPENROUTER_FREE_VISION_MODELS.slice(0, 1 + MAX_EXTRA_CALLS);
       let lastError = null;
-      for (let i = 0; i < OPENROUTER_FREE_VISION_MODELS.length; i++) {
-        const m = OPENROUTER_FREE_VISION_MODELS[i];
+      for (let i = 0; i < modelsToTry.length; i++) {
+        const m = modelsToTry[i];
         try {
           const raw = await callChatEndpoint(
             'https://openrouter.ai/api/v1/chat/completions',
@@ -2171,7 +2171,10 @@
           lastError = new Error('Model returned no clean word list.');
         } catch (err) {
           lastError = err;
-          if (!isRegionOrModelUnavailableError(err) && isRateLimitOrCongestionError(err) && i < OPENROUTER_FREE_VISION_MODELS.length - 1) {
+          if (isDailyQuotaOrAuthError(err)) {
+            throw new Error(`${err.message} (OpenRouter free daily quota resets at 00:00 UTC / 8:00 AM HKT.)`);
+          }
+          if (!isRegionOrModelUnavailableError(err) && isRateLimitOrCongestionError(err) && i < modelsToTry.length - 1) {
             await sleepMs(RATE_LIMIT_COOLDOWN_MS);
           }
         }
@@ -2179,77 +2182,6 @@
 
       throw lastError || new Error('AI OCR failed.');
     }
-
-    async function handleOcrFileSelected(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      if (!hasAnyAiKey()) {
-        document.getElementById('settingsModal').style.display = 'block';
-        setStatus('Please enter your OpenRouter API key in Settings to use Photo / File OCR.');
-        return;
-      }
-
-      const photoBtn = document.getElementById('photoOcrBtn');
-      const ocrStatus = document.getElementById('ocrStatusText');
-      const textarea = document.getElementById('bulkTextarea');
-      if (photoBtn) photoBtn.disabled = true;
-      ocrStatus.textContent = 'Scanning image with AI OCR...';
-
-      try {
-        const words = await extractWordsFromImageWithAi(file);
-        if (!words.length) {
-          ocrStatus.textContent = 'No words detected in image — try a clearer photo or type manually.';
-          return;
-        }
-
-        const existingLines = textarea.value
-          .split(/[\r\n]+/)
-          .map(s => s.trim().replace(/\s+/g, ' '))
-          .filter(Boolean);
-        const existingBoxKeys = new Set(existingLines.map(s => normalizeVocabKey(s)));
-        const existingBookKeys = new Set(vocabList.map(v => normalizeVocabKey(v.word)));
-
-        const uniqueNewWords = [];
-        let skippedAlreadyInBook = 0;
-
-        for (const w of words) {
-          const clean = String(w || '').trim().replace(/\s+/g, ' ');
-          const norm = normalizeVocabKey(clean);
-          if (!norm || existingBoxKeys.has(norm)) continue;
-          if (existingBookKeys.has(norm)) {
-            skippedAlreadyInBook += 1;
-            continue;
-          }
-          existingBoxKeys.add(norm);
-          uniqueNewWords.push(clean);
-        }
-
-        const combined = [...existingLines, ...uniqueNewWords];
-        textarea.value = combined.join('\n') + (combined.length ? '\n' : '');
-        toggleBulkPopup(true);
-        textarea.focus();
-        const skipNote = skippedAlreadyInBook > 0 ? ` (skipped ${skippedAlreadyInBook} already in Vocab Book)` : '';
-        ocrStatus.textContent = `Added ${uniqueNewWords.length} new item(s) to box${skipNote} for confirmation.`;
-      } catch (err) {
-        console.error('AI OCR error:', err);
-        ocrStatus.textContent = `AI OCR failed: ${err.message}`;
-      } finally {
-        if (photoBtn) photoBtn.disabled = false;
-      }
-    }
-
-    function repairAndParseJsonArray(rawText) {
-      let cleaned = String(rawText || '')
-        .trim()
-        .replace(/<think>[\s\S]*?<\/think>/gi, '')
-        .replace(/^```(?:json|javascript|text)?\s*/i, '')
-        .replace(/```\s*$/i, '')
-        .trim();
-
-      const startIdx = cleaned.indexOf('[');
-      if (startIdx === -1) {
-        throw new Error('NON_JSON_ARRAY');
-      }
       cleaned = cleaned.slice(startIdx);
 
       const endIdx = cleaned.lastIndexOf(']');
@@ -2327,7 +2259,7 @@
       const prompt = `Return ONLY a compact JSON array for these English words/phrases: ${JSON.stringify(wordsChunk)}.
 Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped (no raw newlines inside strings):
 [{"word":"...","pos":"noun/verb/adjective/adverb/phrase","chinese":"<Traditional Chinese>","definition":"<short English meaning>","example":"<short natural sentence>","collocations":"<2 short pairings>"}]`;
-      const raw = await callUnifiedAiText(prompt, 1400, 14000);
+      const raw = await callUnifiedAiText(prompt, 2200, 18000);
       return repairAndParseJsonArray(raw);
     }
 
@@ -2430,9 +2362,198 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
             batchData = await fetchDictionaryBatch(chunk);
           } catch (err) {
             lastAiErrorMsg = err.message;
-            if (!isRegionOrModelUnavailableError(err) && isRateLimitOrCongestionError(err)) {
-              await sleepMs(RATE_LIMIT_COOLDOWN_MS);
+          }
+
+          if (Array.isArray(batchData) && batchData.length > 0) {
+            const mapByWord = new Map();
+            batchData.forEach(entry => {
+              if (entry && entry.word) {
+                mapByWord.set(normalizeVocabKey(entry.word), entry);
+              }
+            });
+
+            for (let idx = 0; idx < chunk.length; idx++) {
+              const word = chunk[idx];
+              const normKey = normalizeVocabKey(word);
+              const matched = mapByWord.get(normKey) || (!mapByWord.size && batchData[idx] ? batchData[idx] : null);
+              if (matched && (sanitizeField(extractChinese(matched)) || sanitizeField(matched.definition))) {
+                const defaultPos = isPhraseTerm(word) ? 'phrase' : 'word';
+                saveGeneratedEntry(matched, word, defaultPos, { ...meta, syncKey: addedForSyncKey }, { deferRender: true });
+                aiSavedCount += 1;
+              } else {
+                failedWords.push(word);
+                if (!lastAiErrorMsg) {
+                  lastAiErrorMsg = 'Entry omitted or incomplete in AI batch response.';
+                }
+              }
             }
+          } else {
+            // Whole chunk failed — drop all words in this chunk back into the bulk box without extra per-word calls
+            failedWords.push(...chunk);
+            if (!lastAiErrorMsg) {
+              lastAiErrorMsg = 'AI batch call did not return valid entries.';
+            }
+          }
+
+          if (lastAiErrorMsg && isDailyQuotaOrAuthError(lastAiErrorMsg)) {
+            const remainingUnprocessed = uniqueWordsToProcess.slice(i + BULK_BATCH_SIZE);
+            if (remainingUnprocessed.length > 0) {
+              failedWords.push(...remainingUnprocessed);
+            }
+            break;
+          }
+
+          if (i + BULK_BATCH_SIZE < uniqueWordsToProcess.length) {
+            await sleepMs(INTER_CALL_DELAY_MS);
+          }
+        }
+      } finally {
+        backgroundTasks.delete(taskId);
+        renderBackgroundQueue();
+        saveLocalAndRender();
+      }
+
+      const skipSummary = skippedExistingCount > 0
+        ? ` (skipped ${skippedExistingCount} already in Vocab Book)`
+        : '';
+
+      if (failedWords.length > 0) {
+        returnFailedWordsToBulkBox(failedWords, lastAiErrorMsg);
+        setStatus(`Added ${aiSavedCount} entry/entries; ${failedWords.length} failed and returned to Bulk Entries (${failedWords.join(', ')})${skipSummary}.`);
+      } else {
+        clearBulkFailedAlert();
+        setStatus(`Added ${aiSavedCount} new entry/entries in ${totalCallsEstimate} batch(es)${skipSummary}!`);
+      }
+    }
+
+    async function submitBulkEntries(mode = 'now') {
+      const textarea = document.getElementById('bulkTextarea');
+      const ocrStatus = document.getElementById('ocrStatusText');
+      if (!textarea) return;
+      clearBulkFailedAlert();
+      const rawTokens = textarea.value
+        .split(/[\r\n,;]+/)
+        .map(w => w.replace(/^[-*•\d.)]+\s*/, '').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+      const existingBookSet = new Set(vocabList.map(v => normalizeVocabKey(v.word)));
+      const seen = new Set();
+      const words = [];
+      let duplicateInBookCount = 0;
+
+      for (const token of rawTokens) {
+        const low = normalizeVocabKey(token);
+        if (!low || seen.has(low)) continue;
+        seen.add(low);
+        if (existingBookSet.has(low)) {
+          duplicateInBookCount += 1;
+          continue;
+        }
+        words.push(token);
+      }
+
+      if (!words.length) {
+        if (duplicateInBookCount > 0) {
+          textarea.value = '';
+          ocrStatus.textContent = '';
+          toggleBulkPopup(false);
+          setStatus(`Skipped ${duplicateInBookCount} duplicate entry/entries — all of them are already in your Vocab Book.`);
+        } else {
+          ocrStatus.textContent = 'Please enter at least one word or phrase first.';
+        }
+        return;
+      }
+
+      if (mode === 'daily') {
+        textarea.value = '';
+        ocrStatus.textContent = '';
+        toggleBulkPopup(false);
+        enqueueWordsDayByDay(words);
+        return;
+      }
+      textarea.value = '';
+      ocrStatus.textContent = '';
+      toggleBulkPopup(false);
+      await processWordsInBatches(words);
+    }
+
+    let pendingMeaningSelection = null;
+
+    function closeMeaningPicker() {
+      pendingMeaningSelection = null;
+      const box = document.getElementById('meaningPickerBox');
+      const list = document.getElementById('meaningChoiceList');
+      if (box) box.style.display = 'none';
+      if (list) list.innerHTML = '';
+    }
+
+    // Single API call returns 1 to 4 senses WITH example sentences and collocations already included
+    async function fetchWordSensesWithDetails(word, preferredPos = '') {
+      const phraseMode = isPhraseTerm(word);
+      const posHint = phraseMode
+        ? ' (this is a multi-word phrase, so set "pos" to "phrase")'
+        : (preferredPos && preferredPos !== 'word' ? ` (focus especially on ${preferredPos} senses if applicable)` : '');
+      const prompt = `List 1 to 4 distinct meanings of the English ${phraseMode ? 'phrase' : 'word'} "${word}"${posHint}, including an example sentence and collocations for each sense.
+Respond ONLY with a valid JSON array of objects (keep strings concise and properly JSON-escaped):
+[{"word":"${word}","pos":"${phraseMode ? 'phrase' : 'noun/verb/adjective/adverb/phrase'}","chinese":"<Traditional Chinese meaning for this sense>","definition":"<concise English definition for this sense>","example":"<one natural English sentence using '${word}' that matches this exact sense>","collocations":"<2-3 common pairings for this sense>"}]`;
+
+      const raw = await callUnifiedAiText(prompt, 1100, 14000);
+      const arr = repairAndParseJsonArray(raw);
+      return arr.map(item => ({
+        word,
+        pos: resolveEntryPos(word, item.pos || preferredPos),
+        chinese: sanitizeField(extractChinese(item), { trad: true }),
+        definition: sanitizeField(item.definition),
+        example: sanitizeField(item.example),
+        collocations: sanitizeField(item.collocations, { trad: true })
+      })).filter(s => s.chinese || s.definition);
+    }
+
+    function renderMeaningChoices(word, senses, meta) {
+      pendingMeaningSelection = { word, senses, meta };
+      const box = document.getElementById('meaningPickerBox');
+      const titleEl = document.getElementById('meaningPickerTitle');
+      const listEl = document.getElementById('meaningChoiceList');
+      if (!box || !titleEl || !listEl) return;
+
+      titleEl.textContent = `Choose which meaning of "${word}" to save (${senses.length} meanings ready):`;
+
+      listEl.innerHTML = senses.map((sense, idx) => {
+        const displayPos = resolveEntryPos(word, sense.pos);
+        const posClass = displayPos === 'phrase' ? 'pos phrase-pos' : 'pos';
+        return `
+          <button type="button" class="meaning-choice-btn" onclick="confirmChosenMeaning(${idx})">
+            <div class="meaning-choice-top">
+              <span>${idx + 1}. ${escapeHTML(sense.chinese || 'Meaning')} <span class="${posClass}" style="margin-left:4px;">${escapeHTML(displayPos)}</span></span>
+              <span style="color:var(--primary); font-size:0.82rem;">Save Now →</span>
+            </div>
+            ${sense.definition ? `<div class="meaning-choice-sub">${escapeHTML(sense.definition)}</div>` : ''}
+          </button>
+        `;
+      }).join('');
+      box.style.display = 'block';
+    }
+
+    function confirmChosenMeaning(senseIndex) {
+      if (!pendingMeaningSelection) return;
+      const { word, senses, meta } = pendingMeaningSelection;
+      const chosen = senses[senseIndex];
+      closeMeaningPicker();
+      if (!chosen) return;
+
+      // 0 extra API calls — example sentence & collocations were already fetched in the initial call
+      const resolvedPos = resolveEntryPos(word, chosen.pos);
+      const saved = saveGeneratedEntry({
+        word,
+        pos: resolvedPos,
+        chinese: chosen.chinese,
+        definition: chosen.definition,
+        example: chosen.example,
+        collocations: chosen.collocations
+      }, word, resolvedPos, meta);
+
+      setStatus(`Saved & flagged "${saved.word}" (${saved.chinese || saved.pos})!`);
+    }
           }
 
           if (Array.isArray(batchData) && batchData.length > 0) {
@@ -2786,27 +2907,55 @@ Do NOT write example sentences yet. Respond ONLY with a valid JSON array of obje
       return `Please choose the right option to complete this sentence: ______.`;
     }
 
-    async function generateBlankSentenceForItem(item) {
-      const fallback = buildFallbackBlankSentence(item);
-      if (!hasAnyAiKey()) return fallback;
-      const displayPos = resolveEntryPos(item.word, item.pos);
-      const prompt = `Write ONE natural English sentence for a vocabulary quiz testing "${item.word}" (${displayPos}, meaning: ${item.definition || item.chinese || ''}).
-Replace "${item.word}" (or any inflected form of "${item.word}") with exactly "_____".
-Do not include the answer anywhere else in the sentence.
-Return ONLY the sentence text.`;
-      try {
-        const raw = await callUnifiedAiText(prompt, 180, 10000);
-        const targetEsc = escapeRegex(item.word);
-        let sentence = raw.trim()
-          .replace(/^["']|["']$/g, '')
-          .replace(new RegExp(`\\b${targetEsc}(?:s|es|ed|ing|ly|d)?\\b`, 'gi'), '_____');
-        if (!sentence.includes('_____')) {
-          return fallback;
-        }
-        return sentence;
-      } catch {
-        return fallback;
+    // Generate all quiz blank sentences in ONE single API call
+    async function generateAllBlankSentencesBatch(items) {
+      const resultMap = new Map();
+      items.forEach(item => {
+        resultMap.set(normalizeVocabKey(item.word), buildFallbackBlankSentence(item));
+      });
+      if (!hasAnyAiKey() || !Array.isArray(items) || items.length === 0) {
+        return resultMap;
       }
+
+      const specList = items.map(it => ({
+        word: it.word,
+        pos: resolveEntryPos(it.word, it.pos),
+        meaning: it.definition || it.chinese || ''
+      }));
+
+      const prompt = `Generate ONE natural English fill-in-the-blank quiz sentence for EACH item in this list: ${JSON.stringify(specList)}.
+In each sentence, replace the target word/phrase (or any inflected form of it) with exactly "_____", and do NOT include the answer anywhere else in that sentence.
+Respond ONLY with a valid JSON array:
+[{"word":"<exact word/phrase from input>","sentence":"<sentence with _____>"}]`;
+
+      try {
+        const raw = await callUnifiedAiText(prompt, 950, 14000);
+        const parsedArr = repairAndParseJsonArray(raw);
+        const byNorm = new Map();
+        parsedArr.forEach(entry => {
+          if (entry && entry.word && entry.sentence) {
+            byNorm.set(normalizeVocabKey(entry.word), String(entry.sentence).trim());
+          }
+        });
+
+        items.forEach((item, idx) => {
+          const normKey = normalizeVocabKey(item.word);
+          const candidateSentence = byNorm.get(normKey) || (!byNorm.size && parsedArr[idx]?.sentence ? String(parsedArr[idx].sentence).trim() : '');
+          if (candidateSentence) {
+            const targetEsc = escapeRegex(item.word);
+            const cleanedSentence = candidateSentence
+              .replace(/^["']|["']$/g, '')
+              .replace(new RegExp(`\\b${targetEsc}(?:s|es|ed|ing|ly|d)?\\b`, 'gi'), '_____');
+            if (cleanedSentence.includes('_____')) {
+              resultMap.set(normKey, cleanedSentence);
+            }
+          }
+        });
+      } catch {
+        // Fallback sentences are already populated in resultMap with 0 extra API calls
+      }
+
+      return resultMap;
     }
 
     function renderQuizHome() {
@@ -2841,7 +2990,7 @@ Return ONLY the sentence text.`;
           <button type="button" class="quiz-mode-card" onclick="startQuiz('mcq')">
             <strong>Fill-in-the-Blank</strong>
             <span class="settings-hint" style="margin:0;">
-              Pick one of four options to complete the sentence, with instant green/red feedback and next-question prefetching.
+              Pick one of four options to complete the sentence, with instant green/red feedback (all 5 sentences generated in 1 AI call).
             </span>
           </button>
         </div>
@@ -2866,36 +3015,21 @@ Return ONLY the sentence text.`;
       };
       updateHeaderBackButton();
       if (mode === 'mcq') {
-        renderQuizLoading("Preparing question 1's sentence...");
-        const firstQ = await prepareMcqQuestion(items[0]);
+        renderQuizLoading(`Preparing all ${items.length} quiz sentences in 1 AI call...`);
+        const sentenceMap = await generateAllBlankSentencesBatch(items);
         if (!activeQuiz || activeQuiz.mode !== 'mcq') return;
-        activeQuiz.mcqQuestions.set(0, firstQ);
+        items.forEach((it, idx) => {
+          const sentence = sentenceMap.get(normalizeVocabKey(it.word)) || buildFallbackBlankSentence(it);
+          activeQuiz.mcqQuestions.set(idx, {
+            item: it,
+            sentence,
+            options: buildMcqOptions(it)
+          });
+        });
         renderCurrentQuizQuestion();
-        prefetchNextMcqQuestion(1);
       } else {
         renderCurrentQuizQuestion();
       }
-    }
-
-    async function prepareMcqQuestion(item) {
-      const sentence = await generateBlankSentenceForItem(item);
-      const options = buildMcqOptions(item);
-      return {
-        item,
-        sentence,
-        options
-      };
-    }
-
-    function prefetchNextMcqQuestion(nextIdx) {
-      if (!activeQuiz || activeQuiz.mode !== 'mcq') return;
-      if (nextIdx >= activeQuiz.items.length) return;
-      if (activeQuiz.mcqQuestions.has(nextIdx)) return;
-      const targetItem = activeQuiz.items[nextIdx];
-      prepareMcqQuestion(targetItem).then(qData => {
-        if (!activeQuiz || activeQuiz.mode !== 'mcq') return;
-        activeQuiz.mcqQuestions.set(nextIdx, qData);
-      });
     }
 
     function renderQuizLoading(message) {
@@ -2968,13 +3102,13 @@ Return ONLY the sentence text.`;
       }
       const qData = activeQuiz.mcqQuestions.get(index);
       if (!qData) {
-        renderQuizLoading(`Generating sentence for question ${index + 1}...`);
-        prepareMcqQuestion(currentItem).then(built => {
-          if (!activeQuiz || activeQuiz.mode !== 'mcq' || activeQuiz.index !== index) return;
-          activeQuiz.mcqQuestions.set(index, built);
-          renderCurrentQuizQuestion();
-          prefetchNextMcqQuestion(index + 1);
-        });
+        const fallbackQ = {
+          item: currentItem,
+          sentence: buildFallbackBlankSentence(currentItem),
+          options: buildMcqOptions(currentItem)
+        };
+        activeQuiz.mcqQuestions.set(index, fallbackQ);
+        renderCurrentQuizQuestion();
         return;
       }
       const correctWord = String(currentItem.word || '').trim();
@@ -3025,7 +3159,6 @@ Return ONLY the sentence text.`;
         <div class="mcq-options">${optionButtonsHtml}</div>
         ${feedbackHtml}
       `;
-      prefetchNextMcqQuestion(index + 1);
     }
 
     function flipFlashcard() {
@@ -3739,11 +3872,11 @@ Return ONLY the sentence text.`;
       const displayLabel = resolvedChosenForm && resolvedChosenForm !== 'word' ? `${cleanWord} (${resolvedChosenForm})` : cleanWord;
       backgroundTasks.set(taskId, displayLabel);
       renderBackgroundQueue();
-      setStatus(`Fetching meanings for "${displayLabel}"...`);
+      setStatus(`Generating meanings & examples for "${displayLabel}" (1 AI call)...`);
 
       (async () => {
         try {
-          const senses = await fetchMeaningsOnlyForWord(cleanWord, resolvedChosenForm);
+          const senses = await fetchWordSensesWithDetails(cleanWord, resolvedChosenForm);
           if (!senses || !senses.length) {
             throw new Error('AI returned no valid meanings.');
           }
@@ -3751,20 +3884,19 @@ Return ONLY the sentence text.`;
           if (senses.length === 1) {
             const single = senses[0];
             const finalPos = resolveEntryPos(cleanWord, single.pos || resolvedChosenForm);
-            const details = await generateDetailsForChosenSense(cleanWord, { ...single, pos: finalPos });
             const saved = saveGeneratedEntry({
               word: cleanWord,
               pos: finalPos,
               chinese: single.chinese,
               definition: single.definition,
-              example: details.example,
-              collocations: details.collocations
+              example: single.example,
+              collocations: single.collocations
             }, cleanWord, finalPos, { isDaily, dailyDate, syncKey: addedForSyncKey });
 
             setStatus(`Finished & flagged "${saved.word}" (${saved.chinese || saved.pos})!`);
           } else {
             renderMeaningChoices(cleanWord, senses, { isDaily, dailyDate, syncKey: addedForSyncKey });
-            setStatus(`Select which meaning of "${cleanWord}" you want to save.`);
+            setStatus(`Select which meaning of "${cleanWord}" to save (already generated — 0 extra calls).`);
           }
         } catch (err) {
           console.error(err);
