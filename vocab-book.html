@@ -985,6 +985,30 @@
       'meta/muse-ember-1.1:free',
       'openrouter/free'
     ];
+    function buildOrderedTextModels(preferredModel = '') {
+  const fallbackList = [
+    'nvidia/nemotron-3.5-lightning:free',
+    'nvidia/nemotron-3.5-super-vl:free',
+    'z-ai/glm-5.3:free',
+    'meta/muse-ember-1.1:free',
+    'openrouter/free'
+  ];
+
+  const base = (
+    typeof OPENROUTER_FREE_TEXT_MODELS !== 'undefined' &&
+    Array.isArray(OPENROUTER_FREE_TEXT_MODELS) &&
+    OPENROUTER_FREE_TEXT_MODELS.length
+  )
+    ? OPENROUTER_FREE_TEXT_MODELS
+    : fallbackList;
+
+  const preferred = (typeof preferredModel === 'string' && preferredModel.trim())
+    ? [preferredModel.trim()]
+    : [];
+
+  return [...new Set([...preferred, ...base])].filter(Boolean);
+}
+
     const OPENROUTER_FREE_VISION_MODELS = [
       'nvidia/nemotron-3.5-super-vl:free',
       'openrouter/free'
