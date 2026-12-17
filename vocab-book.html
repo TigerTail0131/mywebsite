@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My AI Vocab Book</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
       --bg: #f8fafc;
@@ -26,73 +27,205 @@
       --daily-bg: #eff6ff;
       --daily-border: #bfdbfe;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Noto Sans HK", Roboto, sans-serif; }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Noto Sans HK", Roboto, sans-serif;
+    }
+
     body {
       background: var(--bg);
       color: var(--text);
       margin: 0;
-      padding: 20px 20px 92px;
+      padding: 20px 20px 96px;
       line-height: 1.5;
       overflow-x: hidden;
     }
-    .container { max-width: 800px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
-    .header-left { display: flex; align-items: center; gap: 12px; min-height: 40px; }
-    h1 { margin: 0; font-size: 1.6rem; }
-    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 40px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .btn {
-      background: var(--primary); color: white; border: none; padding: 10px 16px;
-      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
     }
-    .btn:hover { background: var(--primary-hover); }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-outline { background: white; color: var(--text); border: 1px solid var(--border); text-decoration: none; display: inline-flex; align-items: center; }
-    .btn-outline:hover { background: #f1f5f9; }
-    .btn-outline.active-toggle { background: #eff6ff; color: var(--primary); border-color: #93c5fd; }
-    .btn-danger { background: var(--danger); color: white; border: none; }
-    .btn-danger:hover { background: var(--danger-dark); }
-    .btn-sm { padding: 7px 12px; font-size: 0.84rem; }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .btn-outline:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-outline.active-toggle {
+      background: #eff6ff;
+      color: var(--primary);
+      border-color: #93c5fd;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+      border: none;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-dark);
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      border-radius: 8px;
+    }
+
     .btn-flag {
-      background: white; color: var(--muted); border: 1px solid var(--border);
-      padding: 5px 12px; font-size: 0.82rem; border-radius: 8px; cursor: pointer; font-weight: 600;
-      margin-top: 8px; display: inline-flex; align-items: center; gap: 5px;
+      background: #ffffff;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
+
     .btn-flag.active {
-      background: var(--flag-bg); color: var(--flag); border-color: #fcd34d;
+      background: var(--flag-bg);
+      color: var(--flag);
+      border-color: #fcd34d;
     }
+
     .panel {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
+
     .entry-row {
       display: flex;
       gap: 10px;
       align-items: flex-start;
     }
-    .input-wrapper { position: relative; flex: 1; }
-    input[type="text"], input[type="password"], input[type="number"], select, textarea {
-      padding: 11px 14px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 0.98rem; background: #ffffff; color: var(--text);
+
+    .input-wrapper {
+      position: relative;
+      flex: 1;
+      width: 100%;
     }
-    input[type="text"], input[type="password"] { flex: 1; width: 100%; }
-    input[type="number"] { width: 84px; padding: 7px 10px; font-size: 0.86rem; }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    select,
+    textarea {
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.98rem;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      flex: 1;
+      width: 100%;
+    }
+
+    input[type="number"] {
+      width: 84px;
+      padding: 7px 10px;
+      font-size: 0.86rem;
+    }
+
     textarea {
       width: 100%;
       min-height: 140px;
       resize: vertical;
       line-height: 1.5;
     }
-    input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
-      outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
+
     .meaning-picker-box {
       display: none;
       margin-top: 12px;
       padding: 14px 16px;
       border: 1px solid #93c5fd;
       background: #f8fafc;
-      border-radius: 10px;
+      border-radius: 12px;
     }
+
     .meaning-picker-header {
       display: flex;
       justify-content: space-between;
@@ -101,11 +234,13 @@
       margin-bottom: 10px;
       flex-wrap: wrap;
     }
+
     .meaning-choice-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
+
     .meaning-choice-btn {
       width: 100%;
       text-align: left;
@@ -116,10 +251,12 @@
       cursor: pointer;
       color: var(--text);
     }
+
     .meaning-choice-btn:hover {
       border-color: var(--primary);
       background: #eff6ff;
     }
+
     .meaning-choice-top {
       display: flex;
       justify-content: space-between;
@@ -128,11 +265,13 @@
       font-weight: 700;
       font-size: 0.95rem;
     }
+
     .meaning-choice-sub {
       font-size: 0.84rem;
       color: var(--muted);
       margin-top: 3px;
     }
+
     .active-filter-banner {
       display: none;
       justify-content: space-between;
@@ -140,22 +279,27 @@
       gap: 10px;
       margin-top: 10px;
       padding: 8px 12px;
-      border-radius: 8px;
+      border-radius: 10px;
       background: #eff6ff;
       border: 1px solid #bfdbfe;
       font-size: 0.85rem;
       color: var(--primary);
       font-weight: 600;
     }
-    .active-filter-banner.visible { display: flex; }
+
+    .active-filter-banner.visible {
+      display: flex;
+    }
+
     .bulk-popup {
       display: none;
       margin-top: 12px;
       padding: 16px;
       border: 1px solid #bfdbfe;
       background: #f8fafc;
-      border-radius: 10px;
+      border-radius: 12px;
     }
+
     .bulk-popup-header {
       display: flex;
       justify-content: space-between;
@@ -164,20 +308,23 @@
       margin-bottom: 8px;
       flex-wrap: wrap;
     }
+
     .bulk-failed-alert {
       display: none;
       margin-bottom: 10px;
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 10px;
       background: var(--danger-bg);
       border: 1px solid #fecaca;
       color: var(--danger-dark);
       font-size: 0.85rem;
       line-height: 1.45;
     }
+
     .bulk-failed-alert.visible {
       display: block;
     }
+
     .bulk-actions {
       display: flex;
       gap: 10px;
@@ -185,6 +332,7 @@
       margin-top: 10px;
       align-items: center;
     }
+
     .pace-inline {
       display: inline-flex;
       align-items: center;
@@ -193,13 +341,18 @@
       color: var(--muted);
       font-weight: 600;
     }
+
     .schedule-panel {
       display: none;
       margin-top: 14px;
       padding-top: 14px;
       border-top: 1px solid var(--border);
     }
-    .schedule-panel.visible { display: block; }
+
+    .schedule-panel.visible {
+      display: block;
+    }
+
     .schedule-header {
       display: flex;
       justify-content: space-between;
@@ -208,13 +361,15 @@
       flex-wrap: wrap;
       margin-bottom: 10px;
     }
+
     .schedule-day-group {
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 12px 14px;
       background: #ffffff;
       margin-bottom: 10px;
     }
+
     .schedule-day-title {
       display: flex;
       justify-content: space-between;
@@ -227,6 +382,7 @@
       padding-bottom: 6px;
       border-bottom: 1px dashed var(--border);
     }
+
     .est-day-pill {
       font-size: 0.78rem;
       font-weight: 700;
@@ -236,6 +392,7 @@
       padding: 2px 8px;
       border-radius: 999px;
     }
+
     .schedule-item-row {
       display: flex;
       justify-content: space-between;
@@ -245,45 +402,87 @@
       border-bottom: 1px solid #f1f5f9;
       flex-wrap: wrap;
     }
-    .schedule-item-row:last-child { border-bottom: none; }
+
+    .schedule-item-row:last-child {
+      border-bottom: none;
+    }
+
     .schedule-word-main {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
+
     .schedule-word-text {
       font-weight: 700;
       font-size: 0.98rem;
     }
+
     .schedule-edit-input {
       padding: 5px 9px !important;
       font-size: 0.9rem !important;
       width: auto !important;
       min-width: 150px;
     }
+
     .schedule-item-actions {
       display: flex;
       gap: 5px;
       align-items: center;
       flex-wrap: wrap;
     }
-    .settings-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-    .settings-section-title { font-size: 0.95rem; font-weight: 700; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
-    .settings-hint { font-size: 0.83rem; color: var(--muted); margin: 4px 0 8px; }
-    .key-row { display: flex; gap: 8px; align-items: center; }
-    .key-label { font-size: 0.82rem; font-weight: 700; color: var(--text); margin-bottom: 2px; display: block; }
+
+    .settings-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .settings-section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .settings-hint {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin: 4px 0 8px;
+    }
+
+    .key-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .key-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+      display: block;
+    }
+
     .ai-test-results {
       display: none;
       margin-top: 8px;
       padding: 12px 14px;
-      border-radius: 8px;
+      border-radius: 10px;
       background: #ffffff;
       border: 1px solid var(--border);
       font-size: 0.84rem;
       line-height: 1.55;
     }
-    .ai-test-results.visible { display: block; }
+
+    .ai-test-results.visible {
+      display: block;
+    }
+
     .sync-badge {
       font-size: 0.8rem;
       padding: 4px 10px;
@@ -293,18 +492,30 @@
       color: var(--muted);
       font-weight: 600;
     }
-    .sync-badge.ok { color: var(--success); border-color: #99f6e4; background: #f0fdfa; }
-    .sync-badge.err { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+
+    .sync-badge.ok {
+      color: var(--success);
+      border-color: #99f6e4;
+      background: #f0fdfa;
+    }
+
+    .sync-badge.err {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
     .predictions-box {
       display: none;
       margin-top: 8px;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       background: #ffffff;
       overflow: hidden;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
       z-index: 20;
     }
+
     .prediction-section-label {
       padding: 6px 14px;
       font-size: 0.75rem;
@@ -315,6 +526,7 @@
       background: #f8fafc;
       border-bottom: 1px solid var(--border);
     }
+
     .prediction-item {
       display: flex;
       justify-content: space-between;
@@ -329,11 +541,31 @@
       color: var(--text);
       cursor: pointer;
     }
-    .prediction-item:last-child { border-bottom: none; }
-    .prediction-item:hover { background: #eff6ff; color: var(--primary); }
-    .prediction-item.existing-item { background: #f0fdf4; }
-    .prediction-item.existing-item:hover { background: #dcfce7; }
-    .prediction-hint { font-size: 0.8rem; color: var(--muted); margin-left: 10px; white-space: nowrap; }
+
+    .prediction-item:last-child {
+      border-bottom: none;
+    }
+
+    .prediction-item:hover {
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    .prediction-item.existing-item {
+      background: #f0fdf4;
+    }
+
+    .prediction-item.existing-item:hover {
+      background: #dcfce7;
+    }
+
+    .prediction-hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-left: 10px;
+      white-space: nowrap;
+    }
+
     .existing-badge {
       font-size: 0.76rem;
       font-weight: 700;
@@ -345,12 +577,30 @@
       margin-left: 10px;
       white-space: nowrap;
     }
+
     .controls-bar {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-      margin-bottom: 12px; position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+      position: relative;
     }
-    .filter-group { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 240px; align-items: center; }
-    .filter-group select { flex: 1; min-width: 130px; }
+
+    .filter-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+      min-width: 240px;
+      align-items: center;
+    }
+
+    .filter-group select {
+      flex: 1;
+      min-width: 130px;
+    }
+
     .bulk-delete-bar {
       display: none;
       justify-content: space-between;
@@ -359,13 +609,15 @@
       gap: 10px;
       background: var(--danger-bg);
       border: 1px solid #fecaca;
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 10px 14px;
       margin-bottom: 14px;
     }
+
     .bulk-delete-bar.active {
       display: flex;
     }
+
     .bulk-delete-left {
       display: flex;
       align-items: center;
@@ -375,23 +627,29 @@
       font-weight: 600;
       color: var(--danger-dark);
     }
+
     .swipe-container {
       position: relative;
       margin-bottom: 16px;
-      border-radius: 12px;
+      border-radius: 14px;
       overflow: hidden;
       background: var(--danger);
     }
+
     .swipe-container.armed {
       background: var(--danger-dark);
     }
+
     .swipe-container.selected-card .vocab-card {
       border-color: var(--danger);
       background: #fffafa;
     }
+
     .delete-backdrop {
       position: absolute;
-      top: 0; right: 0; bottom: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
       width: 132px;
       display: flex;
       flex-direction: column;
@@ -403,25 +661,35 @@
       gap: 4px;
       pointer-events: none;
     }
-    .delete-bin-icon { font-size: 1.5rem; line-height: 1; }
+
+    .delete-bin-icon {
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
     .vocab-card {
       position: relative;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 20px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
       transform: translateX(0px);
       transition: transform 0.2s ease, border-color 0.15s ease, background-color 0.15s ease;
       touch-action: pan-y;
       user-select: none;
     }
-    .vocab-card.dragging { transition: none; }
+
+    .vocab-card.dragging {
+      transition: none;
+    }
+
     .word-heading-row {
       display: flex;
       align-items: center;
       gap: 10px;
     }
+
     .select-checkbox {
       width: 19px;
       height: 19px;
@@ -429,10 +697,36 @@
       cursor: pointer;
       flex-shrink: 0;
     }
-    .word-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-    .word-title { font-size: 1.35rem; font-weight: 700; margin: 0; }
-    .pos { font-size: 0.85rem; color: var(--primary); font-weight: 600; background: #eff6ff; padding: 2px 8px; border-radius: 6px; margin-left: 8px; }
-    .pos.phrase-pos { color: #b45309; background: #fef3c7; }
+
+    .word-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .word-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .pos {
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: 600;
+      background: #eff6ff;
+      padding: 2px 8px;
+      border-radius: 8px;
+      margin-left: 8px;
+    }
+
+    .pos.phrase-pos {
+      color: #b45309;
+      background: #fef3c7;
+    }
+
     .daily-tag {
       display: inline-flex;
       align-items: center;
@@ -447,6 +741,7 @@
       margin-left: 8px;
       vertical-align: middle;
     }
+
     .chinese-meaning {
       display: inline-block;
       width: fit-content;
@@ -459,29 +754,82 @@
       border-radius: 999px;
       margin-top: 8px;
     }
-    .definition { font-weight: 500; margin: 12px 0; }
+
+    .definition {
+      font-weight: 500;
+      margin: 12px 0;
+    }
+
     .example-box {
-      background: #f8fafc; border-left: 3px solid var(--primary);
-      padding: 10px 14px; border-radius: 6px; margin: 10px 0; color: #1e293b;
+      background: #f8fafc;
+      border-left: 3px solid var(--primary);
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin: 10px 0;
+      color: #1e293b;
     }
-    .collocations { font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
-    .added-time { font-size: 0.8rem; color: var(--muted); margin-top: 12px; }
-    .slide-tip { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
-    #settingsModal { display: none; background: #fffbeb; border: 1px solid #fde68a; }
-    .status { font-size: 0.88rem; color: var(--muted); margin-top: 10px; }
-    .bg-queue { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+    .collocations {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .added-time {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+
+    .slide-tip {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    #settingsModal {
+      display: none;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+    }
+
+    .status {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .bg-queue {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
     .bg-pill {
-      font-size: 0.78rem; background: #eff6ff; color: var(--primary);
-      border: 1px solid #bfdbfe; padding: 3px 9px; border-radius: 999px;
+      font-size: 0.78rem;
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 3px 9px;
+      border-radius: 999px;
     }
-    .tab-view { display: none; }
-    .tab-view.active { display: block; }
+
+    .tab-view {
+      display: none;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
     .quiz-mode-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
       margin-top: 12px;
     }
+
     .quiz-mode-card {
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -493,10 +841,12 @@
       flex-direction: column;
       gap: 6px;
     }
+
     .quiz-mode-card:hover {
       border-color: var(--primary);
       background: #eff6ff;
     }
+
     .quiz-progress-row {
       display: flex;
       justify-content: space-between;
@@ -508,6 +858,7 @@
       font-weight: 600;
       flex-wrap: wrap;
     }
+
     .flashcard-stage {
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -522,14 +873,17 @@
       align-items: center;
       margin-bottom: 14px;
     }
+
     .flashcard-stage:hover {
       border-color: #cbd5e1;
     }
+
     .flashcard-word {
       font-size: 2rem;
       font-weight: 800;
       margin: 4px 0;
     }
+
     .flashcard-back {
       margin-top: 14px;
       padding-top: 14px;
@@ -537,12 +891,14 @@
       width: 100%;
       text-align: left;
     }
+
     .familiarity-stack {
       display: flex;
       flex-direction: column;
       gap: 8px;
       margin-top: 10px;
     }
+
     .familiarity-btn {
       width: 100%;
       padding: 12px 14px;
@@ -555,28 +911,33 @@
       text-align: left;
       cursor: pointer;
     }
+
     .familiarity-btn:hover:not(:disabled) {
       border-color: var(--primary);
       background: #eff6ff;
     }
+
     .familiarity-btn:disabled {
       opacity: 0.45;
       cursor: not-allowed;
     }
+
     .mcq-sentence {
       font-size: 1.08rem;
       font-weight: 500;
       background: #f8fafc;
       border-left: 4px solid var(--primary);
       padding: 14px 16px;
-      border-radius: 8px;
+      border-radius: 10px;
       margin: 12px 0 16px;
     }
+
     .mcq-options {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 10px;
     }
+
     .mcq-option-btn {
       padding: 13px 14px;
       border-radius: 10px;
@@ -588,50 +949,59 @@
       text-align: left;
       cursor: pointer;
     }
+
     .mcq-option-btn:hover:not(:disabled) {
       border-color: var(--primary);
       background: #eff6ff;
     }
+
     .mcq-option-btn.correct {
       background: var(--correct-bg);
       border-color: var(--correct);
       color: #14532d;
     }
+
     .mcq-option-btn.wrong {
       background: var(--danger-bg);
       border-color: var(--danger);
       color: #7f1d1d;
     }
+
     .quiz-summary-actions {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
       margin-top: 16px;
     }
+
     .streak-stats {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 12px;
       margin-bottom: 16px;
     }
+
     .stat-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 16px;
       text-align: center;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
+
     .stat-value {
       font-size: 1.5rem;
       font-weight: 800;
       color: var(--text);
     }
+
     .stat-label {
       font-size: 0.8rem;
       color: var(--muted);
       margin-top: 4px;
     }
+
     .calendar-header {
       display: flex;
       justify-content: space-between;
@@ -639,16 +1009,19 @@
       gap: 10px;
       margin-bottom: 14px;
     }
+
     .calendar-month-title {
       font-size: 1.1rem;
       font-weight: 700;
       margin: 0;
     }
+
     .calendar-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
       gap: 6px;
     }
+
     .calendar-weekday {
       text-align: center;
       font-size: 0.78rem;
@@ -656,6 +1029,7 @@
       color: var(--muted);
       padding: 6px 0;
     }
+
     .calendar-day {
       min-height: 62px;
       border: 1px solid var(--border);
@@ -667,27 +1041,33 @@
       justify-content: space-between;
       align-items: center;
     }
+
     .calendar-day.empty {
       background: transparent;
       border-color: transparent;
     }
+
     .calendar-day.streak-day {
       background: var(--fire-bg);
       border-color: var(--fire-border);
     }
+
     .calendar-day.today {
       outline: 2px solid var(--primary);
       outline-offset: -2px;
     }
+
     .day-number {
       font-size: 0.82rem;
       font-weight: 600;
       align-self: flex-start;
     }
+
     .fire-icon {
       font-size: 1.15rem;
       line-height: 1;
     }
+
     .bottom-nav {
       position: fixed;
       left: 0;
@@ -700,6 +1080,7 @@
       z-index: 50;
       box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
     }
+
     .bottom-tab {
       background: transparent;
       border: none;
@@ -714,25 +1095,44 @@
       font-size: 0.82rem;
       font-weight: 600;
     }
+
     .bottom-tab .tab-icon {
       font-size: 1.15rem;
       line-height: 1.1;
     }
+
     .bottom-tab.active {
       color: var(--primary);
       background: #eff6ff;
     }
+
     @media (max-width: 520px) {
-      .streak-stats { gap: 8px; }
-      .stat-card { padding: 12px 8px; }
-      .stat-value { font-size: 1.25rem; }
-      .calendar-day { min-height: 54px; padding: 5px; }
-      .entry-row { flex-direction: column; }
+      .streak-stats {
+        gap: 8px;
+      }
+
+      .stat-card {
+        padding: 12px 8px;
+      }
+
+      .stat-value {
+        font-size: 1.25rem;
+      }
+
+      .calendar-day {
+        min-height: 54px;
+        padding: 5px;
+      }
+
+      .entry-row {
+        flex-direction: column;
+      }
     }
   </style>
 </head>
 <body>
   <div class="container">
+    <!-- Top header with navigation, sync status badge, and settings toggle -->
     <header>
       <div class="header-left">
         <button type="button" id="quizBackBtn" class="btn btn-outline btn-sm" style="display: none;" onclick="quitQuizMidway()">← Back</button>
@@ -746,6 +1146,7 @@
       </div>
     </header>
 
+    <!-- Collapsible settings panel for OpenRouter API key and Supabase sync credentials -->
     <div id="settingsModal" class="panel">
       <strong>1. OpenRouter API Key (Saved locally in your browser only — No VPN needed in HK)</strong>
       <p class="settings-hint">
@@ -775,12 +1176,13 @@
         <input type="password" id="sbKeyInput" placeholder="Supabase Publishable / Anon Key" />
         <input type="text" id="sbSyncKeyInput" placeholder="Personal Sync Key (any secret passcode you choose)" />
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-          <button type="button" class="btn" onclick="saveSyncSettings()">Save & Sync Now</button>
+          <button type="button" class="btn" onclick="saveSyncSettings()">Save &amp; Sync Now</button>
           <button type="button" class="btn btn-outline" onclick="toggleSettingsModal()">Close</button>
         </div>
       </div>
     </div>
 
+    <!-- Primary Vocabulary Book view -->
     <section id="tab-vocab" class="tab-view active" aria-label="Vocab Book">
       <div class="panel">
         <div class="entry-row">
@@ -813,9 +1215,10 @@
           <button type="button" class="btn btn-outline btn-sm" onclick="clearWordFilter()">Show All</button>
         </div>
 
+        <!-- Bulk entry & AI photo OCR drawer -->
         <div id="bulkEntriesPopup" class="bulk-popup">
           <div class="bulk-popup-header">
-            <strong>Bulk Entries (Batched AI Generation & Duplicate Filtering)</strong>
+            <strong>Bulk Entries (Batched AI Generation &amp; Duplicate Filtering)</strong>
             <button type="button" class="btn btn-outline btn-sm" onclick="toggleBulkPopup()">✕ Close</button>
           </div>
           <p class="settings-hint">
@@ -852,6 +1255,7 @@
           </div>
         </div>
 
+        <!-- Day-by-day scheduled queue -->
         <div id="dailySchedulePanel" class="schedule-panel">
           <div class="schedule-header">
             <div>
@@ -870,6 +1274,7 @@
         <div id="bgQueue" class="bg-queue"></div>
       </div>
 
+      <!-- Filter, sort, and selection controls -->
       <div class="controls-bar">
         <div class="filter-group">
           <select id="flagFilter" onchange="renderWords()" aria-label="Filter by flag">
@@ -888,6 +1293,7 @@
         </div>
       </div>
 
+      <!-- Bulk deletion bar when select mode is active -->
       <div id="bulkDeleteBar" class="bulk-delete-bar" role="region" aria-label="Bulk Delete Actions">
         <div class="bulk-delete-left">
           <span id="selectedCountLabel">0 selected</span>
@@ -905,10 +1311,12 @@
       <div id="wordList"></div>
     </section>
 
+    <!-- Quiz view -->
     <section id="tab-quiz" class="tab-view" aria-label="Quiz">
       <div id="quizContainer" class="panel"></div>
     </section>
 
+    <!-- Streak stats and calendar view -->
     <section id="tab-streak" class="tab-view" aria-label="Streak">
       <div class="streak-stats">
         <div class="stat-card">
@@ -949,6 +1357,7 @@
     </section>
   </div>
 
+  <!-- Fixed bottom tab navigation -->
   <nav class="bottom-nav" aria-label="Primary Navigation">
     <button type="button" id="nav-vocab" class="bottom-tab active" onclick="switchTab('vocab')">
       <span class="tab-icon">📖</span>
@@ -965,6 +1374,9 @@
   </nav>
 
   <script>
+    // =========================================================================
+    // 1. CONSTANTS & STORAGE KEYS
+    // =========================================================================
     const DEFAULT_SORT = 'alpha-asc';
     const QUIZ_STREAK_STORAGE_KEY = 'vocab_quiz_completed_days';
     const BASE_VOCAB_STORAGE_KEY = 'my_vocab_list';
@@ -977,7 +1389,7 @@
     const INTER_CALL_DELAY_MS = 550;
     const RATE_LIMIT_COOLDOWN_MS = 1800;
 
-    // Prioritize fast, HK-compatible OpenRouter free models first
+    // OpenRouter free text & vision model routing lists
     const OPENROUTER_FREE_TEXT_MODELS = [
       'nvidia/nemotron-3.5-lightning:free',
       'nvidia/nemotron-3.5-super-vl:free',
@@ -985,36 +1397,53 @@
       'meta/muse-ember-1.1:free',
       'openrouter/free'
     ];
-    function buildOrderedTextModels(preferredModel = '') {
-      const fallbackList = [
-        'nvidia/nemotron-3.5-lightning:free',
-        'nvidia/nemotron-3.5-super-vl:free',
-        'z-ai/glm-5.3:free',
-        'meta/muse-ember-1.1:free',
-        'openrouter/free'
-      ];
-
-      const base = (
-        typeof OPENROUTER_FREE_TEXT_MODELS !== 'undefined' &&
-        Array.isArray(OPENROUTER_FREE_TEXT_MODELS) &&
-        OPENROUTER_FREE_TEXT_MODELS.length
-      )
-        ? OPENROUTER_FREE_TEXT_MODELS
-        : fallbackList;
-
-      const preferred = (typeof preferredModel === 'string' && preferredModel.trim())
-        ? [preferredModel.trim()]
-        : [];
-
-      return [...new Set([...preferred, ...base])].filter(Boolean);
-    }
 
     const OPENROUTER_FREE_VISION_MODELS = [
       'nvidia/nemotron-3.5-super-vl:free',
       'openrouter/free'
     ];
+
+    // Models supporting reasoning: { effort: 'none' } without parameter rejection
+    const REASONING_NONE_SUPPORTED_MODELS = new Set([
+      'nvidia/nemotron-3.5-lightning:free',
+      'nvidia/nemotron-3.5-super-vl:free',
+      'meta/muse-ember-1.1:free'
+    ]);
+
     let preferredFastModel = '';
     let lastApiCallTimestamp = 0;
+    let idCounterSeq = 0;
+
+    // =========================================================================
+    // 2. MODEL ROUTING & AI CLIENT HELPERS
+    // =========================================================================
+
+    /**
+     * Builds an ordered, deduplicated list of OpenRouter free text models,
+     * placing any verified fast model first while preserving default order.
+     */
+    function buildOrderedTextModels(preferredModel = '') {
+      const base = Array.isArray(OPENROUTER_FREE_TEXT_MODELS) && OPENROUTER_FREE_TEXT_MODELS.length
+        ? OPENROUTER_FREE_TEXT_MODELS
+        : ['nvidia/nemotron-3.5-lightning:free', 'openrouter/free'];
+      const preferred = typeof preferredModel === 'string' && preferredModel.trim()
+        ? [preferredModel.trim()]
+        : [];
+      return [...new Set([...preferred, ...base])].filter(Boolean);
+    }
+
+    /**
+     * Builds an ordered, deduplicated list of OpenRouter free vision models.
+     */
+    function buildOrderedVisionModels(preferredModel = '') {
+      const base = Array.isArray(OPENROUTER_FREE_VISION_MODELS) && OPENROUTER_FREE_VISION_MODELS.length
+        ? OPENROUTER_FREE_VISION_MODELS
+        : ['nvidia/nemotron-3.5-super-vl:free', 'openrouter/free'];
+      const preferred = typeof preferredModel === 'string' && preferredModel.trim()
+        ? [preferredModel.trim()]
+        : [];
+      return [...new Set([...preferred, ...base])].filter(Boolean);
+    }
 
     function sleepMs(ms) {
       return new Promise(resolve => setTimeout(resolve, ms));
@@ -1120,26 +1549,37 @@
       lastApiCallTimestamp = Date.now();
     }
 
-    async function callChatEndpoint(endpoint, apiKey, model, messages, maxTokens = 900, extraHeaders = {}, timeoutMs = 15000, disableReasoning = true) {
+    /**
+     * Low-level chat completion call to OpenRouter with timeout and safe
+     * reasoning:{effort:'none'} toggle only on supported models.
+     */
+    async function callChatEndpoint(
+      endpoint,
+      apiKey,
+      model,
+      messages,
+      maxTokens = 900,
+      extraHeaders = {},
+      timeoutMs = 15000,
+      disableReasoning = true
+    ) {
       const cleanKey = String(apiKey || '').trim();
       if (!cleanKey) throw new Error('Missing OpenRouter API key');
+
       await paceApiCall(INTER_CALL_DELAY_MS);
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
       const payload = {
         model,
         max_tokens: maxTokens,
         messages
       };
-      // Zero-waste reasoning disable: only on models that allow effort: 'none'
-      const reasoningSafeModels = new Set([
-        'nvidia/nemotron-3.5-lightning:free',
-        'nvidia/nemotron-3.5-super-vl:free',
-        'meta/muse-ember-1.1:free'
-      ]);
-      if (disableReasoning && reasoningSafeModels.has(model)) {
+
+      if (disableReasoning && REASONING_NONE_SUPPORTED_MODELS.has(model)) {
         payload.reasoning = { effort: 'none' };
       }
+
       try {
         const res = await fetch(endpoint, {
           method: 'POST',
@@ -1151,6 +1591,7 @@
           body: JSON.stringify(payload),
           signal: controller ? controller.signal : undefined
         });
+
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.error) {
           const rawDetail = data?.error?.metadata?.raw
@@ -1161,6 +1602,7 @@
             : (data?.error?.message || data?.message || `HTTP ${res.status}`) + rawDetail;
           throw new Error(`[${model}] ${msg}`);
         }
+
         const choice = Array.isArray(data.choices) ? data.choices[0] : null;
         const msg = choice && choice.message ? choice.message : {};
         let content = '';
@@ -1188,17 +1630,21 @@
       }
     }
 
+    /**
+     * Unified text generation helper capped to 1 initial attempt + MAX_EXTRA_CALLS (1) fallback.
+     * Immediately stops with UTC / HKT reset notice if daily free quota is hit.
+     */
     async function callUnifiedAiText(prompt, maxTokens = 900, timeoutMs = 15000) {
       const apiKey = getOpenRouterApiKey();
       if (!apiKey) {
         throw new Error('No OpenRouter API key configured.');
       }
+
       const messages = [{ role: 'user', content: prompt }];
       const headers = extractOpenRouterSafeHeaders();
       const models = buildOrderedTextModels(preferredFastModel).slice(0, 1 + MAX_EXTRA_CALLS);
       const errors = [];
 
-      // Strict budget: 1 initial attempt + at most MAX_EXTRA_CALLS (1) fallback attempt
       for (let i = 0; i < models.length; i++) {
         const m = models[i];
         try {
@@ -1249,7 +1695,7 @@
 
       const t0 = performance.now();
       const pingMessages = [{ role: 'user', content: 'Reply with OK.' }];
-      const testOrder = OPENROUTER_FREE_TEXT_MODELS.slice(0, 1 + MAX_EXTRA_CALLS);
+      const testOrder = buildOrderedTextModels(preferredFastModel).slice(0, 1 + MAX_EXTRA_CALLS);
       let orOk = false;
       let workingModel = '';
       let sampleReply = '';
@@ -1299,6 +1745,9 @@
       if (btn) btn.disabled = false;
     }
 
+    // =========================================================================
+    // 3. SANITIZATION & TRADITIONAL CHINESE HELPERS
+    // =========================================================================
     function isPlaceholderOrInstruction(val, allowWordPos = false) {
       const raw = String(val || '').trim();
       if (!raw) return true;
@@ -1343,6 +1792,7 @@
       'wary', 'zealous', 'coherent', 'deter', 'fluctuate', 'inevitable',
       'plausible', 'resilient', 'substantial', 'trivial', 'undermine'
     ];
+
     const S2T_PHRASES = [
       ['信息', '資訊'], ['软件', '軟件'], ['网络', '網絡'], ['视频', '影片'],
       ['资料', '資料'], ['质量', '質素'], ['水平', '程度'], ['项目', '項目'],
@@ -1352,6 +1802,7 @@
       ['认为', '認為'], ['说明', '說明'], ['形容词', '形容詞'], ['副词', '副詞'],
       ['动词', '動詞'], ['名词', '名詞']
     ];
+
     const S2T_CHARS = {
       '爱':'愛','罢':'罷','摆':'擺','败':'敗','颁':'頒','办':'辦','帮':'幫','宝':'寶','报':'報',
       '备':'備','贝':'貝','笔':'筆','毕':'畢','闭':'閉','边':'邊','编':'編','变':'變','标':'標','别':'別',
@@ -1381,13 +1832,13 @@
       '图':'圖','团':'團','托':'託','万':'萬','网':'網','卫':'衛','温':'溫','闻':'聞','问':'問','卧':'臥',
       '乌':'烏','无':'無','习':'習','系':'系','细':'細','虾':'蝦','显':'顯','现':'現','线':'線','献':'獻',
       '乡':'鄉','消':'消','销':'銷','写':'寫','谢':'謝','兴':'興','选':'選','学':'學','寻':'尋','训':'訓',
-      '压':'壓','亚':'亞','严':'嚴','颜':'顏','演':'演','验':'驗','阳':'陽','样':'樣','扬':'揚','藥':'藥',
+      '压':'壓','亚':'亞','严':'嚴','颜':'顏','演':'演','验':'驗','阳':'陽','样':'樣','扬':'揚','药':'藥',
       '业':'業','叶':'葉','页':'頁','医':'醫','仪':'儀','遗':'遺','义':'義','议':'議','艺':'藝','译':'譯',
       '银':'銀','应':'應','拥':'擁','优':'優','邮':'郵','游':'遊','鱼':'魚','娱':'娛','与':'與','语':'語',
       '预':'預','员':'員','圆':'圓','园':'園','远':'遠','愿':'願','越':'越','运':'運','韵':'韻','杂':'雜',
       '载':'載','脏':'髒','责':'責','择':'擇','增':'增','占':'佔','张':'張','照':'照','这':'這','针':'針',
       '阵':'陣','镇':'鎮','争':'爭','征':'徵','证':'證','织':'織','职':'職','纸':'紙','志':'誌','质':'質',
-      '钟':'鐘','肿':'腫','种':'種','周':'週','诸':'諸','猪':'豬','注':'註','专':'專','砖':'磚','转':'轉',
+      '钟':'鐘','肿':'腫','种':'種','周':'週','諸':'諸','猪':'豬','注':'註','专':'專','砖':'磚','转':'轉',
       '赚':'賺','妆':'妝','庄':'莊','装':'裝','状':'狀','准':'準','资':'資','总':'總','纵':'縱','组':'組'
     };
 
@@ -1442,6 +1893,9 @@
       return label;
     }
 
+    // =========================================================================
+    // 4. STREAK & TAB NAVIGATION
+    // =========================================================================
     function loadCompletedQuizDays() {
       try {
         const raw = JSON.parse(localStorage.getItem(QUIZ_STREAK_STORAGE_KEY) || '[]');
@@ -1607,6 +2061,9 @@
       }
     }
 
+    // =========================================================================
+    // 5. SCOPED LOCAL STORAGE & TOMBSTONE / DIRTY TRACKING
+    // =========================================================================
     function getSyncConfig() {
       return {
         url: (localStorage.getItem('sb_project_url') || '').replace(/\/+$/, ''),
@@ -1756,6 +2213,9 @@
       });
     }
 
+    // =========================================================================
+    // 6. DAILY SCHEDULE QUEUE
+    // =========================================================================
     let dailyPlan = {
       wordsPerDay: 3,
       lastAutoReleaseDate: '',
@@ -2018,6 +2478,9 @@
       });
     }
 
+    // =========================================================================
+    // 7. MULTI-SELECT BULK DELETE
+    // =========================================================================
     let selectMode = false;
     const selectedWordIds = new Set();
 
@@ -2094,7 +2557,9 @@
       await deleteRowsFromCloud(idsToDelete, activeSyncKey);
     }
 
-    // Strict noise filter for AI OCR so full sentences, instructions, and common prose aren't added
+    // =========================================================================
+    // 8. BULK ENTRIES, AI PHOTO OCR & BATCH GENERATION
+    // =========================================================================
     const OCR_PROSE_NOISE = new Set([
       'so', 'let', 'lets', 'look', 'at', 'the', 'image', 'title', 'is', 'we', 'need',
       'to', 'extract', 'all', 'visible', 'english', 'words', 'phrases', 'list', 'them',
@@ -2126,10 +2591,8 @@
 
       if (!candidate || candidate.length < 2) return null;
       const tokens = candidate.split(' ').filter(Boolean);
-      // Target vocab words/phrases are typically 1 to 4 words; longer strings are usually sentences/captions
       if (tokens.length > 4) return null;
 
-      // Reject sentence-like fragments ending in sentence punctuation or containing verbs/auxiliaries in 3+ word strings
       if (tokens.length >= 3) {
         const hasSentenceVerb = tokens.some(t =>
           ['is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'can', 'could', 'will', 'would', 'should'].includes(t.toLowerCase())
@@ -2139,11 +2602,8 @@
 
       if (tokens.length === 1) {
         const low = tokens[0].toLowerCase();
-        if (OCR_PROSE_NOISE.has(low)) return null;
-        // Skip single-letter tokens
-        if (low.length < 2) return null;
+        if (OCR_PROSE_NOISE.has(low) || low.length < 2) return null;
       } else {
-        // Multi-word phrase: if every token is noise/stopword, drop it
         const meaningfulTokens = tokens.filter(t => !OCR_PROSE_NOISE.has(t.toLowerCase()) && t.length >= 2);
         if (meaningfulTokens.length === 0) return null;
       }
@@ -2289,6 +2749,7 @@
       const imageUrl = await resizeImageToDataUrl(file, 1600, 0.85);
       const apiKey = getOpenRouterApiKey();
       if (!apiKey) throw new Error('Missing OpenRouter API key.');
+
       const visionMessages = [
         {
           role: 'user',
@@ -2305,8 +2766,9 @@
         }
       ];
 
-      const modelsToTry = OPENROUTER_FREE_VISION_MODELS.slice(0, 1 + MAX_EXTRA_CALLS);
+      const modelsToTry = buildOrderedVisionModels().slice(0, 1 + MAX_EXTRA_CALLS);
       let lastError = null;
+
       for (let i = 0; i < modelsToTry.length; i++) {
         const m = modelsToTry[i];
         try {
@@ -2345,6 +2807,7 @@
       clearBulkFailedAlert();
       ocrBtn.disabled = true;
       ocrStatus.textContent = 'Scanning target vocabulary with AI vision...';
+
       try {
         const extractedWords = await extractWordsFromImageWithAi(file);
         if (!extractedWords.length) {
@@ -2479,10 +2942,21 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
       return repairAndParseJsonArray(raw);
     }
 
-    let idCounterSeq = 0;
-    function generateUniqueEntryId() {
+    /**
+     * Generates a unique, collision-free numeric ID across active and stored entries.
+     */
+    function generateUniqueEntryId(existingList = vocabList) {
+      const usedIds = new Set(
+        (Array.isArray(existingList) ? existingList : [])
+          .map(v => Number(v && v.id))
+          .filter(n => Number.isFinite(n))
+      );
       idCounterSeq = (idCounterSeq + 1) % 1000;
-      return Date.now() * 1000 + idCounterSeq;
+      let candidateId = Date.now() * 1000 + idCounterSeq;
+      while (usedIds.has(candidateId)) {
+        candidateId += 1;
+      }
+      return candidateId;
     }
 
     function saveGeneratedEntry(parsedObj, fallbackWord, fallbackPos, meta = {}, options = {}) {
@@ -2495,7 +2969,12 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
       const cleanDef = sanitizeField(parsedObj.definition);
       const cleanExample = sanitizeField(parsedObj.example);
       const cleanCollocations = sanitizeField(parsedObj.collocations, { trad: true });
-      const uniqueId = generateUniqueEntryId();
+
+      const targetList = getSyncConfig().syncKey === addedForSyncKey
+        ? vocabList
+        : normalizeVocabItems(loadScopedJson(BASE_VOCAB_STORAGE_KEY, [], null, addedForSyncKey), addedForSyncKey);
+
+      const uniqueId = generateUniqueEntryId(targetList);
       const addedTs = Math.floor(uniqueId / 1000);
       const newItem = {
         id: uniqueId,
@@ -2525,13 +3004,10 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
           saveScopedJson(BASE_VOCAB_STORAGE_KEY, vocabList);
         }
       } else {
-        const existingForAccount = normalizeVocabItems(
-          loadScopedJson(BASE_VOCAB_STORAGE_KEY, [], null, addedForSyncKey),
-          addedForSyncKey
-        );
-        existingForAccount.unshift(newItem);
-        saveScopedJson(BASE_VOCAB_STORAGE_KEY, existingForAccount, addedForSyncKey);
+        targetList.unshift(newItem);
+        saveScopedJson(BASE_VOCAB_STORAGE_KEY, targetList, addedForSyncKey);
       }
+
       queueCloudUpsert(newItem, addedForSyncKey);
       return newItem;
     }
@@ -2653,6 +3129,7 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
       const ocrStatus = document.getElementById('ocrStatusText');
       if (!textarea) return;
       clearBulkFailedAlert();
+
       const rawTokens = textarea.value
         .split(/[\r\n,;]+/)
         .map(w => w.replace(/^[-*•\d.)]+\s*/, '').replace(/\s+/g, ' ').trim())
@@ -2693,12 +3170,16 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
         enqueueWordsDayByDay(words);
         return;
       }
+
       textarea.value = '';
       ocrStatus.textContent = '';
       toggleBulkPopup(false);
       await processWordsInBatches(words);
     }
 
+    // =========================================================================
+    // 9. SINGLE-CALL WORD SENSES WITH EXAMPLES & COLLOCATIONS
+    // =========================================================================
     let pendingMeaningSelection = null;
 
     function closeMeaningPicker() {
@@ -2709,11 +3190,16 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
       if (list) list.innerHTML = '';
     }
 
+    /**
+     * Fetches 1-4 distinct word senses along with example sentences and collocations
+     * in a single AI call so picking a sense requires zero additional API calls.
+     */
     async function fetchWordSensesWithDetails(word, preferredPos = '') {
       const phraseMode = isPhraseTerm(word);
       const posHint = phraseMode
         ? ' (this is a multi-word phrase, so set "pos" to "phrase")'
         : (preferredPos && preferredPos !== 'word' ? ` (focus especially on ${preferredPos} senses if applicable)` : '');
+
       const prompt = `List 1 to 4 distinct meanings of the English ${phraseMode ? 'phrase' : 'word'} "${word}"${posHint}, including an example sentence and collocations for each sense.
 Respond ONLY with a valid JSON array of objects (keep strings concise and properly JSON-escaped):
 [{"word":"${word}","pos":"${phraseMode ? 'phrase' : 'noun/verb/adjective/adverb/phrase'}","chinese":"<Traditional Chinese meaning for this sense>","definition":"<concise English definition for this sense>","example":"<one natural English sentence using '${word}' that matches this exact sense>","collocations":"<2-3 common pairings for this sense>"}]`;
@@ -2775,6 +3261,9 @@ Respond ONLY with a valid JSON array of objects (keep strings concise and proper
       setStatus(`Saved & flagged "${saved.word}" (${saved.chinese || saved.pos})!`);
     }
 
+    // =========================================================================
+    // 10. QUIZ ENGINE (FLASHCARDS & 1-CALL 5-SENTENCE FILL-IN-THE-BLANK)
+    // =========================================================================
     let quizQueueIds = [];
     let activeQuiz = null;
 
@@ -3243,6 +3732,9 @@ Respond ONLY with a valid JSON array:
       `;
     }
 
+    // =========================================================================
+    // 11. VOCAB STATE, SUPABASE SYNC & UI RENDERING
+    // =========================================================================
     let vocabList = [];
     let typingTimer = null;
     let armedDeleteId = null;
@@ -3529,11 +4021,15 @@ Respond ONLY with a valid JSON array:
       }
     }
 
-    // Deduplicate payload by both `id` and normalized `word` so PostgreSQL ON CONFLICT DO UPDATE never sees duplicate keys in a single batch
-    async function upsertRowsToCloud(items, explicitSyncKey = null) {
+    /**
+     * Deduplicates upsert payload by both row `id` and `(sync_key, normalized word)`
+     * and retries once automatically if PostgreSQL returns error code 21000.
+     */
+    async function upsertRowsToCloud(items, explicitSyncKey = null, isRetry = false) {
       const cfg = getSyncConfig();
       const targetSyncKey = explicitSyncKey || cfg.syncKey;
       if (!cfg.url || !cfg.anonKey || !targetSyncKey || !Array.isArray(items) || !items.length) return false;
+
       const deletedSet = getDeletedIdSet(targetSyncKey);
       const matchingItems = items.filter(item =>
         item &&
@@ -3580,6 +4076,11 @@ Respond ONLY with a valid JSON array:
         }
         return true;
       } catch (err) {
+        const msg = String((err && err.message) || '');
+        if (!isRetry && msg.includes('21000')) {
+          await sleepMs(250);
+          return upsertRowsToCloud(matchingItems, targetSyncKey, true);
+        }
         console.error('Supabase upsert error:', err);
         if (getSyncConfig().syncKey === targetSyncKey) {
           setSyncBadge('Sync error', 'err');
@@ -3984,6 +4485,7 @@ Respond ONLY with a valid JSON array:
       let lockedHorizontal = false;
       const revealOffset = -120;
       const threshold = -55;
+
       function setOffset(x, animate = false) {
         if (animate) {
           cardEl.classList.remove('dragging');
@@ -3992,6 +4494,7 @@ Respond ONLY with a valid JSON array:
         }
         cardEl.style.transform = `translateX(${x}px)`;
       }
+
       function onStart(clientX, clientY, target) {
         if (selectMode) return;
         if (target.closest('button') || target.closest('input')) return;
@@ -4001,6 +4504,7 @@ Respond ONLY with a valid JSON array:
         isDragging = true;
         lockedHorizontal = false;
       }
+
       function onMove(clientX, clientY, e) {
         if (!isDragging || selectMode) return;
         const dx = clientX - startX;
@@ -4021,6 +4525,7 @@ Respond ONLY with a valid JSON array:
         currentX = nextX;
         setOffset(nextX, false);
       }
+
       function onEnd() {
         if (!isDragging) return;
         isDragging = false;
@@ -4040,15 +4545,19 @@ Respond ONLY with a valid JSON array:
           setOffset(0, true);
         }
       }
+
       cardEl.addEventListener('touchstart', (e) => {
         const t = e.touches[0];
         onStart(t.clientX, t.clientY, e.target);
       }, { passive: true });
+
       cardEl.addEventListener('touchmove', (e) => {
         const t = e.touches[0];
         onMove(t.clientX, t.clientY, e);
       }, { passive: false });
+
       cardEl.addEventListener('touchend', onEnd);
+
       cardEl.addEventListener('mousedown', (e) => {
         if (e.button !== 0) return;
         onStart(e.clientX, e.clientY, e.target);
@@ -4125,6 +4634,7 @@ Respond ONLY with a valid JSON array:
           </div>
         `;
       }).join('');
+
       items.forEach(item => {
         const swipeEl = container.querySelector(`[data-card-id="${item.id}"]`);
         const cardEl = swipeEl ? swipeEl.querySelector('.vocab-card') : null;
@@ -4136,7 +4646,11 @@ Respond ONLY with a valid JSON array:
 
     function escapeHTML(str) {
       return String(str).replace(/[&<>'"]/g, tag => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        "'": '&#39;',
+        '"': '&quot;'
       }[tag]));
     }
 
