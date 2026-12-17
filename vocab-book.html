@@ -980,16 +980,14 @@
     // Prioritize fast, HK-compatible OpenRouter free models first
     const OPENROUTER_FREE_TEXT_MODELS = [
       'nvidia/nemotron-3.5-lightning:free',
-      'nvidia/nemotron-3-ultra-550b-a55b:free',
-      'openrouter/free',
-      'google/gemma-4-26b-a4b-it:free',
-      'google/gemma-4-31b-it:free'
+      'nvidia/nemotron-3.5-super-vl:free',
+      'z-ai/glm-5.3:free',
+      'meta/muse-ember-1.1:free',
+      'openrouter/free'
     ];
     const OPENROUTER_FREE_VISION_MODELS = [
       'nvidia/nemotron-3.5-super-vl:free',
-      'openrouter/free',
-      'google/gemma-4-31b-it:free',
-      'google/gemma-4-26b-a4b-it:free'
+      'openrouter/free'
     ];
     let preferredFastModel = '';
     let lastApiCallTimestamp = 0;
@@ -1098,22 +1096,26 @@
       lastApiCallTimestamp = Date.now();
     }
 
-    function buildOrderedTextModels() {
-      if (preferredFastModel && OPENROUTER_FREE_TEXT_MODELS.includes(preferredFastModel)) {
-        return [
-          preferredFastModel,
-          ...OPENROUTER_FREE_TEXT_MODELS.filter(m => m !== preferredFastModel)
-        ];
-      }
-      return [...OPENROUTER_FREE_TEXT_MODELS];
-    }
-
-    async function callChatEndpoint(endpoint, apiKey, model, messages, maxTokens = 900, extraHeaders = {}, timeoutMs = 15000) {
+    async function callChatEndpoint(endpoint, apiKey, model, messages, maxTokens = 900, extraHeaders = {}, timeoutMs = 15000, disableReasoning = true) {
       const cleanKey = String(apiKey || '').trim();
       if (!cleanKey) throw new Error('Missing OpenRouter API key');
       await paceApiCall(INTER_CALL_DELAY_MS);
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      const payload = {
+        model,
+        max_tokens: maxTokens,
+        messages
+      };
+      // Zero-waste reasoning disable: only on models that allow effort: 'none'
+      const reasoningSafeModels = new Set([
+        'nvidia/nemotron-3.5-lightning:free',
+        'nvidia/nemotron-3.5-super-vl:free',
+        'meta/muse-ember-1.1:free'
+      ]);
+      if (disableReasoning && reasoningSafeModels.has(model)) {
+        payload.reasoning = { effort: 'none' };
+      }
       try {
         const res = await fetch(endpoint, {
           method: 'POST',
@@ -1122,11 +1124,7 @@
             'Content-Type': 'application/json',
             ...extraHeaders
           },
-          body: JSON.stringify({
-            model,
-            max_tokens: maxTokens,
-            messages
-          }),
+          body: JSON.stringify(payload),
           signal: controller ? controller.signal : undefined
         });
         const data = await res.json().catch(() => ({}));
@@ -2419,7 +2417,7 @@
       const prompt = `Return ONLY a compact JSON array for these English words/phrases: ${JSON.stringify(wordsChunk)}.
 Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped (no raw newlines inside strings):
 [{"word":"...","pos":"noun/verb/adjective/adverb/phrase","chinese":"<Traditional Chinese>","definition":"<short English meaning>","example":"<short natural sentence>","collocations":"<2 short pairings>"}]`;
-      const raw = await callUnifiedAiText(prompt, 2200, 18000);
+      const raw = await callUnifiedAiText(prompt, 4000, 20000);
       return repairAndParseJsonArray(raw);
     }
 
@@ -2658,7 +2656,7 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
 Respond ONLY with a valid JSON array of objects (keep strings concise and properly JSON-escaped):
 [{"word":"${word}","pos":"${phraseMode ? 'phrase' : 'noun/verb/adjective/adverb/phrase'}","chinese":"<Traditional Chinese meaning for this sense>","definition":"<concise English definition for this sense>","example":"<one natural English sentence using '${word}' that matches this exact sense>","collocations":"<2-3 common pairings for this sense>"}]`;
 
-      const raw = await callUnifiedAiText(prompt, 1100, 14000);
+      const raw = await callUnifiedAiText(prompt, 2500, 18000);
       const arr = repairAndParseJsonArray(raw);
       return arr.map(item => ({
         word,
@@ -2847,7 +2845,7 @@ Respond ONLY with a valid JSON array:
 [{"word":"<exact word/phrase from input>","sentence":"<sentence with _____>"}]`;
 
       try {
-        const raw = await callUnifiedAiText(prompt, 950, 14000);
+        const raw = await callUnifiedAiText(prompt, 1800, 15000);
         const parsedArr = repairAndParseJsonArray(raw);
         const byNorm = new Map();
         parsedArr.forEach(entry => {
