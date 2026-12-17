@@ -3410,6 +3410,7 @@ Respond ONLY with a valid JSON array:
 
     let pendingCloudUpserts = [];
     let cloudUpsertTimer = null;
+    let isCloudUpserting = false;
 
     function queueCloudUpsert(item, syncKey = null) {
       const sk = syncKey || getSyncConfig().syncKey;
@@ -3417,36 +3418,37 @@ Respond ONLY with a valid JSON array:
       pendingCloudUpserts.push({ item, syncKey: sk });
       clearTimeout(cloudUpsertTimer);
       cloudUpsertTimer = setTimeout(async () => {
-        const batch = [...pendingCloudUpserts];
-        pendingCloudUpserts = [];
-        const byKey = new Map();
-        batch.forEach(({ item: it, syncKey: key }) => {
-          const targetKey = key || getSyncConfig().syncKey;
-          if (!targetKey) return;
-          if (!byKey.has(targetKey)) byKey.set(targetKey, []);
-          byKey.get(targetKey).push(it);
-        });
-        for (const [targetKey, items] of byKey.entries()) {
-          await upsertRowsToCloud(items, targetKey);
-        }
+        await flushPendingCloudUpserts(getSyncConfig().syncKey);
       }, 600);
     }
 
-    async function flushPendingCloudUpserts(targetSyncKey) {
+    async function flushPendingCloudUpserts(targetSyncKey = null) {
       clearTimeout(cloudUpsertTimer);
+      if (isCloudUpserting) return;
       if (!pendingCloudUpserts.length) return;
-      const matching = [];
-      const remaining = [];
-      pendingCloudUpserts.forEach(entry => {
-        if ((entry.syncKey || getSyncConfig().syncKey) === targetSyncKey) {
-          matching.push(entry.item);
-        } else {
-          remaining.push(entry);
+
+      isCloudUpserting = true;
+      try {
+        while (pendingCloudUpserts.length > 0) {
+          const batch = [...pendingCloudUpserts];
+          pendingCloudUpserts = [];
+          const byKey = new Map();
+          batch.forEach(({ item: it, syncKey: key }) => {
+            const effectiveKey = key || getSyncConfig().syncKey;
+            if (!effectiveKey) return;
+            if (targetSyncKey && effectiveKey !== targetSyncKey) {
+              pendingCloudUpserts.push({ item: it, syncKey: effectiveKey });
+              return;
+            }
+            if (!byKey.has(effectiveKey)) byKey.set(effectiveKey, []);
+            byKey.get(effectiveKey).push(it);
+          });
+          for (const [keyToPush, items] of byKey.entries()) {
+            await upsertRowsToCloud(items, keyToPush);
+          }
         }
-      });
-      pendingCloudUpserts = remaining;
-      if (matching.length > 0) {
-        await upsertRowsToCloud(matching, targetSyncKey);
+      } finally {
+        isCloudUpserting = false;
       }
     }
 
@@ -3496,10 +3498,14 @@ Respond ONLY with a valid JSON array:
         const latestDeletedSet = getDeletedIdSet(requestedSyncKey);
         const latestDirtySet = getDirtyIdSet(requestedSyncKey);
         const remoteMap = new Map();
+        const remoteWordToId = new Map();
         remoteRows.forEach(r => {
           const id = Number(r.id);
           if (!latestDeletedSet.has(id)) {
-            remoteMap.set(id, rowToLocalItem(r, requestedSyncKey));
+            const localObj = rowToLocalItem(r, requestedSyncKey);
+            remoteMap.set(id, localObj);
+            const wKey = normalizeVocabKey(localObj.word);
+            if (wKey) remoteWordToId.set(wKey, id);
           }
         });
 
@@ -3508,8 +3514,21 @@ Respond ONLY with a valid JSON array:
           const id = Number(localItem.id);
           if (latestDeletedSet.has(id)) return;
           const belongsToActiveAccount = !localItem.syncKey || localItem.syncKey === requestedSyncKey;
-          if (belongsToActiveAccount && !remoteMap.has(id) && latestDirtySet.has(id)) {
-            mergedMap.set(id, { ...localItem, syncKey: requestedSyncKey });
+          if (!belongsToActiveAccount) return;
+          const wKey = normalizeVocabKey(localItem.word);
+          if (!remoteMap.has(id) && latestDirtySet.has(id)) {
+            const existingRemoteIdForWord = wKey ? remoteWordToId.get(wKey) : undefined;
+            if (existingRemoteIdForWord !== undefined && existingRemoteIdForWord !== id) {
+              const prevRemote = mergedMap.get(existingRemoteIdForWord);
+              mergedMap.set(existingRemoteIdForWord, {
+                ...prevRemote,
+                ...localItem,
+                id: existingRemoteIdForWord,
+                syncKey: requestedSyncKey
+              });
+            } else {
+              mergedMap.set(id, { ...localItem, syncKey: requestedSyncKey });
+            }
           }
         });
 
@@ -3529,7 +3548,6 @@ Respond ONLY with a valid JSON array:
       }
     }
 
-    // Deduplicate payload by both `id` and normalized `word` so PostgreSQL ON CONFLICT DO UPDATE never sees duplicate keys in a single batch
     async function upsertRowsToCloud(items, explicitSyncKey = null) {
       const cfg = getSyncConfig();
       const targetSyncKey = explicitSyncKey || cfg.syncKey;
@@ -3551,19 +3569,82 @@ Respond ONLY with a valid JSON array:
 
       const byWord = new Map();
       for (const row of byId.values()) {
-        const wordKey = `${normalizeVocabKey(targetSyncKey)}::${normalizeVocabKey(row.word)}`;
+        const wordKey = normalizeVocabKey(row.word);
         const prev = byWord.get(wordKey);
         if (!prev || Number(row.id) >= Number(prev.id)) {
           byWord.set(wordKey, row);
         }
       }
 
-      const payload = Array.from(byWord.values());
+      let payload = Array.from(byWord.values());
       if (!payload.length) return true;
 
       setSyncBadge('Saving...');
       try {
-        const res = await fetch(`${cfg.url}/rest/v1/vocab_items`, {
+        const existingLookupRes = await fetch(
+          `${cfg.url}/rest/v1/vocab_items?sync_key=eq.${encodeURIComponent(targetSyncKey)}&select=id,word`,
+          {
+            method: 'GET',
+            headers: supabaseHeaders(cfg)
+          }
+        );
+
+        const duplicateIdsToClean = [];
+        if (existingLookupRes.ok) {
+          const existingRows = await existingLookupRes.json();
+          const remoteRowsByWord = new Map();
+          for (const er of (Array.isArray(existingRows) ? existingRows : [])) {
+            const wKey = normalizeVocabKey(er.word);
+            if (!wKey) continue;
+            if (!remoteRowsByWord.has(wKey)) remoteRowsByWord.set(wKey, []);
+            remoteRowsByWord.get(wKey).push({ id: Number(er.id), word: er.word });
+          }
+
+          const reconciled = [];
+          for (const row of payload) {
+            const wKey = normalizeVocabKey(row.word);
+            const matches = remoteRowsByWord.get(wKey) || [];
+            if (matches.length > 0) {
+              matches.sort((a, b) => b.id - a.id);
+              const canonicalId = matches[0].id;
+              for (let mIdx = 1; mIdx < matches.length; mIdx++) {
+                duplicateIdsToClean.push(matches[mIdx].id);
+              }
+              if (canonicalId !== row.id) {
+                const oldLocalId = row.id;
+                row.id = canonicalId;
+                if (getSyncConfig().syncKey === targetSyncKey) {
+                  vocabList = vocabList.map(v =>
+                    Number(v.id) === Number(oldLocalId) ? { ...v, id: canonicalId } : v
+                  );
+                  saveScopedJson(BASE_VOCAB_STORAGE_KEY, vocabList, targetSyncKey);
+                }
+              }
+            }
+            reconciled.push(row);
+          }
+
+          const finalById = new Map();
+          for (const r of reconciled) {
+            finalById.set(r.id, r);
+          }
+          payload = Array.from(finalById.values());
+        }
+
+        if (duplicateIdsToClean.length > 0) {
+          const dupFilter = duplicateIdsToClean.length === 1
+            ? `id=eq.${encodeURIComponent(duplicateIdsToClean[0])}`
+            : `id=in.(${duplicateIdsToClean.map(encodeURIComponent).join(',')})`;
+          await fetch(
+            `${cfg.url}/rest/v1/vocab_items?${dupFilter}&sync_key=eq.${encodeURIComponent(targetSyncKey)}`,
+            {
+              method: 'DELETE',
+              headers: supabaseHeaders(cfg)
+            }
+          ).catch(() => {});
+        }
+
+        const res = await fetch(`${cfg.url}/rest/v1/vocab_items?on_conflict=id`, {
           method: 'POST',
           headers: supabaseHeaders(cfg, {
             'Prefer': 'resolution=merge-duplicates,return=minimal'
