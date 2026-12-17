@@ -295,6 +295,7 @@
     }
     .sync-badge.ok { color: var(--success); border-color: #99f6e4; background: #f0fdfa; }
     .sync-badge.err { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+    .sync-badge.warn { color: var(--flag); border-color: #fcd34d; background: var(--flag-bg); }
     .predictions-box {
       display: none;
       margin-top: 8px;
@@ -739,6 +740,7 @@
         <h1 id="pageTitle">📖 AI Vocab Book</h1>
       </div>
       <div class="header-actions">
+        <span id="apiQuotaBadge" class="sync-badge" title="Estimated daily OpenRouter API calls remaining (resets at 00:00 UTC / 8:00 AM HKT)">⚡ ~50/50 left</span>
         <span id="syncStatusBadge" class="sync-badge">Local only</span>
         <button type="button" class="btn btn-outline btn-sm" onclick="manualSync()" title="Sync now">🔄 Sync</button>
         <a href="index.html" class="btn btn-outline btn-sm" title="Go to Home">🏠 Home</a>
@@ -762,6 +764,7 @@
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
           <button type="button" class="btn" onclick="saveAiKeys()">Save API Key</button>
           <button type="button" id="testAiKeysBtn" class="btn btn-outline" onclick="testAllConfiguredAiKeys()">🩺 Test API</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="resetApiQuotaCounter()">↺ Reset Est. Counter</button>
         </div>
         <div id="aiTestResults" class="ai-test-results"></div>
       </div>
@@ -972,10 +975,60 @@
     const BASE_DAILY_PLAN_STORAGE_KEY = 'vocab_daily_plan_v1';
     const BASE_DELETED_IDS_STORAGE_KEY = 'vocab_deleted_ids_v1';
     const BASE_DIRTY_IDS_STORAGE_KEY = 'vocab_dirty_ids_v1';
+    const API_QUOTA_STORAGE_KEY = 'openrouter_est_daily_quota_v1';
+    const DAILY_API_QUOTA_LIMIT = 50;
     const BULK_BATCH_SIZE = 8;
     const MAX_EXTRA_CALLS = 1;
     const INTER_CALL_DELAY_MS = 550;
     const RATE_LIMIT_COOLDOWN_MS = 1800;
+
+    function getUtcDateKey() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function loadApiQuotaState() {
+      const todayUtc = getUtcDateKey();
+      try {
+        const raw = JSON.parse(localStorage.getItem(API_QUOTA_STORAGE_KEY) || 'null');
+        if (raw && raw.date === todayUtc && typeof raw.used === 'number') {
+          return { date: todayUtc, used: Math.max(0, raw.used) };
+        }
+      } catch {}
+      return { date: todayUtc, used: 0 };
+    }
+
+    function saveApiQuotaState(state) {
+      localStorage.setItem(API_QUOTA_STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function updateApiQuotaBadge() {
+      const badge = document.getElementById('apiQuotaBadge');
+      if (!badge) return;
+      const state = loadApiQuotaState();
+      const remaining = Math.max(0, DAILY_API_QUOTA_LIMIT - state.used);
+      badge.textContent = `⚡ ~${remaining}/${DAILY_API_QUOTA_LIMIT} left`;
+      badge.className = 'sync-badge';
+      if (remaining === 0) {
+        badge.classList.add('err');
+      } else if (remaining <= 10) {
+        badge.classList.add('warn');
+      } else {
+        badge.classList.add('ok');
+      }
+    }
+
+    function incrementApiCallEstimate(count = 1) {
+      const state = loadApiQuotaState();
+      state.used += count;
+      saveApiQuotaState(state);
+      updateApiQuotaBadge();
+    }
+
+    function resetApiQuotaCounter() {
+      saveApiQuotaState({ date: getUtcDateKey(), used: 0 });
+      updateApiQuotaBadge();
+      setStatus(`Estimated daily API counter reset to ~${DAILY_API_QUOTA_LIMIT}/${DAILY_API_QUOTA_LIMIT} left.`);
+    }
 
     // Prioritize fast, HK-compatible OpenRouter free models first
     const OPENROUTER_FREE_TEXT_MODELS = [
@@ -1124,6 +1177,7 @@
       const cleanKey = String(apiKey || '').trim();
       if (!cleanKey) throw new Error('Missing OpenRouter API key');
       await paceApiCall(INTER_CALL_DELAY_MS);
+      incrementApiCallEstimate(1);
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
       const payload = {
@@ -1198,7 +1252,6 @@
       const models = buildOrderedTextModels(preferredFastModel).slice(0, 1 + MAX_EXTRA_CALLS);
       const errors = [];
 
-      // Strict budget: 1 initial attempt + at most MAX_EXTRA_CALLS (1) fallback attempt
       for (let i = 0; i < models.length; i++) {
         const m = models[i];
         try {
@@ -1245,7 +1298,7 @@
       }
 
       if (btn) btn.disabled = true;
-      resultsBox.innerHTML = `⏳ Testing OpenRouter free models (max ${1 + MAX_EXTRA_CALLS} calls)...`;
+      resultsBox.innerHTML = `⏳ Testing OpenRouter free models...`;
 
       const t0 = performance.now();
       const pingMessages = [{ role: 'user', content: 'Reply with OK.' }];
@@ -2655,7 +2708,7 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
         return;
       }
 
-      const totalCallsEstimate = Math.ceil(uniqueWordsToProcess.length / BULK_BATCH_SIZE);
+      const totalBatches = Math.ceil(uniqueWordsToProcess.length / BULK_BATCH_SIZE);
       let aiSavedCount = 0;
       const failedWords = [];
       let lastAiErrorMsg = '';
@@ -2667,7 +2720,7 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
         for (let i = 0; i < uniqueWordsToProcess.length; i += BULK_BATCH_SIZE) {
           const chunk = uniqueWordsToProcess.slice(i, i + BULK_BATCH_SIZE);
           const batchNum = Math.floor(i / BULK_BATCH_SIZE) + 1;
-          setStatus(`Batch ${batchNum}/${totalCallsEstimate}: generating ${chunk.length} entry/entries...`);
+          setStatus(`Batch ${batchNum}/${totalBatches}: generating ${chunk.length} entry/entries...`);
 
           let batchData = null;
           try {
@@ -2733,7 +2786,7 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
         setStatus(`Added ${aiSavedCount} entry/entries; ${failedWords.length} failed and returned to Bulk Entries (${failedWords.join(', ')})${skipSummary}.`);
       } else {
         clearBulkFailedAlert();
-        setStatus(`Added ${aiSavedCount} new entry/entries in ${totalCallsEstimate} batch(es)${skipSummary}!`);
+        setStatus(`Added ${aiSavedCount} new entry/entries in ${totalBatches} batch(es)${skipSummary}!`);
       }
     }
 
@@ -3017,7 +3070,7 @@ Respond ONLY with a valid JSON array:
           }
         });
       } catch {
-        // Fallback sentences are already populated in resultMap with 0 extra API calls
+        // Fallback sentences are already populated in resultMap
       }
 
       return resultMap;
@@ -3055,7 +3108,7 @@ Respond ONLY with a valid JSON array:
           <button type="button" class="quiz-mode-card" onclick="startQuiz('mcq')">
             <strong>Fill-in-the-Blank</strong>
             <span class="settings-hint" style="margin:0;">
-              Pick one of four options to complete the sentence, with instant green/red feedback (all 5 sentences generated in 1 AI call).
+              Pick one of four options to complete the sentence, with instant green/red feedback.
             </span>
           </button>
         </div>
@@ -3080,7 +3133,7 @@ Respond ONLY with a valid JSON array:
       };
       updateHeaderBackButton();
       if (mode === 'mcq') {
-        renderQuizLoading(`Preparing all ${items.length} quiz sentences in 1 AI call...`);
+        renderQuizLoading(`Preparing all ${items.length} quiz sentences...`);
         const sentenceMap = await generateAllBlankSentencesBatch(items);
         if (!activeQuiz || activeQuiz.mode !== 'mcq') return;
         items.forEach((it, idx) => {
@@ -3378,6 +3431,7 @@ Respond ONLY with a valid JSON array:
 
     window.onload = () => {
       document.getElementById('sortOrder').value = DEFAULT_SORT;
+      updateApiQuotaBadge();
       const orSaved = (localStorage.getItem('openrouter_api_key') || '').trim();
       const cfg = getSyncConfig();
       if (orSaved) document.getElementById('apiKeyInput').value = orSaved;
@@ -3935,7 +3989,7 @@ Respond ONLY with a valid JSON array:
           return `
             <button type="button" class="prediction-item" onclick="selectPrediction('${escapeAttr(opt.word)}', '${escapeAttr(resolvedForm)}')">
               <span><strong>${escapeHTML(opt.word)}</strong> (${escapeHTML(resolvedForm)})</span>
-              <span class="prediction-hint">+ Add (1 call)</span>
+              <span class="prediction-hint">+ Add</span>
             </button>
           `;
         }).join('');
@@ -4044,7 +4098,7 @@ Respond ONLY with a valid JSON array:
       const displayLabel = resolvedChosenForm && resolvedChosenForm !== 'word' ? `${cleanWord} (${resolvedChosenForm})` : cleanWord;
       backgroundTasks.set(taskId, displayLabel);
       renderBackgroundQueue();
-      setStatus(`Generating meanings & examples for "${displayLabel}" (1 AI call)...`);
+      setStatus(`Generating meanings & examples for "${displayLabel}"...`);
 
       (async () => {
         try {
@@ -4068,7 +4122,7 @@ Respond ONLY with a valid JSON array:
             setStatus(`Finished & flagged "${saved.word}" (${saved.chinese || saved.pos})!`);
           } else {
             renderMeaningChoices(cleanWord, senses, { isDaily, dailyDate, syncKey: addedForSyncKey });
-            setStatus(`Select which meaning of "${cleanWord}" to save (already generated — 0 extra calls).`);
+            setStatus(`Select which meaning of "${cleanWord}" to save.`);
           }
         } catch (err) {
           console.error(err);
