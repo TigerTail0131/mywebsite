@@ -819,7 +819,7 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="toggleBulkPopup()">✕ Close</button>
           </div>
           <p class="settings-hint">
-            Enter one word or phrase per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to scan words/phrases with AI vision. Already-saved entries are automatically skipped, and multi-word entries are labeled as <strong>phrase</strong>.
+            Enter one word or phrase per line (or comma-separated), or tap <strong>📷 Photo / File</strong> to extract target vocabulary words/phrases (not full sentences). Already-saved entries are automatically skipped, and multi-word entries are labeled as <strong>phrase</strong>.
           </p>
           <div id="bulkFailedAlert" class="bulk-failed-alert" role="alert"></div>
           <textarea
@@ -986,28 +986,28 @@
       'openrouter/free'
     ];
     function buildOrderedTextModels(preferredModel = '') {
-  const fallbackList = [
-    'nvidia/nemotron-3.5-lightning:free',
-    'nvidia/nemotron-3.5-super-vl:free',
-    'z-ai/glm-5.3:free',
-    'meta/muse-ember-1.1:free',
-    'openrouter/free'
-  ];
+      const fallbackList = [
+        'nvidia/nemotron-3.5-lightning:free',
+        'nvidia/nemotron-3.5-super-vl:free',
+        'z-ai/glm-5.3:free',
+        'meta/muse-ember-1.1:free',
+        'openrouter/free'
+      ];
 
-  const base = (
-    typeof OPENROUTER_FREE_TEXT_MODELS !== 'undefined' &&
-    Array.isArray(OPENROUTER_FREE_TEXT_MODELS) &&
-    OPENROUTER_FREE_TEXT_MODELS.length
-  )
-    ? OPENROUTER_FREE_TEXT_MODELS
-    : fallbackList;
+      const base = (
+        typeof OPENROUTER_FREE_TEXT_MODELS !== 'undefined' &&
+        Array.isArray(OPENROUTER_FREE_TEXT_MODELS) &&
+        OPENROUTER_FREE_TEXT_MODELS.length
+      )
+        ? OPENROUTER_FREE_TEXT_MODELS
+        : fallbackList;
 
-  const preferred = (typeof preferredModel === 'string' && preferredModel.trim())
-    ? [preferredModel.trim()]
-    : [];
+      const preferred = (typeof preferredModel === 'string' && preferredModel.trim())
+        ? [preferredModel.trim()]
+        : [];
 
-  return [...new Set([...preferred, ...base])].filter(Boolean);
-}
+      return [...new Set([...preferred, ...base])].filter(Boolean);
+    }
 
     const OPENROUTER_FREE_VISION_MODELS = [
       'nvidia/nemotron-3.5-super-vl:free',
@@ -1195,7 +1195,7 @@
       }
       const messages = [{ role: 'user', content: prompt }];
       const headers = extractOpenRouterSafeHeaders();
-      const models = buildOrderedTextModels().slice(0, 1 + MAX_EXTRA_CALLS);
+      const models = buildOrderedTextModels(preferredFastModel).slice(0, 1 + MAX_EXTRA_CALLS);
       const errors = [];
 
       // Strict budget: 1 initial attempt + at most MAX_EXTRA_CALLS (1) fallback attempt
@@ -2094,13 +2094,62 @@
       await deleteRowsFromCloud(idsToDelete, activeSyncKey);
     }
 
+    // Strict noise filter for AI OCR so full sentences, instructions, and common prose aren't added
     const OCR_PROSE_NOISE = new Set([
       'so', 'let', 'lets', 'look', 'at', 'the', 'image', 'title', 'is', 'we', 'need',
       'to', 'extract', 'all', 'visible', 'english', 'words', 'phrases', 'list', 'them',
       'first', 'second', 'third', 'fourth', 'column', 'columns', 'light', 'blue',
       'yellow', 'pink', 'green', 'red', 'black', 'text', 'number', 'part', 'of',
-      'task', 'problem', 'say', 'says', 'wait', 'no', 'now', 'check', 'each', 'top'
+      'task', 'problem', 'say', 'says', 'wait', 'no', 'now', 'check', 'each', 'top',
+      'a', 'an', 'and', 'or', 'but', 'for', 'nor', 'on', 'in', 'by', 'with', 'from',
+      'as', 'into', 'like', 'through', 'after', 'over', 'between', 'out', 'against',
+      'during', 'without', 'before', 'under', 'around', 'among', 'this', 'that',
+      'these', 'those', 'it', 'its', 'they', 'them', 'their', 'he', 'she', 'his', 'her',
+      'you', 'your', 'i', 'me', 'my', 'our', 'us', 'am', 'are', 'was', 'were', 'be',
+      'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would',
+      'shall', 'should', 'can', 'could', 'may', 'might', 'must', 'here', 'there',
+      'when', 'where', 'why', 'how', 'what', 'which', 'who', 'whom', 'whose',
+      'vocabulary', 'vocab', 'word', 'words', 'phrase', 'phrases', 'meaning',
+      'definition', 'example', 'examples', 'sentence', 'sentences', 'note', 'notes',
+      'page', 'unit', 'chapter', 'exercise', 'answer', 'answers', 'key', 'keys',
+      'question', 'questions', 'section', 'summary', 'review', 'practice', 'test'
     ]);
+
+    function isLikelyVocabEntry(rawEntry) {
+      const candidate = String(rawEntry || '')
+        .replace(/^[-*•\d.)]+\s*/, '')
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/\[[^\]]*\]/g, ' ')
+        .replace(/[^A-Za-z'\-\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (!candidate || candidate.length < 2) return null;
+      const tokens = candidate.split(' ').filter(Boolean);
+      // Target vocab words/phrases are typically 1 to 4 words; longer strings are usually sentences/captions
+      if (tokens.length > 4) return null;
+
+      // Reject sentence-like fragments ending in sentence punctuation or containing verbs/auxiliaries in 3+ word strings
+      if (tokens.length >= 3) {
+        const hasSentenceVerb = tokens.some(t =>
+          ['is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'can', 'could', 'will', 'would', 'should'].includes(t.toLowerCase())
+        );
+        if (hasSentenceVerb) return null;
+      }
+
+      if (tokens.length === 1) {
+        const low = tokens[0].toLowerCase();
+        if (OCR_PROSE_NOISE.has(low)) return null;
+        // Skip single-letter tokens
+        if (low.length < 2) return null;
+      } else {
+        // Multi-word phrase: if every token is noise/stopword, drop it
+        const meaningfulTokens = tokens.filter(t => !OCR_PROSE_NOISE.has(t.toLowerCase()) && t.length >= 2);
+        if (meaningfulTokens.length === 0) return null;
+      }
+
+      return candidate;
+    }
 
     function toggleBulkPopup(forceOpen = null) {
       const popup = document.getElementById('bulkEntriesPopup');
@@ -2186,19 +2235,12 @@
             const seen = new Set();
             const out = [];
             for (const entry of parsed) {
-              const phrase = String(entry || '')
-                .replace(/^[-*•\d.)]+\s*/, '')
-                .replace(/[^A-Za-z'\-\s]/g, ' ')
-                .replace(/\s+/g, ' ')
-                .trim();
-              if (!phrase || phrase.length < 2) continue;
-              const wordTokens = phrase.split(' ').filter(Boolean);
-              if (wordTokens.length > 6) continue;
-              if (wordTokens.length === 1 && OCR_PROSE_NOISE.has(phrase.toLowerCase())) continue;
-              const low = phrase.toLowerCase();
+              const cleaned = isLikelyVocabEntry(entry);
+              if (!cleaned) continue;
+              const low = normalizeVocabKey(cleaned);
               if (seen.has(low)) continue;
               seen.add(low);
-              out.push(phrase);
+              out.push(cleaned);
             }
             if (out.length > 0) return out;
           }
@@ -2211,17 +2253,9 @@
       const seen = new Set();
       const result = [];
       for (const line of lines) {
-        const cleanedLine = line
-          .replace(/^[-*•\d.)]+\s*/, '')
-          .replace(/\([^)]*\)/g, ' ')
-          .replace(/[^A-Za-z'\-\s]/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        if (!cleanedLine || cleanedLine.length < 2) continue;
-        const parts = cleanedLine.split(' ').filter(Boolean);
-        if (parts.length > 6) continue;
-        if (parts.length === 1 && OCR_PROSE_NOISE.has(cleanedLine.toLowerCase())) continue;
-        const low = cleanedLine.toLowerCase();
+        const cleanedLine = isLikelyVocabEntry(line);
+        if (!cleanedLine) continue;
+        const low = normalizeVocabKey(cleanedLine);
         if (seen.has(low)) continue;
         seen.add(low);
         result.push(cleanedLine);
@@ -2261,7 +2295,7 @@
           content: [
             {
               type: 'text',
-              text: 'Extract every English vocabulary word or multi-word phrase visible in this image. Return ONLY a valid JSON array of strings like ["word1","multi-word phrase"]. Do not include explanations, headings, or markdown.'
+              text: 'You are extracting ONLY target English vocabulary words or short idioms/phrases (1-4 words each) that a student wants to study—such as highlighted/circled/underlined words, vocabulary lists, or key terms. Do NOT extract full sentences, example sentences, definitions, explanations, headers, page numbers, or filler function words. Return ONLY a valid JSON array of strings like ["ephemeral","a far cry from"].'
             },
             {
               type: 'image_url',
@@ -2287,7 +2321,7 @@
           );
           const words = parseOcrWordsFromText(raw);
           if (words.length > 0) return words;
-          lastError = new Error('Model returned no clean word list.');
+          lastError = new Error('Model returned no clean target vocabulary words.');
         } catch (err) {
           lastError = err;
           if (isDailyRateLimitError(err)) {
@@ -2310,11 +2344,11 @@
       const textarea = document.getElementById('bulkTextarea');
       clearBulkFailedAlert();
       ocrBtn.disabled = true;
-      ocrStatus.textContent = 'Scanning image with AI vision...';
+      ocrStatus.textContent = 'Scanning target vocabulary with AI vision...';
       try {
         const extractedWords = await extractWordsFromImageWithAi(file);
         if (!extractedWords.length) {
-          ocrStatus.textContent = 'No English words or phrases detected in that image.';
+          ocrStatus.textContent = 'No target vocabulary words or phrases detected in that image.';
           return;
         }
         const existingBookSet = new Set(vocabList.map(v => normalizeVocabKey(v.word)));
@@ -2342,7 +2376,7 @@
         }
         const skipNote = skippedExisting > 0 ? ` (${skippedExisting} already in Vocab Book skipped)` : '';
         ocrStatus.textContent = newOnly.length > 0
-          ? `Added ${newOnly.length} new entry/entries to the box${skipNote}.`
+          ? `Added ${newOnly.length} target entry/entries to the box${skipNote}.`
           : `All ${extractedWords.length} detected entry/entries are already in your Vocab Book.`;
       } catch (err) {
         console.error('AI OCR error:', err);
@@ -2445,6 +2479,12 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
       return repairAndParseJsonArray(raw);
     }
 
+    let idCounterSeq = 0;
+    function generateUniqueEntryId() {
+      idCounterSeq = (idCounterSeq + 1) % 1000;
+      return Date.now() * 1000 + idCounterSeq;
+    }
+
     function saveGeneratedEntry(parsedObj, fallbackWord, fallbackPos, meta = {}, options = {}) {
       const addedForSyncKey = meta.syncKey || getSyncConfig().syncKey;
       const isDaily = Boolean(meta.isDaily);
@@ -2455,9 +2495,10 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
       const cleanDef = sanitizeField(parsedObj.definition);
       const cleanExample = sanitizeField(parsedObj.example);
       const cleanCollocations = sanitizeField(parsedObj.collocations, { trad: true });
-      const nowTs = Date.now() + Math.floor(Math.random() * 10);
+      const uniqueId = generateUniqueEntryId();
+      const addedTs = Math.floor(uniqueId / 1000);
       const newItem = {
-        id: nowTs,
+        id: uniqueId,
         syncKey: addedForSyncKey,
         word: finalTerm,
         pos: cleanPos,
@@ -2468,11 +2509,11 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
         flagged: true,
         isDaily,
         dailyDate,
-        addedTimestamp: nowTs,
-        addedAt: formatDateTime(nowTs)
+        addedTimestamp: addedTs,
+        addedAt: formatDateTime(addedTs)
       };
 
-      markIdsDirty([nowTs], addedForSyncKey);
+      markIdsDirty([uniqueId], addedForSyncKey);
       const shouldRenderNow = options.deferRender !== true;
 
       if (getSyncConfig().syncKey === addedForSyncKey) {
@@ -2563,7 +2604,6 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
                 saveGeneratedEntry(matched, word, defaultPos, { ...meta, syncKey: addedForSyncKey }, { deferRender: true });
                 aiSavedCount += 1;
               } else {
-                // Individual word omitted or incomplete — drop it back into Bulk Entries without extra per-word API calls
                 failedWords.push(word);
                 if (!lastAiErrorMsg) {
                   lastAiErrorMsg = 'Entry omitted or incomplete in AI batch response.';
@@ -2571,7 +2611,6 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
               }
             }
           } else {
-            // Whole batch failed — drop all words in this batch back into Bulk Entries
             failedWords.push(...chunk);
             if (!lastAiErrorMsg) {
               lastAiErrorMsg = 'AI batch call did not return valid entries.';
@@ -2670,7 +2709,6 @@ Set "pos":"phrase" if multi-word. Keep strings concise and properly JSON-escaped
       if (list) list.innerHTML = '';
     }
 
-    // Single API call returns 1 to 4 senses WITH example sentences and collocations already included
     async function fetchWordSensesWithDetails(word, preferredPos = '') {
       const phraseMode = isPhraseTerm(word);
       const posHint = phraseMode
@@ -2724,7 +2762,6 @@ Respond ONLY with a valid JSON array of objects (keep strings concise and proper
       closeMeaningPicker();
       if (!chosen) return;
 
-      // 0 extra API calls — example sentence & collocations were already fetched in the initial call
       const resolvedPos = resolveEntryPos(word, chosen.pos);
       const saved = saveGeneratedEntry({
         word,
@@ -2847,7 +2884,6 @@ Respond ONLY with a valid JSON array of objects (keep strings concise and proper
       return `Please choose the right option to complete this sentence: ______.`;
     }
 
-    // Generate all quiz blank sentences in ONE single API call
     async function generateAllBlankSentencesBatch(items) {
       const resultMap = new Map();
       items.forEach(item => {
@@ -3351,7 +3387,8 @@ Respond ONLY with a valid JSON array:
     }
 
     function localItemToRow(item, syncKey) {
-      const ts = Number(item.addedTimestamp) || Number(item.id) || Date.now();
+      const rawTs = Number(item.addedTimestamp) || Number(item.id) || Date.now();
+      const ts = rawTs > 1e13 ? Math.floor(rawTs / 1000) : rawTs;
       const cleanWord = String(item.word || '').trim().replace(/\s+/g, ' ');
       return {
         id: Number(item.id),
@@ -3492,19 +3529,40 @@ Respond ONLY with a valid JSON array:
       }
     }
 
+    // Deduplicate payload by both `id` and normalized `word` so PostgreSQL ON CONFLICT DO UPDATE never sees duplicate keys in a single batch
     async function upsertRowsToCloud(items, explicitSyncKey = null) {
       const cfg = getSyncConfig();
       const targetSyncKey = explicitSyncKey || cfg.syncKey;
-      if (!cfg.url || !cfg.anonKey || !targetSyncKey || !items.length) return false;
+      if (!cfg.url || !cfg.anonKey || !targetSyncKey || !Array.isArray(items) || !items.length) return false;
       const deletedSet = getDeletedIdSet(targetSyncKey);
       const matchingItems = items.filter(item =>
+        item &&
         !deletedSet.has(Number(item.id)) &&
         (!item.syncKey || item.syncKey === targetSyncKey)
       );
       if (!matchingItems.length) return true;
+
+      const byId = new Map();
+      for (const item of matchingItems) {
+        const row = localItemToRow(item, targetSyncKey);
+        if (!Number.isFinite(row.id) || !row.word) continue;
+        byId.set(row.id, row);
+      }
+
+      const byWord = new Map();
+      for (const row of byId.values()) {
+        const wordKey = `${normalizeVocabKey(targetSyncKey)}::${normalizeVocabKey(row.word)}`;
+        const prev = byWord.get(wordKey);
+        if (!prev || Number(row.id) >= Number(prev.id)) {
+          byWord.set(wordKey, row);
+        }
+      }
+
+      const payload = Array.from(byWord.values());
+      if (!payload.length) return true;
+
       setSyncBadge('Saving...');
       try {
-        const payload = matchingItems.map(item => localItemToRow(item, targetSyncKey));
         const res = await fetch(`${cfg.url}/rest/v1/vocab_items`, {
           method: 'POST',
           headers: supabaseHeaders(cfg, {
@@ -3516,15 +3574,17 @@ Respond ONLY with a valid JSON array:
           const errText = await res.text();
           throw new Error(`HTTP ${res.status}: ${errText}`);
         }
-        unmarkDirtyIds(matchingItems.map(it => it.id), targetSyncKey);
+        unmarkDirtyIds(payload.map(r => r.id), targetSyncKey);
         if (getSyncConfig().syncKey === targetSyncKey) {
           setSyncBadge('Synced ✓', 'ok');
         }
         return true;
       } catch (err) {
         console.error('Supabase upsert error:', err);
-        setSyncBadge('Sync error', 'err');
-        setStatus(`Cloud save error: ${err.message}`);
+        if (getSyncConfig().syncKey === targetSyncKey) {
+          setSyncBadge('Sync error', 'err');
+          setStatus(`Cloud save error: ${err.message}`);
+        }
         return false;
       }
     }
