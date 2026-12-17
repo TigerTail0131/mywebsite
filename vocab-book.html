@@ -768,7 +768,7 @@
 
       <div class="settings-section-title">2. Cross-Device Cloud Sync (Supabase)</div>
       <p class="settings-hint">
-        Enter the same Project URL, Publishable Key, and Personal Sync Key on all your devices to keep your words synced. (Ensure <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, and <code>DELETE</code> RLS policies are enabled on <code>vocab_items</code>.)
+        Enter the same Project URL, Publishable Key, and Personal Sync Key on all your devices to keep your words and streak synced. (Ensure <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, and <code>DELETE</code> RLS policies are enabled on <code>vocab_items</code> and <code>vocab_streaks</code>.)
       </p>
       <div class="settings-grid">
         <input type="text" id="sbUrlInput" placeholder="Supabase Project URL (e.g., https://xxxx.supabase.co)" />
@@ -1387,7 +1387,7 @@
       '预':'預','员':'員','圆':'圓','园':'園','远':'遠','愿':'願','越':'越','运':'運','韵':'韻','杂':'雜',
       '载':'載','脏':'髒','责':'責','择':'擇','增':'增','占':'佔','张':'張','照':'照','这':'這','针':'針',
       '阵':'陣','镇':'鎮','争':'爭','征':'徵','证':'證','织':'織','职':'職','纸':'紙','志':'誌','质':'質',
-      '钟':'鐘','肿':'腫','种':'種','周':'週','诸':'諸','猪':'豬','注':'註','专':'專','砖':'磚','转':'轉',
+      '钟':'鐘','肿':'腫','种':'種','周':'週','诸':'諸','猪':'豬','注':'註','专':'專','砖':'磚','轉':'轉',
       '赚':'賺','妆':'妝','庄':'莊','装':'裝','状':'狀','准':'準','资':'資','总':'總','纵':'縱','组':'組'
     };
 
@@ -1442,9 +1442,45 @@
       return label;
     }
 
-    function loadCompletedQuizDays() {
+    function getSyncConfig() {
+      return {
+        url: (localStorage.getItem('sb_project_url') || '').replace(/\/+$/, ''),
+        anonKey: (localStorage.getItem('sb_anon_key') || '').trim(),
+        syncKey: (localStorage.getItem('sb_sync_key') || '').trim()
+      };
+    }
+
+    function getScopedStorageKey(baseKey, syncKeyOverride = null) {
+      const key = syncKeyOverride !== null ? String(syncKeyOverride).trim() : getSyncConfig().syncKey;
+      const scope = key ? encodeURIComponent(key) : 'default';
+      return `${baseKey}__${scope}`;
+    }
+
+    function loadScopedJson(baseKey, fallback, legacyKey = null, syncKeyOverride = null) {
+      const scopedKey = getScopedStorageKey(baseKey, syncKeyOverride);
       try {
-        const raw = JSON.parse(localStorage.getItem(QUIZ_STREAK_STORAGE_KEY) || '[]');
+        const raw = localStorage.getItem(scopedKey);
+        if (raw !== null) {
+          return JSON.parse(raw);
+        }
+        if (legacyKey && localStorage.getItem(legacyKey) !== null) {
+          const legacyVal = JSON.parse(localStorage.getItem(legacyKey));
+          localStorage.setItem(scopedKey, JSON.stringify(legacyVal));
+          return legacyVal;
+        }
+        return fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveScopedJson(baseKey, value, syncKeyOverride = null) {
+      localStorage.setItem(getScopedStorageKey(baseKey, syncKeyOverride), JSON.stringify(value));
+    }
+
+    function loadCompletedQuizDays(syncKeyOverride = null) {
+      try {
+        const raw = loadScopedJson(QUIZ_STREAK_STORAGE_KEY, null, QUIZ_STREAK_STORAGE_KEY, syncKeyOverride);
         if (!Array.isArray(raw)) return new Set();
         return new Set(raw.filter(k => /^\d{4}-\d{2}-\d{2}$/.test(String(k))));
       } catch {
@@ -1452,7 +1488,12 @@
       }
     }
 
-    let completedQuizDays = loadCompletedQuizDays();
+    function saveCompletedQuizDaysLocal(daySet, syncKeyOverride = null) {
+      const sorted = Array.from(daySet).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(String(k))).sort();
+      saveScopedJson(QUIZ_STREAK_STORAGE_KEY, sorted, syncKeyOverride);
+    }
+
+    let completedQuizDays = new Set();
     const nowInit = new Date();
     let calendarYear = nowInit.getFullYear();
     let calendarMonth = nowInit.getMonth();
@@ -1472,11 +1513,99 @@
       renderQuizHome();
     }
 
+    async function upsertStreakDayToCloud(dateKey, explicitSyncKey = null) {
+      const cfg = getSyncConfig();
+      const targetSyncKey = explicitSyncKey || cfg.syncKey;
+      if (!cfg.url || !cfg.anonKey || !targetSyncKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+        return false;
+      }
+      try {
+        const res = await fetch(`${cfg.url}/rest/v1/vocab_streaks?on_conflict=sync_key,streak_date`, {
+          method: 'POST',
+          headers: supabaseHeaders(cfg, {
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          }),
+          body: JSON.stringify([{
+            sync_key: targetSyncKey,
+            streak_date: dateKey,
+            completed_at: new Date().toISOString()
+          }])
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+        return true;
+      } catch (err) {
+        console.warn('Streak cloud upsert warning:', err);
+        return false;
+      }
+    }
+
+    async function syncStreaksWithCloud(targetSyncKey) {
+      const cfg = getSyncConfig();
+      if (!cfg.url || !cfg.anonKey || !targetSyncKey) return;
+
+      const localDays = loadCompletedQuizDays(targetSyncKey);
+      let remoteDays = new Set();
+
+      try {
+        const endpoint = `${cfg.url}/rest/v1/vocab_streaks?sync_key=eq.${encodeURIComponent(targetSyncKey)}&select=streak_date`;
+        const res = await fetch(endpoint, {
+          method: 'GET',
+          headers: supabaseHeaders(cfg)
+        });
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows)) {
+            rows.forEach(r => {
+              const dk = String(r && r.streak_date || '').slice(0, 10);
+              if (/^\d{4}-\d{2}-\d{2}$/.test(dk)) {
+                remoteDays.add(dk);
+              }
+            });
+          }
+        }
+      } catch (err) {
+        console.warn('Streak cloud fetch warning:', err);
+      }
+
+      const missingOnCloud = Array.from(localDays).filter(dk => !remoteDays.has(dk));
+      if (missingOnCloud.length > 0) {
+        try {
+          await fetch(`${cfg.url}/rest/v1/vocab_streaks?on_conflict=sync_key,streak_date`, {
+            method: 'POST',
+            headers: supabaseHeaders(cfg, {
+              'Prefer': 'resolution=merge-duplicates,return=minimal'
+            }),
+            body: JSON.stringify(missingOnCloud.map(dk => ({
+              sync_key: targetSyncKey,
+              streak_date: dk,
+              completed_at: new Date().toISOString()
+            })))
+          });
+        } catch (err) {
+          console.warn('Streak cloud push warning:', err);
+        }
+      }
+
+      const merged = new Set([...localDays, ...remoteDays]);
+      saveCompletedQuizDaysLocal(merged, targetSyncKey);
+      if (getSyncConfig().syncKey === targetSyncKey) {
+        completedQuizDays = merged;
+        renderStreakTab();
+      }
+    }
+
     function recordDailyQuizCompleted(dateObj = new Date()) {
       const key = toDateKey(dateObj);
+      const activeSyncKey = getSyncConfig().syncKey;
       completedQuizDays.add(key);
-      localStorage.setItem(QUIZ_STREAK_STORAGE_KEY, JSON.stringify(Array.from(completedQuizDays).sort()));
+      saveCompletedQuizDaysLocal(completedQuizDays, activeSyncKey);
       renderStreakTab();
+      if (isSyncConfigured()) {
+        upsertStreakDayToCloud(key, activeSyncKey);
+      }
     }
 
     function changeStreakMonth(delta) {
@@ -1605,42 +1734,6 @@
       } else if (tabName === 'quiz') {
         renderQuizHome();
       }
-    }
-
-    function getSyncConfig() {
-      return {
-        url: (localStorage.getItem('sb_project_url') || '').replace(/\/+$/, ''),
-        anonKey: (localStorage.getItem('sb_anon_key') || '').trim(),
-        syncKey: (localStorage.getItem('sb_sync_key') || '').trim()
-      };
-    }
-
-    function getScopedStorageKey(baseKey, syncKeyOverride = null) {
-      const key = syncKeyOverride !== null ? String(syncKeyOverride).trim() : getSyncConfig().syncKey;
-      const scope = key ? encodeURIComponent(key) : 'default';
-      return `${baseKey}__${scope}`;
-    }
-
-    function loadScopedJson(baseKey, fallback, legacyKey = null, syncKeyOverride = null) {
-      const scopedKey = getScopedStorageKey(baseKey, syncKeyOverride);
-      try {
-        const raw = localStorage.getItem(scopedKey);
-        if (raw !== null) {
-          return JSON.parse(raw);
-        }
-        if (legacyKey && localStorage.getItem(legacyKey) !== null) {
-          const legacyVal = JSON.parse(localStorage.getItem(legacyKey));
-          localStorage.setItem(scopedKey, JSON.stringify(legacyVal));
-          return legacyVal;
-        }
-        return fallback;
-      } catch {
-        return fallback;
-      }
-    }
-
-    function saveScopedJson(baseKey, value, syncKeyOverride = null) {
-      localStorage.setItem(getScopedStorageKey(baseKey, syncKeyOverride), JSON.stringify(value));
     }
 
     function getDeletedIdSet(syncKeyOverride = null) {
@@ -2126,10 +2219,8 @@
 
       if (!candidate || candidate.length < 2) return null;
       const tokens = candidate.split(' ').filter(Boolean);
-      // Target vocab words/phrases are typically 1 to 4 words; longer strings are usually sentences/captions
       if (tokens.length > 4) return null;
 
-      // Reject sentence-like fragments ending in sentence punctuation or containing verbs/auxiliaries in 3+ word strings
       if (tokens.length >= 3) {
         const hasSentenceVerb = tokens.some(t =>
           ['is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'can', 'could', 'will', 'would', 'should'].includes(t.toLowerCase())
@@ -2140,10 +2231,8 @@
       if (tokens.length === 1) {
         const low = tokens[0].toLowerCase();
         if (OCR_PROSE_NOISE.has(low)) return null;
-        // Skip single-letter tokens
         if (low.length < 2) return null;
       } else {
-        // Multi-word phrase: if every token is noise/stopword, drop it
         const meaningfulTokens = tokens.filter(t => !OCR_PROSE_NOISE.has(t.toLowerCase()) && t.length >= 2);
         if (meaningfulTokens.length === 0) return null;
       }
@@ -3226,7 +3315,7 @@ Respond ONLY with a valid JSON array:
       document.getElementById('quizContainer').innerHTML = `
         <h2 style="margin:0 0 6px;">🎉 Quiz Complete!</h2>
         <p class="settings-hint" style="margin:0 0 12px;">
-          Order has been updated for future rounds and today's streak (🔥) is recorded.
+          Order has been updated for future rounds and today's streak (🔥) is recorded & synced.
         </p>
         <ul style="margin:0 0 16px; padding-left:20px;">${listHtml}</ul>
         <div class="quiz-summary-actions">
@@ -3261,6 +3350,7 @@ Respond ONLY with a valid JSON array:
       const rawVocab = loadScopedJson(BASE_VOCAB_STORAGE_KEY, [], BASE_VOCAB_STORAGE_KEY, cfg.syncKey);
       vocabList = normalizeVocabItems(rawVocab, cfg.syncKey)
         .filter(item => !deletedSet.has(Number(item.id)));
+      completedQuizDays = loadCompletedQuizDays(cfg.syncKey);
       loadDailyPlan();
       quizQueueIds = loadQuizQueueIds();
       syncQuizQueueWithFlaggedWords();
@@ -3342,6 +3432,7 @@ Respond ONLY with a valid JSON array:
       localStorage.setItem('sb_sync_key', syncKey);
       loadAccountStateFromStorage();
       saveLocalAndRender();
+      renderStreakTab();
       renderQuizHome();
       document.getElementById('settingsModal').style.display = 'none';
       await syncFromCloud(true);
@@ -3538,6 +3629,9 @@ Respond ONLY with a valid JSON array:
         if (document.getElementById('tab-quiz').classList.contains('active') && !activeQuiz) {
           renderQuizHome();
         }
+
+        await syncStreaksWithCloud(requestedSyncKey);
+
         if (getSyncConfig().syncKey === requestedSyncKey) {
           setSyncBadge('Synced ✓', 'ok');
         }
