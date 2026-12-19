@@ -62,16 +62,10 @@
       animation: snowFall linear infinite;
     }
     @keyframes snowFall {
-      0% {
-        transform: translateY(-20px) translateX(0) rotate(0deg);
-        opacity: 0;
-      }
+      0% { transform: translateY(-20px) translateX(0) rotate(0deg); opacity: 0; }
       15% { opacity: 0.85; }
       85% { opacity: 0.85; }
-      100% {
-        transform: translateY(108vh) translateX(var(--snow-drift)) rotate(360deg);
-        opacity: 0;
-      }
+      100% { transform: translateY(108vh) translateX(var(--snow-drift)) rotate(360deg); opacity: 0; }
     }
 
     .lock-card {
@@ -99,11 +93,7 @@
       filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.12));
     }
 
-    .lock-holly-top {
-      width: 46px;
-      height: 26px;
-      margin-bottom: 6px;
-    }
+    .lock-holly-top { width: 46px; height: 26px; margin-bottom: 6px; }
 
     #promptLabel {
       font-size: 1.2rem;
@@ -142,10 +132,7 @@
       z-index: 10;
       transition: color 0.2s, border-color 0.2s;
     }
-    .lock-back-link:hover {
-      color: #dc2626;
-      border-color: #fca5a5;
-    }
+    .lock-back-link:hover { color: #dc2626; border-color: #fca5a5; }
 
     /* 2. 滿版 yyy... 錯誤畫面 */
     #errorScreen {
@@ -269,10 +256,7 @@
       transition: all 0.2s;
       box-shadow: 0 2px 10px rgba(157, 23, 77, 0.14);
     }
-    .nav-pill:hover {
-      background: rgba(255, 255, 255, 0.95);
-      transform: translateY(-1px);
-    }
+    .nav-pill:hover { background: rgba(255, 255, 255, 0.95); transform: translateY(-1px); }
 
     #heartBtn {
       position: relative;
@@ -287,14 +271,8 @@
       z-index: 20;
       transition: transform 0.3s ease;
     }
-    #heartBtn:hover {
-      filter: drop-shadow(0 16px 32px rgba(225, 29, 72, 0.4));
-    }
-    #heartBtn svg {
-      width: 100%;
-      height: 100%;
-      filter: drop-shadow(0 14px 28px rgba(225, 29, 72, 0.35));
-    }
+    #heartBtn:hover { filter: drop-shadow(0 16px 32px rgba(225, 29, 72, 0.4)); }
+    #heartBtn svg { width: 100%; height: 100%; filter: drop-shadow(0 14px 28px rgba(225, 29, 72, 0.35)); }
     #heartBtn span {
       position: absolute;
       top: 46%;
@@ -329,12 +307,7 @@
       100% { transform: scale(2.4); opacity: 0; }
     }
 
-    .svg-particle {
-      position: fixed;
-      pointer-events: none;
-      user-select: none;
-      z-index: 15;
-    }
+    .svg-particle { position: fixed; pointer-events: none; user-select: none; z-index: 15; }
 
     @keyframes fallDown {
       0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 0; }
@@ -1025,27 +998,35 @@
     const CORRECT_PW = "110627";
 
     // =========================================================================
-    // 👇 Supabase 照片設定（DD/MM/YYYY） 👇
+    // 👇 Supabase 照片設定（檔名為 DD-MM-YYYY.jpg） 👇
     // =========================================================================
     const SUPABASE_PHOTOS_BASE_URL =
       "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/public/Photos/";
     const PHOTO_FILE_EXTENSION = ".jpg";
-    // 若 Supabase 檔名是 DD-MM-YYYY.jpg（建議），保持 false；若真的用斜線子資料夾，改為 true
-    const USE_SLASH_FOLDERS = false;
 
-    //  fallback 預覽與雨滴底線數量（保持原有雨滴總數計算公式）
+    // 保留原有的雨滴總數計算基準（可放備用/預覽照片）
     const photosList = [
-      "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/public/Photos/P_20261213_151949.jpg"
+      "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/public/Photos/13-12-2026.jpg"
     ];
 
-    // 填入你在 Supabase 上傳並改名為 DD/MM/YYYY 的日期清單
-    // 時間軸會依日期自動對應顯示；Photo Rain 也會從這裡隨機抽圖（不改變雨滴總數）
+    // 填入你在 Supabase 上傳的 DD-MM-YYYY 日期（時間軸會依日期自動對應顯示）
     const timelinePhotoDates = [
-      // "27/12/2025",
-      // "10/01/2026",
-      // "31/01/2026",
-      // "08/07/2026",
-      // "12/09/2026",
+      "02-11-2026",
+      "02-12-2026",
+      "03-11-2026",
+      "03-12-2026",
+      "04-10-2026",
+      "05-10-2026",
+      "13-12-2026",
+      "14-10-2026",
+      "16-12-2026",
+      "19-10-2026",
+      "20-11-2026",
+      "21-10-2026",
+      "22-11-2026",
+      "24-11-2026",
+      "26-10-2026",
+      "28-10-2026"
     ];
 
     const timelineTextsByDate = {
@@ -1064,6 +1045,10 @@
       "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
     ];
 
+    function normalizeDateKey(dateStr) {
+      return String(dateStr || "").trim().replace(/\//g, "-");
+    }
+
     function formatDisplayDate(d) {
       const day = String(d.getDate()).padStart(2, "0");
       const month = String(d.getMonth() + 1).padStart(2, "0");
@@ -1078,18 +1063,18 @@
       return `${y}-${m}-${day}`;
     }
 
-    function getSupabasePhotoUrl(ddmmyyyy) {
-      const safeName = USE_SLASH_FOLDERS
-        ? ddmmyyyy
-        : ddmmyyyy.replace(/\//g, "-");
+    function getSupabasePhotoUrl(dateStr) {
+      const safeName = normalizeDateKey(dateStr);
       return `${SUPABASE_PHOTOS_BASE_URL}${safeName}${PHOTO_FILE_EXTENSION}`;
     }
 
     function getPhotoRainPool() {
       const dateUrls = timelinePhotoDates
-        .filter((d) => typeof d === "string" && d.trim() !== "")
-        .map((d) => getSupabasePhotoUrl(d.trim()));
-      return dateUrls.length > 0 ? dateUrls : photosList;
+        .map((d) => normalizeDateKey(d))
+        .filter(Boolean)
+        .map((key) => getSupabasePhotoUrl(key));
+      const merged = [...new Set([...dateUrls, ...photosList])];
+      return merged.length > 0 ? merged : photosList;
     }
 
     function buildDailyTimeline() {
@@ -1097,7 +1082,7 @@
       listEl.innerHTML = "";
 
       const uploadedDateSet = new Set(
-        timelinePhotoDates.map((d) => d.trim())
+        timelinePhotoDates.map((d) => normalizeDateKey(d)).filter(Boolean)
       );
 
       const startDate = new Date(2025, 11, 27); // 27/12/2025
@@ -1109,6 +1094,7 @@
         const isoKey = formatIsoDate(cur);
         const mmdd = isoKey.slice(5);
         const displayDate = formatDisplayDate(cur);
+        const dateKey = normalizeDateKey(displayDate); // DD-MM-YYYY
         const monthLabel = `${MONTH_NAMES_EN[cur.getMonth()]} ${cur.getFullYear()}`;
 
         const isBirthday = BIRTHDAY_KEYS.has(mmdd);
@@ -1160,9 +1146,9 @@
 
         const photoSlot = document.createElement("div");
         photoSlot.className = "day-photo-slot";
-        if (uploadedDateSet.has(displayDate)) {
+        if (uploadedDateSet.has(dateKey)) {
           const img = document.createElement("img");
-          img.src = getSupabasePhotoUrl(displayDate);
+          img.src = getSupabasePhotoUrl(dateKey);
           img.alt = displayDate;
           img.loading = "lazy";
           img.onerror = () => {
@@ -1563,7 +1549,7 @@
       setTimeout(() => { letterPaperOverlay.style.display = "none"; }, 950);
 
       const rainPool = getPhotoRainPool();
-      const totalDrops = Math.max(20, photosList.length * 3); // 維持原有雨滴總數
+      const totalDrops = Math.max(20, photosList.length * 3);
       let maxEndTime = 0;
 
       for (let i = 0; i < totalDrops; i++) {
