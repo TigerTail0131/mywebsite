@@ -35,7 +35,6 @@
       overflow: hidden;
     }
 
-    /* 密碼頁聖誕裝飾層 */
     #lockChristmasDecor {
       position: absolute;
       inset: 0;
@@ -67,12 +66,8 @@
         transform: translateY(-20px) translateX(0) rotate(0deg);
         opacity: 0;
       }
-      15% {
-        opacity: 0.85;
-      }
-      85% {
-        opacity: 0.85;
-      }
+      15% { opacity: 0.85; }
+      85% { opacity: 0.85; }
       100% {
         transform: translateY(108vh) translateX(var(--snow-drift)) rotate(360deg);
         opacity: 0;
@@ -93,7 +88,6 @@
       box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06), 0 0 0 4px rgba(220, 38, 38, 0.04);
     }
 
-    /* 密碼框右上角的迷你聖誕帽 */
     .santa-hat-badge {
       position: absolute;
       top: -24px;
@@ -182,7 +176,6 @@
       overflow: hidden;
     }
 
-    /* 四邊聖誕彩帶與松枝裝飾框 */
     #christmasGarlandFrame {
       position: fixed;
       inset: 0;
@@ -190,36 +183,11 @@
       z-index: 18;
       overflow: hidden;
     }
-    .garland-edge {
-      position: absolute;
-      pointer-events: none;
-    }
-    .garland-top {
-      top: -4px;
-      left: 0;
-      width: 100%;
-      height: 54px;
-    }
-    .garland-bottom {
-      bottom: -4px;
-      left: 0;
-      width: 100%;
-      height: 54px;
-      transform: scaleY(-1);
-    }
-    .garland-left {
-      top: 0;
-      left: -4px;
-      width: 54px;
-      height: 100%;
-    }
-    .garland-right {
-      top: 0;
-      right: -4px;
-      width: 54px;
-      height: 100%;
-      transform: scaleX(-1);
-    }
+    .garland-edge { position: absolute; pointer-events: none; }
+    .garland-top { top: -4px; left: 0; width: 100%; height: 54px; }
+    .garland-bottom { bottom: -4px; left: 0; width: 100%; height: 54px; transform: scaleY(-1); }
+    .garland-left { top: 0; left: -4px; width: 54px; height: 100%; }
+    .garland-right { top: 0; right: -4px; width: 54px; height: 100%; transform: scaleX(-1); }
     .garland-corner-bow {
       position: absolute;
       width: 64px;
@@ -242,7 +210,6 @@
       animation: fairyGlow 2.2s ease-in-out infinite;
     }
 
-    /* 浪漫背景裝飾層（光暈泡泡、閃爍星光） */
     #bgDecorations {
       position: absolute;
       inset: 0;
@@ -272,7 +239,6 @@
       50% { opacity: 0.95; transform: scale(1.2) rotate(45deg); }
     }
 
-    /* 頂部左右返回與鎖定導覽列（適用於每個階段） */
     .stage-nav-left {
       position: fixed;
       top: 14px;
@@ -308,7 +274,6 @@
       transform: translateY(-1px);
     }
 
-    /* 4. 中央大愛心按鈕 */
     #heartBtn {
       position: relative;
       width: 280px;
@@ -364,7 +329,6 @@
       100% { transform: scale(2.4); opacity: 0; }
     }
 
-    /* 純程式繪製 SVG 愛心雨與爆裂粒子 */
     .svg-particle {
       position: fixed;
       pointer-events: none;
@@ -373,26 +337,13 @@
     }
 
     @keyframes fallDown {
-      0% {
-        transform: translateY(-10vh) translateX(0) rotate(0deg);
-        opacity: 0;
-      }
-      10% {
-        opacity: 0.95;
-      }
-      50% {
-        transform: translateY(50vh) translateX(var(--sway)) rotate(180deg);
-      }
-      90% {
-        opacity: 0.95;
-      }
-      100% {
-        transform: translateY(112vh) translateX(calc(var(--sway) * -1)) rotate(360deg);
-        opacity: 0;
-      }
+      0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.95; }
+      50% { transform: translateY(50vh) translateX(var(--sway)) rotate(180deg); }
+      90% { opacity: 0.95; }
+      100% { transform: translateY(112vh) translateX(calc(var(--sway) * -1)) rotate(360deg); opacity: 0; }
     }
 
-    /* 5. 米色信封容器 */
     #envelopeWrapper {
       display: none;
       position: fixed;
@@ -417,9 +368,7 @@
       perspective: 1000px;
       transition: transform 0.7s ease;
     }
-    .envelope.paper-extracted {
-      transform: translateY(65px);
-    }
+    .envelope.paper-extracted { transform: translateY(65px); }
 
     .envelope-inner-paper {
       position: absolute;
@@ -490,11 +439,7 @@
       filter: drop-shadow(0 4px 6px rgba(120, 90, 60, 0.18));
     }
 
-    .envelope.is-open .envelope-flap {
-      transform: rotateX(180deg);
-      z-index: 1;
-    }
-
+    .envelope.is-open .envelope-flap { transform: rotateX(180deg); z-index: 1; }
     .envelope.paper-extracted .envelope-inner-paper {
       z-index: 6;
       transform: translateY(-165px) scale(1.06);
@@ -516,9 +461,7 @@
       animation: stickerPulse 1.6s ease-in-out infinite;
       transition: opacity 0.3s ease, transform 0.3s ease;
     }
-    #heartSticker:hover {
-      transform: translate(-50%, -50%) scale(1.14);
-    }
+    #heartSticker:hover { transform: translate(-50%, -50%) scale(1.14); }
     @keyframes stickerPulse {
       0%, 100% { transform: translate(-50%, -50%) scale(1); }
       50% { transform: translate(-50%, -50%) scale(1.09); }
@@ -537,7 +480,6 @@
       letter-spacing: 0.5px;
     }
 
-    /* 6. 展開後的米色質感信紙 */
     #letterPaperOverlay {
       display: none;
       position: fixed;
@@ -581,13 +523,7 @@
       color: #4a3728;
     }
 
-    .paper-corner-heart {
-      width: 28px;
-      height: 28px;
-      margin: 0 auto 14px;
-      display: block;
-    }
-
+    .paper-corner-heart { width: 28px; height: 28px; margin: 0 auto 14px; display: block; }
     .letter-content {
       font-family: "Georgia", "Palatino Linotype", "Book Antiqua", "Noto Serif TC", "Songti TC", serif;
       font-size: 1.08rem;
@@ -595,21 +531,9 @@
       letter-spacing: 0.4px;
       white-space: pre-line;
     }
-    .letter-salutation {
-      font-weight: 700;
-      font-size: 1.2rem;
-      color: #881337;
-      margin-bottom: 8px;
-    }
-    .letter-signoff {
-      margin-top: 20px;
-      text-align: right;
-      font-style: italic;
-      font-weight: 600;
-      color: #881337;
-    }
+    .letter-salutation { font-weight: 700; font-size: 1.2rem; color: #881337; margin-bottom: 8px; }
+    .letter-signoff { margin-top: 20px; text-align: right; font-style: italic; font-weight: 600; color: #881337; }
 
-    /* 信紙底部的 View Photos 按鈕與預覽相片區塊 */
     .letter-next-area {
       margin-top: 28px;
       padding-top: 20px;
@@ -631,17 +555,8 @@
       cursor: pointer;
       transition: transform 0.25s ease, box-shadow 0.25s ease;
     }
-    .preview-polaroid:hover {
-      transform: rotate(0deg) scale(1.08);
-      box-shadow: 0 10px 22px rgba(225, 29, 72, 0.25);
-    }
-    .preview-polaroid img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      border-radius: 2px;
-    }
+    .preview-polaroid:hover { transform: rotate(0deg) scale(1.08); box-shadow: 0 10px 22px rgba(225, 29, 72, 0.25); }
+    .preview-polaroid img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 2px; }
     .view-photos-btn {
       background: linear-gradient(135deg, #ff758f, #e11d48);
       color: #ffffff;
@@ -656,12 +571,8 @@
       box-shadow: 0 6px 18px rgba(225, 29, 72, 0.3);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .view-photos-btn:hover {
-      transform: translateY(-2px) scale(1.03);
-      box-shadow: 0 10px 24px rgba(225, 29, 72, 0.4);
-    }
+    .view-photos-btn:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 10px 24px rgba(225, 29, 72, 0.4); }
 
-    /* 各階段內部的小返回按鈕樣式 */
     .stage-back-btn {
       display: inline-flex;
       align-items: center;
@@ -676,13 +587,8 @@
       cursor: pointer;
       transition: all 0.2s;
     }
-    .stage-back-btn:hover {
-      background: #ffffff;
-      border-color: #e11d48;
-      transform: translateY(-1px);
-    }
+    .stage-back-btn:hover { background: #ffffff; border-color: #e11d48; transform: translateY(-1px); }
 
-    /* 7. 照片雨（拍立得風格相片粒子，維持原有大小） */
     .photo-rain-item {
       position: fixed;
       top: -220px;
@@ -695,31 +601,14 @@
       user-select: none;
       z-index: 32;
     }
-    .photo-rain-item img {
-      width: 100%;
-      height: 120px;
-      object-fit: cover;
-      display: block;
-      border-radius: 2px;
-    }
+    .photo-rain-item img { width: 100%; height: 120px; object-fit: cover; display: block; border-radius: 2px; }
     @keyframes photoFall {
-      0% {
-        transform: translateY(0) translateX(0) rotate(var(--rStart));
-        opacity: 0;
-      }
-      12% {
-        opacity: 1;
-      }
-      88% {
-        opacity: 1;
-      }
-      100% {
-        transform: translateY(135vh) translateX(var(--sway)) rotate(var(--rEnd));
-        opacity: 0;
-      }
+      0% { transform: translateY(0) translateX(0) rotate(var(--rStart)); opacity: 0; }
+      12% { opacity: 1; }
+      88% { opacity: 1; }
+      100% { transform: translateY(135vh) translateX(var(--sway)) rotate(var(--rEnd)); opacity: 0; }
     }
 
-    /* 8. 照片雨結束後淡入的時間軸（27/12/2025 ~ 26/12/2026 逐日一格） */
     #timelineOverlay {
       display: none;
       position: fixed;
@@ -731,17 +620,8 @@
       opacity: 0;
       transition: opacity 1.2s ease;
     }
-    #timelineOverlay.is-visible {
-      opacity: 1;
-    }
-    .timeline-stage {
-      position: relative;
-      width: 100%;
-      max-width: 680px;
-      height: 82vh;
-      display: flex;
-      align-items: stretch;
-    }
+    #timelineOverlay.is-visible { opacity: 1; }
+    .timeline-stage { position: relative; width: 100%; max-width: 680px; height: 82vh; display: flex; align-items: stretch; }
     .timeline-box {
       flex: 1;
       height: 100%;
@@ -756,40 +636,13 @@
       box-shadow: 0 24px 60px rgba(136, 19, 55, 0.18);
       color: #4a3728;
     }
-    .timeline-box::-webkit-scrollbar {
-      display: none;
-    }
-    .timeline-top-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .timeline-header {
-      text-align: center;
-      margin-bottom: 22px;
-    }
-    .timeline-header h2 {
-      margin: 0 0 6px;
-      font-family: "Georgia", "Noto Serif TC", serif;
-      font-size: 1.5rem;
-      color: #881337;
-    }
-    .timeline-header p {
-      margin: 0;
-      font-size: 0.9rem;
-      color: #9c8265;
-      font-style: italic;
-    }
+    .timeline-box::-webkit-scrollbar { display: none; }
+    .timeline-top-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; flex-wrap: wrap; }
+    .timeline-header { text-align: center; margin-bottom: 22px; }
+    .timeline-header h2 { margin: 0 0 6px; font-family: "Georgia", "Noto Serif TC", serif; font-size: 1.5rem; color: #881337; }
+    .timeline-header p { margin: 0; font-size: 0.9rem; color: #9c8265; font-style: italic; }
 
-    /* 逐日一格容器 */
-    .daily-timeline-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+    .daily-timeline-list { display: flex; flex-direction: column; gap: 12px; }
     .day-box {
       display: grid;
       grid-template-columns: 1fr 124px;
@@ -802,85 +655,24 @@
       box-shadow: 0 4px 12px rgba(74, 55, 40, 0.05);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .day-box:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 8px 18px rgba(136, 19, 55, 0.1);
-    }
+    .day-box:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(136, 19, 55, 0.1); }
 
-    /* 生日：12/9 與 31/1 綠色強調 */
-    .day-box.is-birthday {
-      background: #ecfdf5;
-      border-color: #16a34a;
-      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.14);
-    }
-    .day-box.is-birthday .day-date {
-      color: #15803d;
-    }
-    .day-box.is-birthday .day-photo-slot {
-      border-color: #86efac;
-      background: #dcfce7;
-      color: #166534;
-    }
+    .day-box.is-birthday { background: #ecfdf5; border-color: #16a34a; box-shadow: 0 6px 16px rgba(22, 163, 74, 0.14); }
+    .day-box.is-birthday .day-date { color: #15803d; }
+    .day-box.is-birthday .day-photo-slot { border-color: #86efac; background: #dcfce7; color: #166534; }
 
-    /* 特殊日子：8/7 與 10/1 紅色強調 */
-    .day-box.is-special {
-      background: #fef2f2;
-      border-color: #dc2626;
-      box-shadow: 0 6px 16px rgba(220, 38, 38, 0.14);
-    }
-    .day-box.is-special .day-date {
-      color: #b91c1c;
-    }
-    .day-box.is-special .day-photo-slot {
-      border-color: #fca5a5;
-      background: #fee2e2;
-      color: #991b1b;
-    }
+    .day-box.is-special { background: #fef2f2; border-color: #dc2626; box-shadow: 0 6px 16px rgba(220, 38, 38, 0.14); }
+    .day-box.is-special .day-date { color: #b91c1c; }
+    .day-box.is-special .day-photo-slot { border-color: #fca5a5; background: #fee2e2; color: #991b1b; }
 
-    .day-text-area {
-      min-width: 0;
-    }
-    .day-date-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 5px;
-      flex-wrap: wrap;
-    }
-    .day-date {
-      font-size: 0.88rem;
-      font-weight: 700;
-      color: #e11d48;
-      letter-spacing: 0.4px;
-    }
-    .day-badge {
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-      letter-spacing: 0.3px;
-    }
-    .badge-birthday {
-      background: #16a34a;
-      color: #ffffff;
-    }
-    .badge-special {
-      background: #dc2626;
-      color: #ffffff;
-    }
-    .day-text-place {
-      margin: 0;
-      font-size: 0.93rem;
-      line-height: 1.5;
-      color: #5c4638;
-      min-height: 22px;
-      white-space: pre-line;
-    }
-    .day-text-placeholder {
-      color: #b8a391;
-      font-style: italic;
-      font-size: 0.86rem;
-    }
+    .day-text-area { min-width: 0; }
+    .day-date-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; flex-wrap: wrap; }
+    .day-date { font-size: 0.88rem; font-weight: 700; color: #e11d48; letter-spacing: 0.4px; }
+    .day-badge { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.3px; }
+    .badge-birthday { background: #16a34a; color: #ffffff; }
+    .badge-special { background: #dc2626; color: #ffffff; }
+    .day-text-place { margin: 0; font-size: 0.93rem; line-height: 1.5; color: #5c4638; min-height: 22px; white-space: pre-line; }
+    .day-text-placeholder { color: #b8a391; font-style: italic; font-size: 0.86rem; }
 
     .day-photo-slot {
       width: 124px;
@@ -898,14 +690,8 @@
       font-weight: 600;
       letter-spacing: 0.4px;
     }
-    .day-photo-slot img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .day-photo-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    /* 右側滑動條（Slide Bar）與滑動時才顯示的月份指示 */
     .timeline-slider-rail {
       position: relative;
       width: 34px;
@@ -947,7 +733,6 @@
       box-shadow: 0 6px 16px rgba(225, 29, 72, 0.48);
     }
 
-    /* 僅在滑動時顯示的月份提示泡泡 */
     .slider-month-popup {
       position: absolute;
       right: 42px;
@@ -983,27 +768,17 @@
     }
 
     @media (max-width: 540px) {
-      .day-box {
-        grid-template-columns: 1fr 96px;
-        gap: 10px;
-        padding: 11px 12px;
-      }
-      .day-photo-slot {
-        width: 96px;
-        height: 78px;
-      }
-      .timeline-box {
-        padding: 20px 16px 26px;
-      }
+      .day-box { grid-template-columns: 1fr 96px; gap: 10px; padding: 11px 12px; }
+      .day-photo-slot { width: 96px; height: 78px; }
+      .timeline-box { padding: 20px 16px 26px; }
     }
   </style>
 </head>
 <body>
 
-  <!-- 1. 聖誕冬日密碼輸入畫面（含返回主頁按鈕與聖誕裝飾） -->
+  <!-- 1. 聖誕冬日密碼輸入畫面 -->
   <div id="lockScreen">
     <div id="lockChristmasDecor">
-      <!-- 四角聖誕松枝與紅果裝飾 -->
       <svg class="lock-corner-branch lock-corner-tl" viewBox="0 0 200 200">
         <path d="M0,0 Q85,15 160,5" stroke="#15803d" stroke-width="6" fill="none" stroke-linecap="round"/>
         <path d="M0,0 Q15,85 5,160" stroke="#166534" stroke-width="6" fill="none" stroke-linecap="round"/>
@@ -1055,14 +830,12 @@
     <a class="lock-back-link" href="index.html?v=9">← Home</a>
 
     <div class="lock-card">
-      <!-- 迷你聖誕帽 -->
       <svg class="santa-hat-badge" viewBox="0 0 64 64">
         <path d="M12,44 C14,20 34,10 52,18 C46,28 46,36 48,44 Z" fill="#dc2626"/>
         <circle cx="53" cy="19" r="6.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
         <rect x="8" y="41" width="44" height="11" rx="5.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
       </svg>
 
-      <!-- 冬青葉與紅莓 -->
       <svg class="lock-holly-top" viewBox="0 0 60 32">
         <path d="M30,18 C20,8 8,10 6,18 C12,22 20,24 30,18 Z" fill="#16a34a"/>
         <path d="M30,18 C40,8 52,10 54,18 C48,22 40,24 30,18 Z" fill="#15803d"/>
@@ -1083,9 +856,7 @@
   <div id="mainContent">
     <div id="bgDecorations"></div>
 
-    <!-- 四邊聖誕彩帶與松枝花環框 -->
     <div id="christmasGarlandFrame">
-      <!-- 上邊彩帶 -->
       <svg class="garland-edge garland-top" viewBox="0 0 1200 54" preserveAspectRatio="none">
         <defs>
           <pattern id="horizGarland" width="200" height="54" patternUnits="userSpaceOnUse">
@@ -1093,10 +864,8 @@
             <path d="M0,10 Q50,36 100,12 Q150,36 200,10" stroke="#16a34a" stroke-width="7" fill="none" stroke-dasharray="6 5" stroke-linecap="round"/>
             <path d="M0,16 Q25,4 50,24 Q75,38 100,14 Q125,4 150,24 Q175,38 200,16" stroke="#dc2626" stroke-width="3.5" fill="none"/>
             <path d="M0,8 Q25,28 50,12 Q75,4 100,22 Q125,34 150,12 Q175,4 200,8" stroke="#fbbf24" stroke-width="2" fill="none"/>
-            <circle cx="50" cy="34" r="6" fill="#e11d48"/>
-            <circle cx="48" cy="32" r="1.8" fill="#ffe4e6"/>
-            <circle cx="150" cy="34" r="6" fill="#f59e0b"/>
-            <circle cx="148" cy="32" r="1.8" fill="#fef3c7"/>
+            <circle cx="50" cy="34" r="6" fill="#e11d48"/><circle cx="48" cy="32" r="1.8" fill="#ffe4e6"/>
+            <circle cx="150" cy="34" r="6" fill="#f59e0b"/><circle cx="148" cy="32" r="1.8" fill="#fef3c7"/>
             <circle class="fairy-bulb" cx="25" cy="18" r="3.5" fill="#fef08a"/>
             <circle class="fairy-bulb" cx="100" cy="22" r="3.5" fill="#fda4af" style="animation-delay:0.7s;"/>
             <circle class="fairy-bulb" cx="175" cy="18" r="3.5" fill="#fef08a" style="animation-delay:1.4s;"/>
@@ -1104,13 +873,9 @@
         </defs>
         <rect width="1200" height="54" fill="url(#horizGarland)"/>
       </svg>
-
-      <!-- 下邊彩帶 -->
       <svg class="garland-edge garland-bottom" viewBox="0 0 1200 54" preserveAspectRatio="none">
         <rect width="1200" height="54" fill="url(#horizGarland)"/>
       </svg>
-
-      <!-- 左邊彩帶 -->
       <svg class="garland-edge garland-left" viewBox="0 0 54 900" preserveAspectRatio="none">
         <defs>
           <pattern id="vertGarland" width="54" height="180" patternUnits="userSpaceOnUse">
@@ -1118,8 +883,7 @@
             <path d="M10,0 Q36,45 12,90 Q36,135 10,180" stroke="#16a34a" stroke-width="7" fill="none" stroke-dasharray="6 5" stroke-linecap="round"/>
             <path d="M16,0 Q4,22 24,45 Q38,68 14,90 Q4,112 24,135 Q38,158 16,180" stroke="#dc2626" stroke-width="3.5" fill="none"/>
             <path d="M8,0 Q28,22 12,45 Q4,68 22,90 Q34,112 12,135 Q4,158 8,180" stroke="#fbbf24" stroke-width="2" fill="none"/>
-            <circle cx="34" cy="45" r="5.5" fill="#f59e0b"/>
-            <circle cx="34" cy="135" r="5.5" fill="#e11d48"/>
+            <circle cx="34" cy="45" r="5.5" fill="#f59e0b"/><circle cx="34" cy="135" r="5.5" fill="#e11d48"/>
             <circle class="fairy-bulb" cx="18" cy="22" r="3.5" fill="#fef08a" style="animation-delay:0.4s;"/>
             <circle class="fairy-bulb" cx="22" cy="90" r="3.5" fill="#fda4af" style="animation-delay:1.1s;"/>
             <circle class="fairy-bulb" cx="18" cy="158" r="3.5" fill="#fef08a" style="animation-delay:1.8s;"/>
@@ -1127,59 +891,41 @@
         </defs>
         <rect width="54" height="900" fill="url(#vertGarland)"/>
       </svg>
-
-      <!-- 右邊彩帶 -->
       <svg class="garland-edge garland-right" viewBox="0 0 54 900" preserveAspectRatio="none">
         <rect width="54" height="900" fill="url(#vertGarland)"/>
       </svg>
-
-      <!-- 四個角落的聖誕紅蝴蝶結與金色鈴鐺 -->
       <svg class="garland-corner-bow bow-tl" viewBox="0 0 80 80">
-        <path d="M26,26 C8,14 6,36 24,32 Z" fill="#dc2626"/>
-        <path d="M26,26 C14,8 36,6 32,24 Z" fill="#ef4444"/>
-        <path d="M24,28 L12,52 L20,48 L26,56 L30,30 Z" fill="#b91c1c"/>
-        <path d="M28,24 L52,12 L48,20 L56,26 L30,30 Z" fill="#b91c1c"/>
-        <circle cx="27" cy="27" r="6" fill="#fbbf24"/>
-        <circle cx="35" cy="36" r="4.5" fill="#f59e0b"/>
+        <path d="M26,26 C8,14 6,36 24,32 Z" fill="#dc2626"/><path d="M26,26 C14,8 36,6 32,24 Z" fill="#ef4444"/>
+        <path d="M24,28 L12,52 L20,48 L26,56 L30,30 Z" fill="#b91c1c"/><path d="M28,24 L52,12 L48,20 L56,26 L30,30 Z" fill="#b91c1c"/>
+        <circle cx="27" cy="27" r="6" fill="#fbbf24"/><circle cx="35" cy="36" r="4.5" fill="#f59e0b"/>
       </svg>
       <svg class="garland-corner-bow bow-tr" viewBox="0 0 80 80">
-        <path d="M26,26 C8,14 6,36 24,32 Z" fill="#dc2626"/>
-        <path d="M26,26 C14,8 36,6 32,24 Z" fill="#ef4444"/>
-        <path d="M24,28 L12,52 L20,48 L26,56 L30,30 Z" fill="#b91c1c"/>
-        <path d="M28,24 L52,12 L48,20 L56,26 L30,30 Z" fill="#b91c1c"/>
-        <circle cx="27" cy="27" r="6" fill="#fbbf24"/>
-        <circle cx="35" cy="36" r="4.5" fill="#f59e0b"/>
+        <path d="M26,26 C8,14 6,36 24,32 Z" fill="#dc2626"/><path d="M26,26 C14,8 36,6 32,24 Z" fill="#ef4444"/>
+        <path d="M24,28 L12,52 L20,48 L26,56 L30,30 Z" fill="#b91c1c"/><path d="M28,24 L52,12 L48,20 L56,26 L30,30 Z" fill="#b91c1c"/>
+        <circle cx="27" cy="27" r="6" fill="#fbbf24"/><circle cx="35" cy="36" r="4.5" fill="#f59e0b"/>
       </svg>
       <svg class="garland-corner-bow bow-bl" viewBox="0 0 80 80">
-        <path d="M26,26 C8,14 6,36 24,32 Z" fill="#dc2626"/>
-        <path d="M26,26 C14,8 36,6 32,24 Z" fill="#ef4444"/>
-        <path d="M24,28 L12,52 L20,48 L26,56 L30,30 Z" fill="#b91c1c"/>
-        <path d="M28,24 L52,12 L48,20 L56,26 L30,30 Z" fill="#b91c1c"/>
-        <circle cx="27" cy="27" r="6" fill="#fbbf24"/>
-        <circle cx="35" cy="36" r="4.5" fill="#f59e0b"/>
+        <path d="M26,26 C8,14 6,36 24,32 Z" fill="#dc2626"/><path d="M26,26 C14,8 36,6 32,24 Z" fill="#ef4444"/>
+        <path d="M24,28 L12,52 L20,48 L26,56 L30,30 Z" fill="#b91c1c"/><path d="M28,24 L52,12 L48,20 L56,26 L30,30 Z" fill="#b91c1c"/>
+        <circle cx="27" cy="27" r="6" fill="#fbbf24"/><circle cx="35" cy="36" r="4.5" fill="#f59e0b"/>
       </svg>
       <svg class="garland-corner-bow bow-br" viewBox="0 0 80 80">
-        <path d="M26,26 C8,14 6,36 24,32 Z" fill="#dc2626"/>
-        <path d="M26,26 C14,8 36,6 32,24 Z" fill="#ef4444"/>
-        <path d="M24,28 L12,52 L20,48 L26,56 L30,30 Z" fill="#b91c1c"/>
-        <path d="M28,24 L52,12 L48,20 L56,26 L30,30 Z" fill="#b91c1c"/>
-        <circle cx="27" cy="27" r="6" fill="#fbbf24"/>
-        <circle cx="35" cy="36" r="4.5" fill="#f59e0b"/>
+        <path d="M26,26 C8,14 6,36 24,32 Z" fill="#dc2626"/><path d="M26,26 C14,8 36,6 32,24 Z" fill="#ef4444"/>
+        <path d="M24,28 L12,52 L20,48 L26,56 L30,30 Z" fill="#b91c1c"/><path d="M28,24 L52,12 L48,20 L56,26 L30,30 Z" fill="#b91c1c"/>
+        <circle cx="27" cy="27" r="6" fill="#fbbf24"/><circle cx="35" cy="36" r="4.5" fill="#f59e0b"/>
       </svg>
     </div>
 
-    <!-- 左上角：智慧返回上一步 + 返回主頁按鈕 -->
     <div class="stage-nav-left">
       <a class="nav-pill" href="index.html?v=9">← Home</a>
       <button class="nav-pill" id="stepBackBtn" style="display:none;" onclick="goPreviousStep()">↩ Back</button>
     </div>
 
-    <!-- 右上角：重新上鎖按鈕 -->
     <div class="subtle-nav">
       <button class="nav-pill" onclick="lockAgain()">🔒 Lock</button>
     </div>
 
-    <!-- Stage 1：中央大愛心 -->
+    <!-- Stage 1 -->
     <div id="heartBtn" onclick="explodeHeart()">
       <svg viewBox="0 0 24 24">
         <defs>
@@ -1194,7 +940,7 @@
       <span>Press to Start</span>
     </div>
 
-    <!-- Stage 2：米色信封與愛心貼紙 -->
+    <!-- Stage 2 -->
     <div id="envelopeWrapper">
       <div class="envelope" id="envelopeBox">
         <div class="envelope-inner-paper">
@@ -1213,7 +959,7 @@
       </div>
     </div>
 
-    <!-- Stage 3：展開後的米色質感信紙 -->
+    <!-- Stage 3 -->
     <div id="letterPaperOverlay">
       <div class="letter-paper">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -1224,9 +970,6 @@
           <span style="width:110px;"></span>
         </div>
 
-        <!-- ========================================================== -->
-        <!-- 👇 區塊 A：以後修改信件正文的地方 👇                          -->
-        <!-- ========================================================== -->
         <div class="letter-content">
           <div class="letter-salutation">To My Dearest Ya Muii Ho Chin Kiu</div>
           <div>
@@ -1237,9 +980,7 @@
           </div>
           <div class="letter-signoff">Your Sho Gorr So Wang Kok</div>
         </div>
-        <!-- ========================================================== -->
 
-        <!-- 信紙底部的預覽相片 + View Photos 按鈕 -->
         <div class="letter-next-area">
           <div class="preview-polaroid" onclick="startPhotoRainSequence()" title="View Photos">
             <img id="previewPhotoImg" src="" alt="Preview" />
@@ -1249,7 +990,7 @@
       </div>
     </div>
 
-    <!-- Stage 4 & 5：照片雨結束後淡入的時間軸（27/12/2025 ~ 26/12/2026） -->
+    <!-- Stage 4 & 5 -->
     <div id="timelineOverlay">
       <div class="timeline-stage">
         <div class="timeline-box" id="timelineScrollBox">
@@ -1263,7 +1004,6 @@
             <p>One Day, One Memory · 27/12/2025 至 26/12/2026</p>
           </div>
 
-          <!-- 逐日一格容器（由程式依 27/12/2025 ~ 26/12/2026 自動生成） -->
           <div class="daily-timeline-list" id="dailyTimelineList"></div>
 
           <div style="margin-top:24px; text-align:right; font-family:'Georgia',serif; font-style:italic; font-weight:600; color:#881337;">
@@ -1271,7 +1011,6 @@
           </div>
         </div>
 
-        <!-- 右側滑動條：僅在滑動時顯示目前所在的月份 -->
         <div class="timeline-slider-rail" id="timelineSliderRail" aria-label="Timeline Month Slider">
           <div class="slider-month-popup" id="sliderMonthPopup">Dec 2025</div>
           <div class="slider-track" id="sliderTrack">
@@ -1286,21 +1025,27 @@
     const CORRECT_PW = "110627";
 
     // =========================================================================
-    // 👇 區塊 B：Photo Rain 相片清單（維持原本卡片大小） 👇
+    // 👇 Supabase 照片設定（DD/MM/YYYY） 👇
     // =========================================================================
+    const SUPABASE_PHOTOS_BASE_URL =
+      "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/public/Photos/";
+    const PHOTO_FILE_EXTENSION = ".jpg";
+    // 若 Supabase 檔名是 DD-MM-YYYY.jpg（建議），保持 false；若真的用斜線子資料夾，改為 true
+    const USE_SLASH_FOLDERS = false;
+
+    //  fallback 預覽與雨滴底線數量（保持原有雨滴總數計算公式）
     const photosList = [
       "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/public/Photos/P_20261213_151949.jpg"
     ];
 
-    // =========================================================================
-    // 👇 區塊 C：時間軸「依序放入的照片清單」與「每日文字紀錄」 👇
-    // 1. timelinePhotosInOrder：按日期順序（27/12/2025 起算）放入照片網址或檔名；
-    //    還沒放照片的日子會保留「Photo」空格占位，之後依序補上即可。
-    // 2. timelineTextsByDate：用 "YYYY-MM-DD" 指定某天的文字（可留空或之後慢慢填）。
-    // =========================================================================
-    const timelinePhotosInOrder = [
-      // 範例：依序填入第 1 天（2025-12-27）、第 2 天（2025-12-28）... 的照片 URL
-      // "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/public/Photos/P_20261213_151949.jpg",
+    // 填入你在 Supabase 上傳並改名為 DD/MM/YYYY 的日期清單
+    // 時間軸會依日期自動對應顯示；Photo Rain 也會從這裡隨機抽圖（不改變雨滴總數）
+    const timelinePhotoDates = [
+      // "27/12/2025",
+      // "10/01/2026",
+      // "31/01/2026",
+      // "08/07/2026",
+      // "12/09/2026",
     ];
 
     const timelineTextsByDate = {
@@ -1311,9 +1056,7 @@
       // "2026-09-12": "生日 12/9",
     };
 
-    // 綠色生日日期：12/9 (9月12日) 與 31/1 (1月31日)
     const BIRTHDAY_KEYS = new Set(["09-12", "01-31"]);
-    // 紅色特殊日期：8/July (7月8日) 與 10/Jan (1月10日)
     const SPECIAL_KEYS = new Set(["07-08", "01-10"]);
 
     const MONTH_NAMES_EN = [
@@ -1322,8 +1065,8 @@
     ];
 
     function formatDisplayDate(d) {
-      const day = d.getDate();
-      const month = d.getMonth() + 1;
+      const day = String(d.getDate()).padStart(2, "0");
+      const month = String(d.getMonth() + 1).padStart(2, "0");
       const year = d.getFullYear();
       return `${day}/${month}/${year}`;
     }
@@ -1335,19 +1078,36 @@
       return `${y}-${m}-${day}`;
     }
 
+    function getSupabasePhotoUrl(ddmmyyyy) {
+      const safeName = USE_SLASH_FOLDERS
+        ? ddmmyyyy
+        : ddmmyyyy.replace(/\//g, "-");
+      return `${SUPABASE_PHOTOS_BASE_URL}${safeName}${PHOTO_FILE_EXTENSION}`;
+    }
+
+    function getPhotoRainPool() {
+      const dateUrls = timelinePhotoDates
+        .filter((d) => typeof d === "string" && d.trim() !== "")
+        .map((d) => getSupabasePhotoUrl(d.trim()));
+      return dateUrls.length > 0 ? dateUrls : photosList;
+    }
+
     function buildDailyTimeline() {
       const listEl = document.getElementById("dailyTimelineList");
       listEl.innerHTML = "";
+
+      const uploadedDateSet = new Set(
+        timelinePhotoDates.map((d) => d.trim())
+      );
 
       const startDate = new Date(2025, 11, 27); // 27/12/2025
       const endDate = new Date(2026, 11, 26);   // 26/12/2026
 
       const fragment = document.createDocumentFragment();
-      let index = 0;
 
       for (let cur = new Date(startDate); cur <= endDate; cur.setDate(cur.getDate() + 1)) {
         const isoKey = formatIsoDate(cur);
-        const mmdd = isoKey.slice(5); // "MM-DD"
+        const mmdd = isoKey.slice(5);
         const displayDate = formatDisplayDate(cur);
         const monthLabel = `${MONTH_NAMES_EN[cur.getMonth()]} ${cur.getFullYear()}`;
 
@@ -1400,12 +1160,14 @@
 
         const photoSlot = document.createElement("div");
         photoSlot.className = "day-photo-slot";
-        const assignedPhoto = timelinePhotosInOrder[index];
-        if (assignedPhoto && assignedPhoto.trim() !== "") {
+        if (uploadedDateSet.has(displayDate)) {
           const img = document.createElement("img");
-          img.src = assignedPhoto;
+          img.src = getSupabasePhotoUrl(displayDate);
           img.alt = displayDate;
           img.loading = "lazy";
+          img.onerror = () => {
+            photoSlot.textContent = "Photo";
+          };
           photoSlot.appendChild(img);
         } else {
           photoSlot.textContent = "Photo";
@@ -1414,8 +1176,6 @@
         box.appendChild(textArea);
         box.appendChild(photoSlot);
         fragment.appendChild(box);
-
-        index++;
       }
 
       listEl.appendChild(fragment);
@@ -1423,7 +1183,6 @@
 
     buildDailyTimeline();
 
-    // 右側滑動條：只在滑動（拖曳 / 點擊軌道 / 滾動）時顯示月份指示泡泡
     const timelineScrollBox = document.getElementById("timelineScrollBox");
     const timelineSliderRail = document.getElementById("timelineSliderRail");
     const sliderTrack = document.getElementById("sliderTrack");
@@ -1531,7 +1290,9 @@
     const timelineOverlay = document.getElementById("timelineOverlay");
     const stepBackBtn = document.getElementById("stepBackBtn");
 
-    document.getElementById("previewPhotoImg").src = photosList[0];
+    const previewPool = getPhotoRainPool();
+    document.getElementById("previewPhotoImg").src =
+      previewPool[Math.floor(Math.random() * previewPool.length)];
 
     function preloadPhotos(urls) {
       urls.forEach((url) => {
@@ -1540,7 +1301,6 @@
       });
     }
 
-    // 初始化密碼頁的飄雪粒子
     function initLockSnow() {
       const decor = document.getElementById("lockChristmasDecor");
       const flakes = ["❄", "❅", "❆", "•"];
@@ -1574,36 +1334,17 @@
     }
 
     function goPreviousStep() {
-      if (currentStage === "envelope") {
-        returnToHeart();
-      } else if (currentStage === "letter") {
-        returnToEnvelope();
-      } else if (currentStage === "photorain" || currentStage === "timeline") {
-        returnToLetter();
-      }
+      if (currentStage === "envelope") returnToHeart();
+      else if (currentStage === "letter") returnToEnvelope();
+      else if (currentStage === "photorain" || currentStage === "timeline") returnToLetter();
     }
 
     function clearAllTimersAndParticles() {
-      if (rainInterval) {
-        clearInterval(rainInterval);
-        rainInterval = null;
-      }
-      if (envelopeTimeout) {
-        clearTimeout(envelopeTimeout);
-        envelopeTimeout = null;
-      }
-      if (extractTimeout) {
-        clearTimeout(extractTimeout);
-        extractTimeout = null;
-      }
-      if (fullLetterTimeout) {
-        clearTimeout(fullLetterTimeout);
-        fullLetterTimeout = null;
-      }
-      if (timelineTimeout) {
-        clearTimeout(timelineTimeout);
-        timelineTimeout = null;
-      }
+      if (rainInterval) { clearInterval(rainInterval); rainInterval = null; }
+      if (envelopeTimeout) { clearTimeout(envelopeTimeout); envelopeTimeout = null; }
+      if (extractTimeout) { clearTimeout(extractTimeout); extractTimeout = null; }
+      if (fullLetterTimeout) { clearTimeout(fullLetterTimeout); fullLetterTimeout = null; }
+      if (timelineTimeout) { clearTimeout(timelineTimeout); timelineTimeout = null; }
       photoRainTimeouts.forEach(id => clearTimeout(id));
       photoRainTimeouts = [];
       photoRainStarted = false;
@@ -1625,7 +1366,6 @@
       letterPaperOverlay.style.display = "none";
       timelineOverlay.classList.remove("is-visible");
       timelineOverlay.style.display = "none";
-
       heartBtn.classList.remove("explode-out");
       heartBtn.style.display = "flex";
       setStage("heart");
@@ -1638,10 +1378,8 @@
       timelineOverlay.classList.remove("is-visible");
       timelineOverlay.style.display = "none";
       heartBtn.style.display = "none";
-
       resetEnvelopeState();
       envelopeWrapper.style.display = "flex";
-
       startHeartRain();
       setStage("envelope");
     }
@@ -1652,7 +1390,6 @@
       timelineOverlay.style.display = "none";
       envelopeWrapper.style.display = "none";
       heartBtn.style.display = "none";
-
       letterPaperOverlay.classList.remove("fade-out");
       letterPaperOverlay.style.display = "flex";
       setStage("letter");
@@ -1711,16 +1448,14 @@
     }
 
     pwInput.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") {
-        verifyPassword();
-      }
+      if (e.key === "Enter") verifyPassword();
     });
 
     function verifyPassword() {
       if (pwInput.value === CORRECT_PW) {
         lockScreen.style.display = "none";
         initRomanticDecorations();
-        preloadPhotos(photosList);
+        preloadPhotos(getPhotoRainPool());
         mainContent.style.display = "flex";
         setStage("heart");
       } else {
@@ -1733,7 +1468,6 @@
       lockScreen.style.display = "none";
       errorScreen.textContent = "y".repeat(6000);
       errorScreen.style.display = "block";
-
       setTimeout(function () {
         errorScreen.style.display = "none";
         promptLabel.textContent = "Againnn";
@@ -1744,20 +1478,14 @@
 
     function explodeHeart() {
       heartBtn.classList.add("explode-out");
-
       const centerX = window.innerWidth / 2;
       const centerY = window.innerHeight / 2;
-
-      for (let i = 0; i < 48; i++) {
-        createBurstParticle(centerX, centerY);
-      }
-
+      for (let i = 0; i < 48; i++) createBurstParticle(centerX, centerY);
       setTimeout(() => {
         heartBtn.style.display = "none";
         startHeartRain();
         setStage("envelope");
       }, 450);
-
       envelopeTimeout = setTimeout(() => {
         envelopeWrapper.style.display = "flex";
       }, 3000);
@@ -1772,30 +1500,21 @@
       el.style.left = x + "px";
       el.style.top = y + "px";
       document.body.appendChild(el);
-
       const angle = Math.random() * Math.PI * 2;
       const distance = 110 + Math.random() * Math.max(window.innerWidth, window.innerHeight) * 0.55;
       const destX = Math.cos(angle) * distance;
       const destY = Math.sin(angle) * distance;
       const rotate = (Math.random() - 0.5) * 720;
-
       const anim = el.animate([
         { transform: "translate(-50%, -50%) scale(0.5) rotate(0deg)", opacity: 1 },
         { transform: `translate(calc(-50% + ${destX}px), calc(-50% + ${destY}px)) scale(1.25) rotate(${rotate}deg)`, opacity: 0 }
-      ], {
-        duration: 950 + Math.random() * 600,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
-
+      ], { duration: 950 + Math.random() * 600, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" });
       anim.onfinish = () => el.remove();
     }
 
     function startHeartRain() {
       if (rainInterval) clearInterval(rainInterval);
-      for (let i = 0; i < 28; i++) {
-        setTimeout(spawnRainHeart, i * 70);
-      }
+      for (let i = 0; i < 28; i++) setTimeout(spawnRainHeart, i * 70);
       rainInterval = setInterval(spawnRainHeart, 130);
     }
 
@@ -1807,12 +1526,10 @@
       el.appendChild(createSvgHeart(size, color));
       el.style.left = (Math.random() * 100) + "vw";
       el.style.top = "-40px";
-
       const duration = 3.5 + Math.random() * 3.5;
       const sway = (Math.random() - 0.5) * 120 + "px";
       el.style.setProperty("--sway", sway);
       el.style.animation = `fallDown ${duration}s linear forwards`;
-
       document.body.appendChild(el);
       setTimeout(() => el.remove(), duration * 1000 + 200);
     }
@@ -1821,13 +1538,8 @@
       heartSticker.style.opacity = "0";
       heartSticker.style.pointerEvents = "none";
       stickerHint.style.display = "none";
-
       envelopeBox.classList.add("is-open");
-
-      extractTimeout = setTimeout(() => {
-        envelopeBox.classList.add("paper-extracted");
-      }, 650);
-
+      extractTimeout = setTimeout(() => { envelopeBox.classList.add("paper-extracted"); }, 650);
       fullLetterTimeout = setTimeout(() => {
         envelopeWrapper.style.display = "none";
         letterPaperOverlay.style.display = "flex";
@@ -1840,10 +1552,7 @@
       photoRainStarted = true;
       setStage("photorain");
 
-      if (rainInterval) {
-        clearInterval(rainInterval);
-        rainInterval = null;
-      }
+      if (rainInterval) { clearInterval(rainInterval); rainInterval = null; }
       document.querySelectorAll(".svg-particle").forEach(p => {
         p.style.transition = "opacity 0.8s ease";
         p.style.opacity = "0";
@@ -1851,23 +1560,20 @@
       });
 
       letterPaperOverlay.classList.add("fade-out");
-      setTimeout(() => {
-        letterPaperOverlay.style.display = "none";
-      }, 950);
+      setTimeout(() => { letterPaperOverlay.style.display = "none"; }, 950);
 
-      const totalDrops = Math.max(20, photosList.length * 3);
+      const rainPool = getPhotoRainPool();
+      const totalDrops = Math.max(20, photosList.length * 3); // 維持原有雨滴總數
       let maxEndTime = 0;
 
       for (let i = 0; i < totalDrops; i++) {
         const delay = i * 190;
         const fallDuration = 3400 + Math.random() * 1400;
-        if (delay + fallDuration > maxEndTime) {
-          maxEndTime = delay + fallDuration;
-        }
+        if (delay + fallDuration > maxEndTime) maxEndTime = delay + fallDuration;
 
         const tId = setTimeout(() => {
           if (!photoRainStarted) return;
-          const src = photosList[i % photosList.length];
+          const src = rainPool[Math.floor(Math.random() * rainPool.length)];
           spawnPhotoDrop(src, fallDuration);
         }, delay);
         photoRainTimeouts.push(tId);
@@ -1888,41 +1594,32 @@
     function spawnPhotoDrop(imgSrc, durationMs) {
       const card = document.createElement("div");
       card.className = "photo-rain-item";
-
       const img = document.createElement("img");
       img.src = imgSrc;
       card.appendChild(img);
-
       const leftVw = 4 + Math.random() * 78;
       card.style.left = leftVw + "vw";
-
       const rStart = (Math.random() - 0.5) * 36 + "deg";
       const rEnd = (Math.random() - 0.5) * 50 + "deg";
       const sway = (Math.random() - 0.5) * 90 + "px";
-
       card.style.setProperty("--rStart", rStart);
       card.style.setProperty("--rEnd", rEnd);
       card.style.setProperty("--sway", sway);
       card.style.animation = `photoFall ${durationMs / 1000}s linear forwards`;
-
       document.body.appendChild(card);
       setTimeout(() => card.remove(), durationMs + 200);
     }
 
     function lockAgain() {
       clearAllTimersAndParticles();
-
       heartBtn.classList.remove("explode-out");
       heartBtn.style.display = "flex";
       envelopeWrapper.style.display = "none";
       resetEnvelopeState();
-
       letterPaperOverlay.classList.remove("fade-out");
       letterPaperOverlay.style.display = "none";
-
       timelineOverlay.classList.remove("is-visible");
       timelineOverlay.style.display = "none";
-
       pwInput.value = "";
       promptLabel.textContent = "Password?";
       mainContent.style.display = "none";
