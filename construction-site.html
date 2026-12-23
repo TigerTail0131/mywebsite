@@ -973,8 +973,8 @@
           </div>
 
           <div class="timeline-header">
-            <h2>27/12/2025 — 26/12/2026</h2>
-            <p>One Day, One Memory · 27/12/2025 至 26/12/2026</p>
+            <h2>24/12/2025 — 23/12/2026</h2>
+            <p>One Day, One Memory · 24/12/2025 至 23/12/2026</p>
           </div>
 
           <div class="daily-timeline-list" id="dailyTimelineList"></div>
@@ -1003,10 +1003,11 @@
     const SUPABASE_PHOTOS_BASE_URL =
       "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/public/Photos/Photos/";
     const PHOTO_FILE_EXTENSION = ".jpg";
+    const PHOTO_CACHE_BUSTER = "v=2"; // 上傳新照片後遞增此值以繞過快取
 
     // 保留原有的雨滴總數計算基準（可放備用/預覽照片）
     const photosList = [
-      "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/public/Photos/Photos/07-07-2026.jpg"
+      "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/public/Photos/Photos/13-12-2026.jpg"
     ];
 
     // 填入你在 Supabase 上傳的 DD-MM-YYYY 日期（時間軸會依日期自動對應顯示）
@@ -1099,7 +1100,7 @@
     ];
 
     const timelineTextsByDate = {
-      // "2025-12-27": "在這裡寫下這天的文字紀錄",
+      // "2025-12-24": "在這裡寫下這天的文字紀錄",
       // "2026-01-10": "特殊日子 10/1",
       // "2026-01-31": "生日 31/1",
       // "2026-07-08": "特殊日子 8/7",
@@ -1134,7 +1135,8 @@
 
     function getSupabasePhotoUrl(dateStr) {
       const safeName = normalizeDateKey(dateStr);
-      return `${SUPABASE_PHOTOS_BASE_URL}${safeName}${PHOTO_FILE_EXTENSION}`;
+      const baseUrl = `${SUPABASE_PHOTOS_BASE_URL}${safeName}${PHOTO_FILE_EXTENSION}`;
+      return PHOTO_CACHE_BUSTER ? `${baseUrl}?${PHOTO_CACHE_BUSTER}` : baseUrl;
     }
 
     function getPhotoRainPool() {
@@ -1154,8 +1156,8 @@
         timelinePhotoDates.map((d) => normalizeDateKey(d)).filter(Boolean)
       );
 
-      const startDate = new Date(2025, 11, 27); // 27/12/2025
-      const endDate = new Date(2026, 11, 26);   // 26/12/2026
+      const startDate = new Date(2025, 11, 24); // 24/12/2025
+      const endDate = new Date(2026, 11, 23);   // 23/12/2026
 
       const fragment = document.createDocumentFragment();
 
@@ -1221,6 +1223,7 @@
           img.alt = displayDate;
           img.loading = "lazy";
           img.onerror = () => {
+            console.warn("Failed to load timeline photo:", img.src);
             photoSlot.textContent = "Photo";
           };
           photoSlot.appendChild(img);
