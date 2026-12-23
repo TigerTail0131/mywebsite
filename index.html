@@ -77,9 +77,9 @@
 
       <div class="card-wrap">
         <a class="link-card" href="2026christmasgift.html">
-          <div class="icon">🎁</div>
-          <h2>2026 聖誕禮物清單</h2>
-          <p>整理 2026 年聖誕節的禮物構想、預算分配與送禮進度。</p>
+          <div class="icon">🎄</div>
+          <h2>2026 聖誕心意卡 & 回憶時間軸</h2>
+          <p>密碼解鎖的互動聖誕卡、照片雨動畫，以及 2025–2026 每日回憶時間軸與回饋頁。</p>
         </a>
       </div>
 
@@ -88,16 +88,6 @@
           <div class="icon">📖</div>
           <h2>英文生字本 (English Vocab Book)</h2>
           <p>記錄、複習與整理日常學到的英文單字與例句。</p>
-        </a>
-      </div>
-
-      <div class="card-wrap">
-        <button class="edit-link-btn" onclick="editGeminiUrl()">✏️ 改連結</button>
-        <a class="link-card" id="geminiCard" href="https://google.com" target="_blank" rel="noopener noreferrer">
-          <div class="icon">✨</div>
-          <h2>Gemini 網站製作助手對話</h2>
-          <p>快速回到 AI 對話繼續修改網頁內容、新增設施或調整排版。</p>
-          <div class="url-preview" id="geminiUrlText">目前連結：https://google.com</div>
         </a>
       </div>
     </div>
@@ -127,27 +117,6 @@
       document.getElementById("pwLock").style.display = "flex";
     }
 
-    // 👇 2. Gemini 連結設定
-    const defaultUrl = "https://google.com";
-    let savedUrl = localStorage.getItem("geminiChatUrl") || defaultUrl;
-
-    function updateGeminiCard() {
-      document.getElementById("geminiCard").href = savedUrl;
-      document.getElementById("geminiUrlText").textContent = "目前連結：" + savedUrl;
-    }
-
-    function editGeminiUrl() {
-      const input = prompt("請貼上要前往的 Gemini 對話網址：", savedUrl);
-      if (input === null) return;
-      const trimmed = input.trim();
-      if (trimmed) {
-        savedUrl = trimmed.startsWith("http") ? trimmed : "https://" + trimmed;
-        localStorage.setItem("geminiChatUrl", savedUrl);
-        updateGeminiCard();
-      }
-    }
-
-    updateGeminiCard();
   </script>
 </body>
 </html>
