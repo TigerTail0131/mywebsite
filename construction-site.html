@@ -749,6 +749,7 @@
     }
 
     /* 4. Review Overlay */
+     /* 4. Review Overlay */
     #reviewOverlay {
       display: none;
       position: fixed;
@@ -793,6 +794,23 @@
       cursor: pointer;
       margin: 8px 0 18px;
     }
+    .review-submit-btn {
+      background: linear-gradient(135deg, #fb7185, #be123c);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 24px;
+      font-family: "Georgia", serif;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(190, 18, 60, 0.28);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .review-submit-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(190, 18, 60, 0.36);
+    }
     .review-feedback {
       min-height: 54px;
       font-size: 1.15rem;
@@ -800,7 +818,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 16px;
+      margin: 14px 0 16px;
     }
     .review-feedback.sad { color: #9d174d; }
     .review-feedback.happy { color: #15803d; font-size: 1.35rem; animation: popCelebrate 0.5s ease; }
@@ -1165,15 +1183,19 @@
           id="loveSlider"
           oninput="handleLoveSliderChange()"
         />
-        <div class="review-feedback sad" id="loveFeedback">yyyy :(((</div>
+        <div style="margin-bottom: 6px;">
+          <button class="review-submit-btn" onclick="submitLoveReview()">Submit</button>
+        </div>
+        <div class="review-feedback" id="loveFeedback">Slide and press Submit</div>
         <div class="review-actions">
           <button class="stage-back-btn" onclick="returnToTimelineFromReview()">← Back to Timeline</button>
           <button class="view-photos-btn" id="toFinalHubBtn" style="display:none;" onclick="openFinalHub()">
-            Continue to Final Page 🎉
+            Proceed to Final Page 🎉
           </button>
         </div>
       </div>
     </div>
+
 
     <!-- Stage 7: Final Page -->
     <div id="finalHubOverlay">
@@ -1776,16 +1798,6 @@
       startPhotoRainSequence();
     }
 
-    function openReviewPage() {
-      clearAllTimersAndParticles();
-      enteredFromFinalPage = false;
-      hideAllOverlays();
-      heartBtn.style.display = "none";
-      reviewOverlay.style.display = "flex";
-      handleLoveSliderChange();
-      setStage("review");
-    }
-
     function returnToTimelineFromReview() {
       hideAllOverlays();
       heartBtn.style.display = "none";
@@ -1813,17 +1825,48 @@
       }
     }
 
+        function openReviewPage() {
+      clearAllTimersAndParticles();
+      enteredFromFinalPage = false;
+      celebratedThisVisit = false;
+      hideAllOverlays();
+      heartBtn.style.display = "none";
+
+      const slider = document.getElementById("loveSlider");
+      const display = document.getElementById("lovePercentDisplay");
+      const feedback = document.getElementById("loveFeedback");
+      const toFinalBtn = document.getElementById("toFinalHubBtn");
+
+      slider.value = "0";
+      display.textContent = "0%";
+      feedback.textContent = "Slide and press Submit";
+      feedback.className = "review-feedback";
+      toFinalBtn.style.display = "none";
+
+      reviewOverlay.style.display = "flex";
+      setStage("review");
+    }
+
     function handleLoveSliderChange() {
       const slider = document.getElementById("loveSlider");
       const display = document.getElementById("lovePercentDisplay");
       const feedback = document.getElementById("loveFeedback");
       const toFinalBtn = document.getElementById("toFinalHubBtn");
 
+      display.textContent = `${Number(slider.value)}%`;
+      feedback.textContent = "Press Submit to see your result";
+      feedback.className = "review-feedback";
+      toFinalBtn.style.display = "none";
+    }
+
+    function submitLoveReview() {
+      const slider = document.getElementById("loveSlider");
+      const feedback = document.getElementById("loveFeedback");
+      const toFinalBtn = document.getElementById("toFinalHubBtn");
       const val = Number(slider.value);
-      display.textContent = `${val}%`;
 
       if (val === 100) {
-        feedback.textContent = "thank youuuuu 🎉💖";
+        feedback.textContent = "thank youuuuu 🎉💖 — Ready to proceed!";
         feedback.className = "review-feedback happy";
         toFinalBtn.style.display = "inline-flex";
         if (!celebratedThisVisit) {
@@ -1832,11 +1875,12 @@
         }
       } else {
         celebratedThisVisit = false;
-        feedback.textContent = "yyyy :(((";
+        feedback.textContent = "yyyy :((( — Sad result, slide to 100% to proceed";
         feedback.className = "review-feedback sad";
         toFinalBtn.style.display = "none";
       }
     }
+
 
     function openFinalHub() {
       clearAllTimersAndParticles();
