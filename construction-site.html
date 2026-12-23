@@ -665,6 +665,14 @@
     }
     .day-photo-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
+    .timeline-bottom-cta {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px dashed rgba(156, 130, 101, 0.45);
+      display: flex;
+      justify-content: center;
+    }
+
     .timeline-slider-rail {
       position: relative;
       width: 34px;
@@ -740,10 +748,157 @@
       transform: translateY(-50%) scale(1);
     }
 
+    /* 4. Review Overlay */
+    #reviewOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
+      z-index: 37;
+      background: rgba(255, 228, 236, 0.45);
+      backdrop-filter: blur(5px);
+    }
+    .review-card {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      background: rgba(253, 248, 238, 0.97);
+      border: 1.5px solid #e6d5b8;
+      border-radius: 20px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(136, 19, 55, 0.22);
+      text-align: center;
+      color: #4a3728;
+    }
+    .review-card h2 {
+      margin: 0 0 8px;
+      font-family: "Georgia", "Noto Serif TC", serif;
+      font-size: 1.45rem;
+      color: #881337;
+    }
+    .review-percent {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: #e11d48;
+      margin: 14px 0 10px;
+      letter-spacing: 1px;
+    }
+    .love-slider {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      accent-color: #e11d48;
+      cursor: pointer;
+      margin: 8px 0 18px;
+    }
+    .review-feedback {
+      min-height: 54px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .review-feedback.sad { color: #9d174d; }
+    .review-feedback.happy { color: #15803d; font-size: 1.35rem; animation: popCelebrate 0.5s ease; }
+    @keyframes popCelebrate {
+      0% { transform: scale(0.8); }
+      60% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+    .review-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .celebration-piece {
+      position: fixed;
+      top: -30px;
+      pointer-events: none;
+      z-index: 55;
+      font-size: 22px;
+      animation: celebrateFall var(--dur, 2.4s) linear forwards;
+    }
+    @keyframes celebrateFall {
+      0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(110vh) translateX(var(--drift, 0px)) rotate(540deg); opacity: 0; }
+    }
+
+    /* 5. Final Hub Overlay */
+    #finalHubOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
+      z-index: 38;
+      background: rgba(255, 228, 236, 0.45);
+      backdrop-filter: blur(5px);
+    }
+    .final-hub-card {
+      width: 100%;
+      max-width: 580px;
+      background: rgba(253, 248, 238, 0.97);
+      border: 1.5px solid #e6d5b8;
+      border-radius: 20px;
+      padding: 32px 26px;
+      box-shadow: 0 24px 60px rgba(136, 19, 55, 0.22);
+      text-align: center;
+      color: #4a3728;
+    }
+    .final-hub-card h2 {
+      margin: 0 0 6px;
+      font-family: "Georgia", "Noto Serif TC", serif;
+      font-size: 1.55rem;
+      color: #881337;
+    }
+    .final-hub-card p {
+      margin: 0 0 22px;
+      font-size: 0.92rem;
+      color: #9c8265;
+    }
+    .final-hub-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .hub-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1.5px solid #f0e2ca;
+      border-radius: 16px;
+      padding: 24px 14px;
+      text-decoration: none;
+      color: #881337;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(74, 55, 40, 0.06);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .hub-box:hover {
+      transform: translateY(-3px);
+      border-color: #e11d48;
+      box-shadow: 0 12px 24px rgba(225, 29, 72, 0.18);
+    }
+    .hub-box-icon { font-size: 1.8rem; }
+    .hub-box-sub { font-size: 0.78rem; font-weight: 500; color: #9c8265; }
+
     @media (max-width: 540px) {
       .day-box { grid-template-columns: 1fr 96px; gap: 10px; padding: 11px 12px; }
       .day-photo-slot { width: 96px; height: 78px; }
       .timeline-box { padding: 20px 16px 26px; }
+      .final-hub-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -935,8 +1090,9 @@
     <!-- Stage 3 -->
     <div id="letterPaperOverlay">
       <div class="letter-paper">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <button class="stage-back-btn" onclick="returnToEnvelope()">← Back to Envelope</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+          <button class="stage-back-btn" id="letterEnvelopeBackBtn" onclick="returnToEnvelope()">← Back to Envelope</button>
+          <button class="stage-back-btn" id="letterSummaryBackBtn" style="display:none;" onclick="openFinalHub()">← Final Page (Summary)</button>
           <svg class="paper-corner-heart" style="margin:0;" viewBox="0 0 24 24">
             <path fill="#e11d48" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
           </svg>
@@ -969,7 +1125,8 @@
       <div class="timeline-stage">
         <div class="timeline-box" id="timelineScrollBox">
           <div class="timeline-top-actions">
-            <button class="stage-back-btn" onclick="returnToLetter()">← Back to Letter</button>
+            <button class="stage-back-btn" id="timelineLetterBackBtn" onclick="returnToLetter()">← Back to Letter</button>
+            <button class="stage-back-btn" id="timelineSummaryBackBtn" style="display:none;" onclick="openFinalHub()">← Final Page (Summary)</button>
             <button class="stage-back-btn" onclick="replayPhotoRain()">✨ Replay Photo Rain</button>
           </div>
 
@@ -980,8 +1137,8 @@
 
           <div class="daily-timeline-list" id="dailyTimelineList"></div>
 
-          <div style="margin-top:24px; text-align:right; font-family:'Georgia',serif; font-style:italic; font-weight:600; color:#881337;">
-            Your Sho Gorr So Wang Kok
+          <div class="timeline-bottom-cta">
+            <button class="view-photos-btn" onclick="openReviewPage()">Go to Review 💌</button>
           </div>
         </div>
 
@@ -990,6 +1147,55 @@
           <div class="slider-track" id="sliderTrack">
             <div class="slider-thumb" id="sliderThumb"></div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 6: Review Page -->
+    <div id="reviewOverlay">
+      <div class="review-card">
+        <h2>How much do you love the gifttt?</h2>
+        <div class="review-percent" id="lovePercentDisplay">0%</div>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value="0"
+          class="love-slider"
+          id="loveSlider"
+          oninput="handleLoveSliderChange()"
+        />
+        <div class="review-feedback sad" id="loveFeedback">yyyy :(((</div>
+        <div class="review-actions">
+          <button class="stage-back-btn" onclick="returnToTimelineFromReview()">← Back to Timeline</button>
+          <button class="view-photos-btn" id="toFinalHubBtn" style="display:none;" onclick="openFinalHub()">
+            Continue to Final Page 🎉
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 7: Final Page -->
+    <div id="finalHubOverlay">
+      <div class="final-hub-card">
+        <h2>Summary &amp; Destinations</h2>
+        <p>Pick where you want to go next</p>
+        <div class="final-hub-grid">
+          <button class="hub-box" onclick="openLetterFromFinal()">
+            <span class="hub-box-icon">💌</span>
+            <span>Letter</span>
+            <span class="hub-box-sub">Read the card</span>
+          </button>
+          <button class="hub-box" onclick="openTimelineFromFinal()">
+            <span class="hub-box-icon">📅</span>
+            <span>Timeline</span>
+            <span class="hub-box-sub">Photo memories</span>
+          </button>
+          <a class="hub-box" href="vocab-book.html">
+            <span class="hub-box-icon">📖</span>
+            <span>Vocab Book</span>
+            <span class="hub-box-sub">vocab-book.html</span>
+          </a>
         </div>
       </div>
     </div>
@@ -1157,7 +1363,35 @@
       "2026-07-07": "I bring you eat gdgdgdgd yaaaa",
       "2026-07-12": "Campppp",
       "2026-07-17": "Book fairs go buy pen yaa",
-      "2026-07-20": "This also delicioussss"
+      "2026-07-20": "This also delicioussss",
+      "2026-08-10": "",
+      "2026-08-24": "",
+      "2026-08-26": "",
+      "2026-09-02": "",
+      "2026-09-09": "",
+      "2026-09-11": "",
+      "2026-09-13": "",
+      "2026-09-15": "",
+      "2026-09-20": "",
+      "2026-09-23": "",
+      "2026-09-28": "",
+      "2026-09-30": "",
+      "2026-10-04": "",
+      "2026-10-05": "",
+      "2026-10-14": "",
+      "2026-10-19": "",
+      "2026-10-21": "",
+      "2026-10-26": "",
+      "2026-10-28": "",
+      "2026-11-02": "",
+      "2026-11-03": "",
+      "2026-11-20": "",
+      "2026-11-22": "",
+      "2026-11-24": "",
+      "2026-12-02": "",
+      "2026-12-03": "",
+      "2026-12-13": "",
+      "2026-12-16": ""
     };
 
     const BIRTHDAY_KEYS = new Set(["09-12", "01-31"]);
@@ -1214,7 +1448,6 @@
       const startDate = new Date(2025, 11, 24); // 24/12/2025
       const endDate = new Date(2026, 11, 23);   // 23/12/2026
 
-      // 只保留有在 timelinePhotoDates 列出的日期（自動排除沒有照片的一般日、生日與特殊日）
       const photoEntries = [...new Set(timelinePhotoDates.map(normalizeDateKey).filter(Boolean))]
         .map((dateKey) => ({ dateKey, dateObj: parseDdmmyyyyToDate(dateKey) }))
         .filter((item) => item.dateObj && item.dateObj >= startDate && item.dateObj <= endDate)
@@ -1403,7 +1636,14 @@
     const stickerHint = document.getElementById("stickerHint");
     const letterPaperOverlay = document.getElementById("letterPaperOverlay");
     const timelineOverlay = document.getElementById("timelineOverlay");
+    const reviewOverlay = document.getElementById("reviewOverlay");
+    const finalHubOverlay = document.getElementById("finalHubOverlay");
     const stepBackBtn = document.getElementById("stepBackBtn");
+
+    const letterEnvelopeBackBtn = document.getElementById("letterEnvelopeBackBtn");
+    const letterSummaryBackBtn = document.getElementById("letterSummaryBackBtn");
+    const timelineLetterBackBtn = document.getElementById("timelineLetterBackBtn");
+    const timelineSummaryBackBtn = document.getElementById("timelineSummaryBackBtn");
 
     const previewPool = getPhotoRainPool();
     document.getElementById("previewPhotoImg").src =
@@ -1434,6 +1674,8 @@
     initLockSnow();
 
     let currentStage = "heart";
+    let enteredFromFinalPage = false;
+    let celebratedThisVisit = false;
     let rainInterval = null;
     let envelopeTimeout = null;
     let extractTimeout = null;
@@ -1443,15 +1685,29 @@
     let photoRainStarted = false;
     const pinkPalette = ["#ff4d6d", "#ff758f", "#ff8fa3", "#c9184a", "#e11d48", "#fb6f92", "#f43f5e"];
 
+    function updateSummaryReturnButtons() {
+      letterEnvelopeBackBtn.style.display = enteredFromFinalPage ? "none" : "inline-flex";
+      letterSummaryBackBtn.style.display = enteredFromFinalPage ? "inline-flex" : "none";
+      timelineLetterBackBtn.style.display = enteredFromFinalPage ? "none" : "inline-flex";
+      timelineSummaryBackBtn.style.display = enteredFromFinalPage ? "inline-flex" : "none";
+    }
+
     function setStage(stage) {
       currentStage = stage;
       stepBackBtn.style.display = (stage === "heart") ? "none" : "inline-flex";
+      updateSummaryReturnButtons();
     }
 
     function goPreviousStep() {
+      if (enteredFromFinalPage && (currentStage === "letter" || currentStage === "timeline")) {
+        openFinalHub();
+        return;
+      }
       if (currentStage === "envelope") returnToHeart();
       else if (currentStage === "letter") returnToEnvelope();
       else if (currentStage === "photorain" || currentStage === "timeline") returnToLetter();
+      else if (currentStage === "review") returnToTimelineFromReview();
+      else if (currentStage === "final") openReviewPage();
     }
 
     function clearAllTimersAndParticles() {
@@ -1466,6 +1722,16 @@
       document.querySelectorAll(".svg-particle, .photo-rain-item").forEach(p => p.remove());
     }
 
+    function hideAllOverlays() {
+      envelopeWrapper.style.display = "none";
+      letterPaperOverlay.classList.remove("fade-out");
+      letterPaperOverlay.style.display = "none";
+      timelineOverlay.classList.remove("is-visible");
+      timelineOverlay.style.display = "none";
+      reviewOverlay.style.display = "none";
+      finalHubOverlay.style.display = "none";
+    }
+
     function resetEnvelopeState() {
       envelopeBox.classList.remove("is-open", "paper-extracted");
       heartSticker.style.opacity = "1";
@@ -1475,12 +1741,9 @@
 
     function returnToHeart() {
       clearAllTimersAndParticles();
-      envelopeWrapper.style.display = "none";
+      enteredFromFinalPage = false;
+      hideAllOverlays();
       resetEnvelopeState();
-      letterPaperOverlay.classList.remove("fade-out");
-      letterPaperOverlay.style.display = "none";
-      timelineOverlay.classList.remove("is-visible");
-      timelineOverlay.style.display = "none";
       heartBtn.classList.remove("explode-out");
       heartBtn.style.display = "flex";
       setStage("heart");
@@ -1488,10 +1751,8 @@
 
     function returnToEnvelope() {
       clearAllTimersAndParticles();
-      letterPaperOverlay.classList.remove("fade-out");
-      letterPaperOverlay.style.display = "none";
-      timelineOverlay.classList.remove("is-visible");
-      timelineOverlay.style.display = "none";
+      enteredFromFinalPage = false;
+      hideAllOverlays();
       heartBtn.style.display = "none";
       resetEnvelopeState();
       envelopeWrapper.style.display = "flex";
@@ -1501,20 +1762,111 @@
 
     function returnToLetter() {
       clearAllTimersAndParticles();
-      timelineOverlay.classList.remove("is-visible");
-      timelineOverlay.style.display = "none";
-      envelopeWrapper.style.display = "none";
+      enteredFromFinalPage = false;
+      hideAllOverlays();
       heartBtn.style.display = "none";
-      letterPaperOverlay.classList.remove("fade-out");
       letterPaperOverlay.style.display = "flex";
       setStage("letter");
     }
 
     function replayPhotoRain() {
       clearAllTimersAndParticles();
-      timelineOverlay.classList.remove("is-visible");
-      timelineOverlay.style.display = "none";
+      hideAllOverlays();
+      heartBtn.style.display = "none";
       startPhotoRainSequence();
+    }
+
+    function openReviewPage() {
+      clearAllTimersAndParticles();
+      enteredFromFinalPage = false;
+      hideAllOverlays();
+      heartBtn.style.display = "none";
+      reviewOverlay.style.display = "flex";
+      handleLoveSliderChange();
+      setStage("review");
+    }
+
+    function returnToTimelineFromReview() {
+      hideAllOverlays();
+      heartBtn.style.display = "none";
+      timelineOverlay.style.display = "flex";
+      requestAnimationFrame(() => {
+        syncThumbFromScroll();
+        timelineOverlay.classList.add("is-visible");
+      });
+      setStage("timeline");
+    }
+
+    function triggerCelebration() {
+      const emojis = ["🎉", "🎊", "💖", "✨", "🥳", "❤️"];
+      for (let i = 0; i < 42; i++) {
+        setTimeout(() => {
+          const el = document.createElement("div");
+          el.className = "celebration-piece";
+          el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+          el.style.left = (Math.random() * 100) + "vw";
+          el.style.setProperty("--drift", ((Math.random() - 0.5) * 180) + "px");
+          el.style.setProperty("--dur", (1.8 + Math.random() * 1.6) + "s");
+          document.body.appendChild(el);
+          setTimeout(() => el.remove(), 3600);
+        }, i * 45);
+      }
+    }
+
+    function handleLoveSliderChange() {
+      const slider = document.getElementById("loveSlider");
+      const display = document.getElementById("lovePercentDisplay");
+      const feedback = document.getElementById("loveFeedback");
+      const toFinalBtn = document.getElementById("toFinalHubBtn");
+
+      const val = Number(slider.value);
+      display.textContent = `${val}%`;
+
+      if (val === 100) {
+        feedback.textContent = "thank youuuuu 🎉💖";
+        feedback.className = "review-feedback happy";
+        toFinalBtn.style.display = "inline-flex";
+        if (!celebratedThisVisit) {
+          celebratedThisVisit = true;
+          triggerCelebration();
+        }
+      } else {
+        celebratedThisVisit = false;
+        feedback.textContent = "yyyy :(((";
+        feedback.className = "review-feedback sad";
+        toFinalBtn.style.display = "none";
+      }
+    }
+
+    function openFinalHub() {
+      clearAllTimersAndParticles();
+      hideAllOverlays();
+      heartBtn.style.display = "none";
+      finalHubOverlay.style.display = "flex";
+      setStage("final");
+    }
+
+    function openLetterFromFinal() {
+      clearAllTimersAndParticles();
+      enteredFromFinalPage = true;
+      hideAllOverlays();
+      heartBtn.style.display = "none";
+      letterPaperOverlay.style.display = "flex";
+      setStage("letter");
+    }
+
+    function openTimelineFromFinal() {
+      clearAllTimersAndParticles();
+      enteredFromFinalPage = true;
+      hideAllOverlays();
+      heartBtn.style.display = "none";
+      timelineOverlay.style.display = "flex";
+      requestAnimationFrame(() => {
+        timelineScrollBox.scrollTop = 0;
+        syncThumbFromScroll();
+        timelineOverlay.classList.add("is-visible");
+      });
+      setStage("timeline");
     }
 
     function createSvgHeart(size, color) {
@@ -1665,6 +2017,7 @@
     function startPhotoRainSequence() {
       if (photoRainStarted) return;
       photoRainStarted = true;
+      enteredFromFinalPage = false;
       setStage("photorain");
 
       if (rainInterval) { clearInterval(rainInterval); rainInterval = null; }
@@ -1727,14 +2080,12 @@
 
     function lockAgain() {
       clearAllTimersAndParticles();
+      enteredFromFinalPage = false;
+      celebratedThisVisit = false;
+      hideAllOverlays();
+      resetEnvelopeState();
       heartBtn.classList.remove("explode-out");
       heartBtn.style.display = "flex";
-      envelopeWrapper.style.display = "none";
-      resetEnvelopeState();
-      letterPaperOverlay.classList.remove("fade-out");
-      letterPaperOverlay.style.display = "none";
-      timelineOverlay.classList.remove("is-visible");
-      timelineOverlay.style.display = "none";
       pwInput.value = "";
       promptLabel.textContent = "Password?";
       mainContent.style.display = "none";
