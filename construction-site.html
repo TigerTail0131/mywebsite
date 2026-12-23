@@ -1011,7 +1011,7 @@
       "https://lehscdmsplhxdjxgwoyy.supabase.co/storage/v1/object/public/Photos/Photos/13-12-2026.jpg"
     ];
 
-    // 填入你在 Supabase 上傳的 DD-MM-YYYY 日期（時間軸會依日期自動對應顯示）
+    // 填入你在 Supabase 上傳的 DD-MM-YYYY 日期（時間軸只會顯示有照片的日期）
     const timelinePhotoDates = [
       "01-02-2026",
       "01-06-2026",
@@ -1101,11 +1101,6 @@
     ];
 
     const timelineTextsByDate = {
-      // "2025-12-24": "在這裡寫下這天的文字紀錄",
-      // "2026-01-10": "特殊日子 10/1",
-      // "2026-01-31": "生日 31/1",
-      // "2026-07-08": "特殊日子 8/7",
-      // "2026-09-12": "生日 12/9",
       "2025-12-26": "Cold Cold Yaaaa",
       "2026-01-02": "Studying for exammm",
       "2026-01-03": "Hotpot deliciousss",
@@ -1120,7 +1115,7 @@
       "2026-02-03": "Come my home playyy",
       "2026-02-05": "Pictures on MTR yaaa",
       "2026-02-10": "E idk where's this",
-      "2026-02-22": "Sad Sad gum yaa",    
+      "2026-02-22": "Sad Sad gum yaa",
       "2026-02-24": "Happy happyyyy",
       "2026-02-25": "Oooooo Bridge Bridge",
       "2026-03-02": "Your face fat D and soft DDD",
@@ -1162,36 +1157,7 @@
       "2026-07-07": "I bring you eat gdgdgdgd yaaaa",
       "2026-07-12": "Campppp",
       "2026-07-17": "Book fairs go buy pen yaa",
-      "2026-07-20": "This also delicioussss",
-      "2026-08-10": "",
-      "2026-08-24": "",
-      "2026-08-26": "",
-      "2026-09-02": "",
-      "2026-09-09": "",
-      "2026-09-11": "",
-      "2026-09-13": "",
-      "2026-09-15": "",
-      "2026-09-20": "",
-      "2026-09-23": "",
-      "2026-09-28": "",
-      "2026-09-30": "",
-      "2026-10-04": "",
-      "2026-10-05": "",
-      "2026-10-14": "",
-      "2026-10-19": "",
-      "2026-10-21": "",
-      "2026-10-26": "",
-      "2026-10-28": "",
-      "2026-11-02": "",
-      "2026-11-03": "",
-      "2026-11-20": "",
-      "2026-11-22": "",
-      "2026-11-24": "",
-      "2026-12-02": "",
-      "2026-12-03": "",    
-      "2026-12-13": "",
-      "2026-12-16": ""
-
+      "2026-07-20": "This also delicioussss"
     };
 
     const BIRTHDAY_KEYS = new Set(["09-12", "01-31"]);
@@ -1204,6 +1170,12 @@
 
     function normalizeDateKey(dateStr) {
       return String(dateStr || "").trim().replace(/\//g, "-");
+    }
+
+    function parseDdmmyyyyToDate(dateKey) {
+      const [dd, mm, yyyy] = normalizeDateKey(dateKey).split("-").map(Number);
+      if (!dd || !mm || !yyyy) return null;
+      return new Date(yyyy, mm - 1, dd);
     }
 
     function formatDisplayDate(d) {
@@ -1239,20 +1211,21 @@
       const listEl = document.getElementById("dailyTimelineList");
       listEl.innerHTML = "";
 
-      const uploadedDateSet = new Set(
-        timelinePhotoDates.map((d) => normalizeDateKey(d)).filter(Boolean)
-      );
-
       const startDate = new Date(2025, 11, 24); // 24/12/2025
       const endDate = new Date(2026, 11, 23);   // 23/12/2026
 
+      // 只保留有在 timelinePhotoDates 列出的日期（自動排除沒有照片的一般日、生日與特殊日）
+      const photoEntries = [...new Set(timelinePhotoDates.map(normalizeDateKey).filter(Boolean))]
+        .map((dateKey) => ({ dateKey, dateObj: parseDdmmyyyyToDate(dateKey) }))
+        .filter((item) => item.dateObj && item.dateObj >= startDate && item.dateObj <= endDate)
+        .sort((a, b) => a.dateObj - b.dateObj);
+
       const fragment = document.createDocumentFragment();
 
-      for (let cur = new Date(startDate); cur <= endDate; cur.setDate(cur.getDate() + 1)) {
+      for (const { dateKey, dateObj: cur } of photoEntries) {
         const isoKey = formatIsoDate(cur);
         const mmdd = isoKey.slice(5);
         const displayDate = formatDisplayDate(cur);
-        const dateKey = normalizeDateKey(displayDate); // DD-MM-YYYY
         const monthLabel = `${MONTH_NAMES_EN[cur.getMonth()]} ${cur.getFullYear()}`;
 
         const isBirthday = BIRTHDAY_KEYS.has(mmdd);
@@ -1304,19 +1277,16 @@
 
         const photoSlot = document.createElement("div");
         photoSlot.className = "day-photo-slot";
-        if (uploadedDateSet.has(dateKey)) {
-          const img = document.createElement("img");
-          img.src = getSupabasePhotoUrl(dateKey);
-          img.alt = displayDate;
-          img.loading = "lazy";
-          img.onerror = () => {
-            console.warn("Failed to load timeline photo:", img.src);
-            photoSlot.textContent = "Photo";
-          };
-          photoSlot.appendChild(img);
-        } else {
-          photoSlot.textContent = "Photo";
-        }
+        const img = document.createElement("img");
+        img.src = getSupabasePhotoUrl(dateKey);
+        img.alt = displayDate;
+        img.loading = "lazy";
+        img.onerror = () => {
+          console.warn("Failed to load timeline photo:", img.src);
+          box.remove();
+          syncThumbFromScroll();
+        };
+        photoSlot.appendChild(img);
 
         box.appendChild(textArea);
         box.appendChild(photoSlot);
