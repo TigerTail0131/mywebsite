@@ -92,13 +92,40 @@ def build_kind(kind: str, mdb_path: Path) -> dict:
 
 
 def append_sections_from_table(routes: dict, mdb_path: Path, table: str) -> None:
-    for row in read_table(mdb_path, table):
+    raw = subprocess.check_output(["mdb-export", str(mdb_path), table], text=True)
+    lines = raw.splitlines()
+    if not lines:
+        return
+
+    reader = csv.DictReader(lines)
+    for row in reader:
         route_id = (row.get("ROUTE_ID") or row.get("Route_ID") or row.get("route_id") or "").strip()
-        stop_seq = parse_seq(row)
-        fare = parse_fare(row.get("FARE") or row.get("Fare") or row.get("SECTION_FARE"))
-        if not route_id or route_id not in routes or stop_seq is None or fare is None:
+        if not route_id or route_id not in routes:
             continue
-        routes[route_id]["sections"].append({"stopSeq": stop_seq, "fare": fare})
+
+        raw_on_seq = (row.get("ON_SEQ") or row.get("on_seq") or "").strip()
+        raw_off_seq = (row.get("OFF_SEQ") or row.get("off_seq") or "").strip()
+        fare = parse_fare(
+            row.get("PRICE")
+            or row.get("price")
+            or row.get("FARE")
+            or row.get("Fare")
+            or row.get("SECTION_FARE")
+        )
+        if fare is None or not raw_on_seq:
+            continue
+
+        try:
+            on_seq = int(float(raw_on_seq))
+            off_seq = int(float(raw_off_seq)) if raw_off_seq else None
+        except ValueError:
+            continue
+
+        routes[route_id]["sections"].append({
+            "stopSeq": on_seq,
+            "offSeq": off_seq,
+            "fare": fare,
+        })
 
     for entry in routes.values():
         by_seq: dict[int, float] = {}
