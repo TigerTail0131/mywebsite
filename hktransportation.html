@@ -1699,6 +1699,23 @@
 
 
     initData();
+
+let FARE_DB = { bus: {}, gmb: {}, timetableOverrides: {} };
+
+async function loadFareDb() {
+  try {
+    const res = await fetch('./data/fares.json', { cache: 'no-store' });
+    if (res.ok) FARE_DB = await res.json();
+  } catch (_) {}
+}
+
+function getStopFare(kind, routeKey, stopSeq) {
+  const route = FARE_DB[kind]?.[routeKey];
+  if (!route) return null;
+  const hit = route.sections?.find(s => s.stopSeq >= stopSeq);
+  return hit ? hit.fare : route.fullFare ?? null;
+}
+
   </script>
 
 </body>
