@@ -511,9 +511,6 @@
   font-size: 13px;
   font-weight: 700;
   margin-bottom: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 .tt-card {
   background: #f8fafc;
@@ -540,45 +537,14 @@
   gap: 8px;
 }
 .tt-row:last-child { border-bottom: none; }
-.tt-freq { font-weight: 700; color: #0b57d0; white-space: nowrap; }
-.upload-box {
-  background: #fff;
-  border: 1px dashed #9ca3af;
-  border-radius: 12px;
-  padding: 12px;
-  margin-top: 10px;
-}
-.upload-box textarea {
-  width: 100%;
-  height: 76px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  padding: 8px;
+.tt-freq { font-weight: 700; color: #0b57d0; white-space: nowrap; text-align: right; }
+.tt-note {
   font-size: 12px;
-  margin-top: 6px;
-  resize: vertical;
-}
-.btn-row { display: flex; gap: 8px; margin-top: 8px; }
-.primary-btn {
-  flex: 1;
-  padding: 10px;
-  border-radius: 8px;
-  border: none;
-  background: #0b57d0;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.secondary-btn {
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid #d1d5db;
-  background: #fff;
-  color: #374151;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
+  color: #555;
+  line-height: 1.5;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e5e7eb;
 }
 .official-link-btn {
   display: inline-flex;
@@ -730,9 +696,12 @@
   </div>
 
   <script>
-    // ---- REFERENCE ROUTE DATA (WIKI / HKBUS) ----
+    // ---- REFERENCE ROUTE DATA (VERIFIED / WIKI) ----
     const ROUTE_PROFILES = {
       '790': {
+        verified: true,
+        verifiedLabel: '已核實 (生效日期：2026年8月2日)',
+        journeyMinutes: 60,
         fullFare: 11.7,
         sectionDrops: [
           { atRatio: 0.35, fare: 10.3 },
@@ -741,13 +710,22 @@
         timetable: {
           groups: [
             {
-              days: '每日 (星期一至日及公眾假期)',
+              days: '星期一至五 (往尖沙咀麼地道)',
               bands: [
-                { time: '清水灣半島開 06:40 - 20:00', freq: '每 20 分鐘 (18:15/18:35/18:55 繞經工業邨)' },
-                { time: '尖沙咀麼地道開 12:00 - 00:00', freq: '每 20 分鐘' }
+                { time: '06:40 - 18:00', freq: '每 20 分鐘' },
+                { time: '18:15, 18:35, 18:55', freq: '特別班次 (繞經工業邨)' },
+                { time: '19:30 - 20:00', freq: '每 30 分鐘' }
+              ]
+            },
+            {
+              days: '星期六、日及公眾假期 (往尖沙咀麼地道)',
+              bands: [
+                { time: '06:40 - 18:00', freq: '每 20 分鐘' },
+                { time: '18:00 - 20:00', freq: '每 30 分鐘' }
               ]
             }
-          ]
+          ],
+          note: '預計全程車程約 60 分鐘。實際班次及開出時間或受交通情況影響。'
         }
       },
       '962X': {
@@ -760,15 +738,11 @@
           groups: [
             {
               days: '星期一至六',
-              bands: [
-                { time: '09:30 - 00:00', freq: '每 7 - 25 分鐘' }
-              ]
+              bands: [{ time: '09:30 - 00:00', freq: '每 7 - 25 分鐘' }]
             },
             {
               days: '星期日及公眾假期',
-              bands: [
-                { time: '06:00 - 00:00', freq: '每 10 - 25 分鐘' }
-              ]
+              bands: [{ time: '06:00 - 00:00', freq: '每 10 - 25 分鐘' }]
             }
           ]
         }
@@ -811,7 +785,6 @@
     let kmbStopsMap = {};
     let ctbStopsCache = {};
     let savedRoutes = JSON.parse(localStorage.getItem('hk_saved_routes') || '[]');
-    let verifiedTimetables = JSON.parse(localStorage.getItem('hk_verified_timetables') || '{}');
     let currentDetailRoute = null;
     let currentLoadedStops = [];
     let tripOriginIdx = 0;
@@ -974,7 +947,6 @@
       });
 
 
-      // Only merge KMB + CTB when route number AND route pair match (prevents merging unrelated route "1")
       const mergedBusRoutes = [];
       const usedCtbIdx = new Set();
 
@@ -1168,7 +1140,7 @@
     function buildRouteCardHtml(route) {
       const saved = isRouteSaved(route.uid);
       const safeStr = JSON.stringify(route).replace(/'/g, "&apos;");
-      const verified = verifiedTimetables[route.code] ? `<span class="tag-pill pill-verified">已核實</span>` : '';
+      const verified = ROUTE_PROFILES[route.code]?.verified ? `<span class="tag-pill pill-verified">已核實</span>` : '';
       const peak = route.badgeNote ? `<span class="tag-pill pill-peak">${route.badgeNote}</span>` : '';
       const special = route.specialLabel ? `<span class="tag-pill pill-special">${route.specialLabel}</span>` : '';
       return `
@@ -1280,32 +1252,6 @@
     }
 
 
-    function saveVerifiedTimetable() {
-      if (!currentDetailRoute) return;
-      const text = document.getElementById('tt-upload-text').value.trim();
-      if (!text) return;
-      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-      verifiedTimetables[currentDetailRoute.code] = {
-        updatedAt: new Date().toLocaleDateString('zh-HK'),
-        groups: [{ days: '已上傳時間表', bands: lines.map(l => ({ time: l, freq: '已核實' })) }]
-      };
-      localStorage.setItem('hk_verified_timetables', JSON.stringify(verifiedTimetables));
-      renderSearchResults();
-      renderSavedRoutes();
-      renderInfoModalContent();
-    }
-
-
-    function clearVerifiedTimetable() {
-      if (!currentDetailRoute) return;
-      delete verifiedTimetables[currentDetailRoute.code];
-      localStorage.setItem('hk_verified_timetables', JSON.stringify(verifiedTimetables));
-      renderSearchResults();
-      renderSavedRoutes();
-      renderInfoModalContent();
-    }
-
-
     function renderInfoModalContent() {
       const r = currentDetailRoute;
       const body = document.getElementById('info-body');
@@ -1327,13 +1273,17 @@
           const dist = getDistanceKm(stops[i - 1].lat, stops[i - 1].lng, stops[i].lat, stops[i].lng);
           cum.push(cum[i - 1] + (dist !== null ? Math.max(1.2, dist * speedPerKm + 0.8) : 2.3));
         }
-        const originCum = cum[originIdx];
+        const profile = ROUTE_PROFILES[r.code];
+        const scale = (profile?.journeyMinutes && cum[cum.length - 1] > 0 && originIdx === 0)
+          ? profile.journeyMinutes / cum[cum.length - 1]
+          : 1;
+        const originCum = cum[originIdx] * scale;
 
 
         body.innerHTML = stops.map((s, i) => {
           const isBefore = i < originIdx;
           const isOrigin = i === originIdx;
-          const diff = Math.round(cum[i] - originCum);
+          const diff = Math.round(cum[i] * scale - originCum);
           const timeLabel = isOrigin ? '起點' : (isBefore ? `-${Math.abs(diff)} 分鐘` : `${diff} 分鐘`);
           const cls = isOrigin ? 'is-origin' : (isBefore ? 'before-origin' : '');
           return `
@@ -1351,32 +1301,29 @@
         }).join('');
       } else {
         hint.style.display = 'none';
-        const customTT = verifiedTimetables[r.code];
         const profile = ROUTE_PROFILES[r.code];
-        const groups = customTT
-          ? customTT.groups
-          : (profile?.timetable?.groups || [
-              {
-                days: '星期一至五',
-                bands: [
-                  { time: '06:00 - 09:30', freq: '每 10 - 15 分鐘' },
-                  { time: '09:30 - 17:00', freq: '每 15 - 25 分鐘' },
-                  { time: '17:00 - 20:00', freq: '每 12 - 20 分鐘' },
-                  { time: '20:00 - 00:00', freq: '每 20 - 30 分鐘' }
-                ]
-              },
-              {
-                days: '星期六、日及公眾假期',
-                bands: [
-                  { time: '06:30 - 20:00', freq: '每 15 - 25 分鐘' },
-                  { time: '20:00 - 00:00', freq: '每 20 - 30 分鐘' }
-                ]
-              }
-            ]);
+        const groups = profile?.timetable?.groups || [
+          {
+            days: '星期一至五',
+            bands: [
+              { time: '06:00 - 09:30', freq: '每 10 - 15 分鐘' },
+              { time: '09:30 - 17:00', freq: '每 15 - 25 分鐘' },
+              { time: '17:00 - 20:00', freq: '每 12 - 20 分鐘' },
+              { time: '20:00 - 00:00', freq: '每 20 - 30 分鐘' }
+            ]
+          },
+          {
+            days: '星期六、日及公眾假期',
+            bands: [
+              { time: '06:30 - 20:00', freq: '每 15 - 25 分鐘' },
+              { time: '20:00 - 00:00', freq: '每 20 - 30 分鐘' }
+            ]
+          }
+        ];
 
 
-        const verifiedHtml = customTT
-          ? `<div class="verified-banner"><span>✓ 時間表已核實 (${customTT.updatedAt})</span><button class="secondary-btn" onclick="clearVerifiedTimetable()">清除</button></div>`
+        const verifiedHtml = profile?.verified
+          ? `<div class="verified-banner"><span>✓ ${profile.verifiedLabel || '已核實'}</span></div>`
           : '';
 
 
@@ -1384,6 +1331,7 @@
           <div class="tt-card">
             <div class="tt-day-title">${g.days}</div>
             ${g.bands.map(b => `<div class="tt-row"><span>${b.time}</span><span class="tt-freq">${b.freq}</span></div>`).join('')}
+            ${profile?.timetable?.note ? `<div class="tt-note">${profile.timetable.note}</div>` : ''}
           </div>
         `).join('');
 
@@ -1397,232 +1345,247 @@
         body.innerHTML = `
           ${verifiedHtml}
           ${groupsHtml}
-          <div class="upload-box">
-            <div style="font-size:13px;font-weight:700;">匯入 / 核實時間表</div>
-            <textarea id="tt-upload-text" placeholder="每行輸入一個時段，例如：&#10;07:00 - 19:00 每15分鐘&#10;19:00 - 23:00 每25分鐘"></textarea>
+          <a class="official-link-btn" href="${officialUrl}" target="_blank" rel="noopener noreferrer">官方網站 ↗</a>
+        `;
+      }
+    }
 
-        <div class="btn-row">
-          <button class="primary-btn" onclick="saveVerifiedTimetable()">標記為已核實</button>
-        </div>
-      </div>
-      <a class="official-link-btn" href="${officialUrl}" target="_blank" rel="noopener noreferrer">官方網站 ↗</a>
-    `;
-  }
-}
 
-// ---- SPLIT-SCREEN ROUTE DETAIL & SIMPLE MAP ----
-function initRouteMap() {
-  if (!routeMap) {
-    routeMap = L.map('route-map', { zoomControl: false }).setView([22.33, 114.22], 12);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
-      maxZoom: 19,
-      attribution: '&copy; CartoDB'
-    }).addTo(routeMap);
-    routeMapLayer = L.layerGroup().addTo(routeMap);
-  }
-  setTimeout(() => routeMap.invalidateSize(), 150);
-}
+    // ---- SPLIT-SCREEN ROUTE DETAIL & OSM MAP ----
+    function initRouteMap() {
+      if (!routeMap) {
+        routeMap = L.map('route-map', { zoomControl: false }).setView([22.33, 114.22], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap'
+        }).addTo(routeMap);
+        routeMapLayer = L.layerGroup().addTo(routeMap);
+      }
+      setTimeout(() => routeMap.invalidateSize(), 150);
+    }
 
-function recenterRouteMap() {
-  if (routeMap && currentBounds) routeMap.fitBounds(currentBounds, { padding: [24, 24] });
-}
 
-async function fetchCtbStopInfo(stopId) {
-  if (ctbStopsCache[stopId]) return ctbStopsCache[stopId];
-  const json = await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/stop/${stopId}`);
-  const d = json?.data || {};
-  const info = { name: d.name_tc || stopId, lat: parseFloat(d.lat), lng: parseFloat(d.long) };
-  ctbStopsCache[stopId] = info;
-  return info;
-}
+    function recenterRouteMap() {
+      if (routeMap && currentBounds) routeMap.fitBounds(currentBounds, { padding: [24, 24] });
+    }
 
-async function openRouteDetail(route) {
-  hideKeyboard();
-  currentDetailRoute = route;
-  currentLoadedStops = [];
-  tripOriginIdx = 0;
-  document.getElementById('detail-route-title').textContent = `${route.code} 往 ${route.dest}`;
-  document.getElementById('detail-route-sub').textContent = `${route.company} · 由 ${route.orig}`;
-  updateDetailStar();
 
-  document.getElementById('detail-overlay').classList.add('active');
-  initRouteMap();
-  routeMapLayer.clearLayers();
+    async function fetchCtbStopInfo(stopId) {
+      if (ctbStopsCache[stopId]) return ctbStopsCache[stopId];
+      const json = await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/stop/${stopId}`);
+      const d = json?.data || {};
+      const info = { name: d.name_tc || stopId, lat: parseFloat(d.lat), lng: parseFloat(d.long) };
+      ctbStopsCache[stopId] = info;
+      return info;
+    }
 
-  const stopsEl = document.getElementById('stops-list');
-  stopsEl.innerHTML = `<div class="status-box">載入中...</div>`;
 
-  const stopCacheKey = `hk_stops_v2_${route.uid}`;
-  let stops = readCache(stopCacheKey);
+    async function openRouteDetail(route) {
+      hideKeyboard();
+      currentDetailRoute = route;
+      currentLoadedStops = [];
+      tripOriginIdx = 0;
+      document.getElementById('detail-route-title').textContent = `${route.code} 往 ${route.dest}`;
+      document.getElementById('detail-route-sub').textContent = `${route.company} · 由 ${route.orig}`;
+      updateDetailStar();
 
-  if (!stops) {
-    if (route.category === 'bus') {
-      if (route.hasKmb) {
-        const json = await safeFetchJson(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route.code}/${route.bound}/${route.serviceType}`);
-        const raw = json?.data || [];
-        stops = raw.map((item, i) => {
-          const info = kmbStopsMap[item.stop] || { name: item.stop, lat: 22.33, lng: 114.18 };
-          return { seq: item.seq, id: item.stop, name: info.name, lat: info.lat, lng: info.lng, fare: computeStationFare(i, raw.length, route) };
+
+      document.getElementById('detail-overlay').classList.add('active');
+      initRouteMap();
+      routeMapLayer.clearLayers();
+
+
+      const stopsEl = document.getElementById('stops-list');
+      stopsEl.innerHTML = `<div class="status-box">載入中...</div>`;
+
+
+      const stopCacheKey = `hk_stops_v2_${route.uid}`;
+      let stops = readCache(stopCacheKey);
+
+
+      if (!stops) {
+        if (route.category === 'bus') {
+          if (route.hasKmb) {
+            const json = await safeFetchJson(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route.code}/${route.bound}/${route.serviceType}`);
+            const raw = json?.data || [];
+            stops = raw.map((item, i) => {
+              const info = kmbStopsMap[item.stop] || { name: item.stop, lat: 22.33, lng: 114.18 };
+              return { seq: item.seq, id: item.stop, name: info.name, lat: info.lat, lng: info.lng, fare: computeStationFare(i, raw.length, route) };
+            });
+          } else {
+            const json = await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/route-stop/CTB/${route.code}/${route.bound}`);
+            const raw = json?.data || [];
+            stops = await Promise.all(raw.map(async (item, i) => {
+              const info = await fetchCtbStopInfo(item.stop);
+              return { seq: item.seq, id: item.stop, name: info.name, lat: info.lat, lng: info.lng, fare: computeStationFare(i, raw.length, route) };
+            }));
+          }
+        } else if (route.provider === 'gmb') {
+          const seq = route.routeSeq || 1;
+          const infoJson = await safeFetchJson(`https://data.etagmb.gov.hk/route/${route.region}/${route.code}`);
+          const detail = infoJson?.data && infoJson.data[0];
+          if (detail) {
+            route.routeId = detail.route_id;
+            const dir = (detail.directions || []).find(d => d.route_seq === seq) || detail.directions?.[0];
+            if (dir) { route.routeSeq = dir.route_seq; route.orig = dir.orig_tc; route.dest = dir.dest_tc; }
+            const rsJson = await safeFetchJson(`https://data.etagmb.gov.hk/route-stop/${detail.route_id}/${route.routeSeq}`);
+            const raw = rsJson?.data?.route_stops || [];
+            stops = await Promise.all(raw.map(async (item, i) => {
+              const sJson = await safeFetchJson(`https://data.etagmb.gov.hk/stop/${item.stop_id}`);
+              const coord = sJson?.data?.coordinates?.wgs84 || {};
+              return { seq: item.stop_seq, id: item.stop_id, name: item.name_tc, lat: coord.latitude, lng: coord.longitude, fare: computeStationFare(i, raw.length, route) };
+            }));
+          }
+        } else {
+          stops = (route.stops || []).map((s, i) => ({ ...s, seq: i + 1 }));
+        }
+        if (stops && stops.length > 0) writeCache(stopCacheKey, stops);
+      }
+
+
+      if (!stops || stops.length === 0) {
+        stopsEl.innerHTML = `<div class="status-box">無車站資料</div>`;
+        return;
+      }
+
+
+      currentLoadedStops = stops;
+      drawRouteOnMap(stops, route);
+      renderStopsList(stops);
+    }
+
+
+    function closeDetail() {
+      document.getElementById('detail-overlay').classList.remove('active');
+      closeInfoModal();
+    }
+
+
+    async function drawRouteOnMap(stops, route) {
+      routeMapLayer.clearLayers();
+      const color = route.category === 'train'
+        ? (route.color || '#0055a5')
+        : (route.provider === 'joint' ? '#c2185b' : (route.provider === 'ctb' ? '#d49b00' : (route.category === 'bus' ? '#e60012' : '#1e8e3e')));
+
+
+      const validStops = stops.filter(s => s.lat && s.lng && !isNaN(s.lat));
+      const latlngs = validStops.map(s => [s.lat, s.lng]);
+
+
+      validStops.forEach((stop, idx) => {
+        const m = L.circleMarker([stop.lat, stop.lng], {
+          radius: 5, fillColor: '#fff', color, weight: 2.5, fillOpacity: 1
+        }).addTo(routeMapLayer);
+        m.on('click', () => {
+          const row = document.getElementById(`stop-row-${idx}`);
+          if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); onStopClick(idx, stop, currentDetailRoute); }
         });
-      } else {
-        const json = await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/route-stop/CTB/${route.code}/${route.bound}`);
-        const raw = json?.data || [];
-        stops = await Promise.all(raw.map(async (item, i) => {
-          const info = await fetchCtbStopInfo(item.stop);
-          return { seq: item.seq, id: item.stop, name: info.name, lat: info.lat, lng: info.lng, fare: computeStationFare(i, raw.length, route) };
-        }));
+      });
+
+
+      if (latlngs.length === 0) return;
+
+
+      if (route.category === 'train') {
+        const line = L.polyline(latlngs, { color, weight: 4.5, opacity: 0.9 }).addTo(routeMapLayer);
+        currentBounds = line.getBounds();
+        routeMap.fitBounds(currentBounds, { padding: [24, 24] });
+        return;
       }
-    } else if (route.provider === 'gmb') {
-      const seq = route.routeSeq || 1;
-      const infoJson = await safeFetchJson(`https://data.etagmb.gov.hk/route/${route.region}/${route.code}`);
-      const detail = infoJson?.data && infoJson.data[0];
-      if (detail) {
-        route.routeId = detail.route_id;
-        const dir = (detail.directions || []).find(d => d.route_seq === seq) || detail.directions?.[0];
-        if (dir) { route.routeSeq = dir.route_seq; route.orig = dir.orig_tc; route.dest = dir.dest_tc; }
-        const rsJson = await safeFetchJson(`https://data.etagmb.gov.hk/route-stop/${detail.route_id}/${route.routeSeq}`);
-        const raw = rsJson?.data?.route_stops || [];
-        stops = await Promise.all(raw.map(async (item, i) => {
-          const sJson = await safeFetchJson(`https://data.etagmb.gov.hk/stop/${item.stop_id}`);
-          const coord = sJson?.data?.coordinates?.wgs84 || {};
-          return { seq: item.stop_seq, id: item.stop_id, name: item.name_tc, lat: coord.latitude, lng: coord.longitude, fare: computeStationFare(i, raw.length, route) };
-        }));
+
+
+      const polyKey = `poly_${route.uid}`;
+      let streetLatLngs = memoryPolylineCache[polyKey] || readCache(polyKey);
+      if (!streetLatLngs) {
+        let wp = validStops;
+        if (wp.length > 25) {
+          const step = Math.ceil(wp.length / 24);
+          wp = wp.filter((_, i) => i === 0 || i === wp.length - 1 || i % step === 0);
+        }
+        const osrmJson = await safeFetchJson(`https://router.project-osrm.org/route/v1/driving/${wp.map(s => `${s.lng},${s.lat}`).join(';')}?overview=full&geometries=geojson`);
+        const coords = osrmJson?.routes?.[0]?.geometry?.coordinates;
+        if (coords && coords.length > 0) {
+          streetLatLngs = coords.map(c => [c[1], c[0]]);
+          memoryPolylineCache[polyKey] = streetLatLngs;
+          writeCache(polyKey, streetLatLngs);
+        }
       }
-    } else {
-      stops = (route.stops || []).map((s, i) => ({ ...s, seq: i + 1 }));
+
+
+      const line = streetLatLngs && streetLatLngs.length > 0
+        ? L.polyline(streetLatLngs, { color, weight: 4, opacity: 0.85 }).addTo(routeMapLayer)
+        : L.polyline(latlngs, { color, weight: 3.5, opacity: 0.7, dashArray: '5,5' }).addTo(routeMapLayer);
+      currentBounds = line.getBounds();
+      routeMap.fitBounds(currentBounds, { padding: [24, 24] });
     }
-    if (stops && stops.length > 0) writeCache(stopCacheKey, stops);
-  }
 
-  if (!stops || stops.length === 0) {
-    stopsEl.innerHTML = `<div class="status-box">無車站資料</div>`;
-    return;
-  }
 
-  currentLoadedStops = stops;
-  drawRouteOnMap(stops, route);
-  renderStopsList(stops);
-}
+    function renderStopsList(stops) {
+      const el = document.getElementById('stops-list');
+      el.innerHTML = stops.map((stop, idx) => {
+        const safeStop = JSON.stringify(stop).replace(/'/g, "&apos;");
+        const fareBadge = stop.fare ? `<span class="stop-fare">${stop.fare}</span>` : `<span class="stop-fare">起點</span>`;
+        return `
+          <div class="stop-row" id="stop-row-${idx}" onclick='onStopClick(${idx}, ${safeStop}, currentDetailRoute)'>
+            <div class="stop-row-top">
+              <div class="stop-seq">${stop.seq}</div>
+              <div class="stop-name">${stop.name}</div>
+              ${fareBadge}
+            </div>
+            <div class="stop-eta-panel" id="eta-panel-${idx}">載入中...</div>
+          </div>
+        `;
+      }).join('');
+    }
 
-function closeDetail() {
-  document.getElementById('detail-overlay').classList.remove('active');
-  closeInfoModal();
-}
 
-async function drawRouteOnMap(stops, route) {
-  routeMapLayer.clearLayers();
-  const color = route.category === 'train'
-    ? (route.color || '#0055a5')
-    : (route.provider === 'joint' ? '#c2185b' : (route.provider === 'ctb' ? '#d49b00' : (route.category === 'bus' ? '#e60012' : '#1e8e3e')));
-
-  const validStops = stops.filter(s => s.lat && s.lng && !isNaN(s.lat));
-  const latlngs = validStops.map(s => [s.lat, s.lng]);
-
-  validStops.forEach((stop, idx) => {
-    const m = L.circleMarker([stop.lat, stop.lng], {
-      radius: 5, fillColor: '#fff', color, weight: 2.5, fillOpacity: 1
-    }).addTo(routeMapLayer);
-    m.on('click', () => {
+    async function onStopClick(idx, stop, route) {
+      tripOriginIdx = idx;
+      document.querySelectorAll('.stop-row').forEach(r => r.classList.remove('expanded'));
       const row = document.getElementById(`stop-row-${idx}`);
-      if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); onStopClick(idx, stop, currentDetailRoute); }
-    });
-  });
+      const panel = document.getElementById(`eta-panel-${idx}`);
+      if (!row || !panel) return;
+      row.classList.add('expanded');
+      panel.innerHTML = '載入中...';
 
-  if (latlngs.length === 0) return;
 
-  if (route.category === 'train') {
-    const line = L.polyline(latlngs, { color, weight: 4.5, opacity: 0.9 }).addTo(routeMapLayer);
-    currentBounds = line.getBounds();
-    routeMap.fitBounds(currentBounds, { padding: [24, 24] });
-    return;
-  }
-
-  const polyKey = `poly_${route.uid}`;
-  let streetLatLngs = memoryPolylineCache[polyKey] || readCache(polyKey);
-  if (!streetLatLngs) {
-    let wp = validStops;
-    if (wp.length > 25) {
-      const step = Math.ceil(wp.length / 24);
-      wp = wp.filter((_, i) => i === 0 || i === wp.length - 1 || i % step === 0);
+      if (route.category === 'bus') {
+        const tasks = [];
+        if (route.hasKmb) {
+          tasks.push(safeFetchJson(`https://data.etabus.gov.hk/v1/transport/kmb/eta/${stop.id}/${route.code}/${route.serviceType}`).then(json =>
+            (json?.data || []).filter(i => i.dir === route.boundShort && i.eta).map(i => ({ op: '九巴', rmk: i.rmk_tc, eta: i.eta }))
+          ));
+        }
+        if (route.hasCtb) {
+          tasks.push(safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/${stop.id}/${route.code}`).then(json =>
+            (json?.data || []).filter(i => i.eta && i.dir === route.boundShort).map(i => ({ op: '城巴', rmk: i.rmk_tc, eta: i.eta }))
+          ));
+        }
+        const results = (await Promise.all(tasks)).flat().sort((a, b) => new Date(a.eta) - new Date(b.eta));
+        panel.innerHTML = results.length === 0 ? '無班次' : results.slice(0, 4).map(i => {
+          const mins = Math.round((new Date(i.eta) - new Date()) / 60000);
+          return `<div class="eta-line"><span class="eta-rmk">[${i.op}] ${i.rmk || ''}</span><span class="eta-time">${mins <= 0 ? '即將到達' : mins + ' 分鐘'}</span></div>`;
+        }).join('');
+      } else if (route.category === 'minibus') {
+        const json = await safeFetchJson(`https://data.etagmb.gov.hk/eta/route-stop/${route.routeId}/${route.routeSeq || 1}/${stop.seq}`);
+        const list = json?.data?.eta || [];
+        panel.innerHTML = list.length === 0 ? '無班次' : list.slice(0, 3).map(e =>
+          `<div class="eta-line"><span class="eta-rmk">${e.remarks_tc || ''}</span><span class="eta-time">${e.diff <= 0 ? '即將到達' : e.diff + ' 分鐘'}</span></div>`
+        ).join('');
+      } else if (route.category === 'train') {
+        const json = await safeFetchJson(`https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=${route.line}&sta=${stop.sta}`);
+        const data = json?.data && json.data[`${route.line}-${stop.sta}`];
+        const trains = data ? [...(data.UP || []), ...(data.DOWN || [])] : [];
+        panel.innerHTML = trains.length === 0 ? '無班次' : trains.slice(0, 4).map(t => {
+          const destName = MTR_STATIONS[t.dest]?.name || t.dest;
+          return `<div class="eta-line"><span class="eta-rmk">${t.plat}號月台 · 往 ${destName}</span><span class="eta-time">${parseInt(t.ttnt) <= 0 ? '即將到達' : t.ttnt + ' 分鐘'}</span></div>`;
+        }).join('');
+      }
     }
-    const osrmJson = await safeFetchJson(`https://router.project-osrm.org/route/v1/driving/${wp.map(s => `${s.lng},${s.lat}`).join(';')}?overview=full&geometries=geojson`);
-    const coords = osrmJson?.routes?.[0]?.geometry?.coordinates;
-    if (coords && coords.length > 0) {
-      streetLatLngs = coords.map(c => [c[1], c[0]]);
-      memoryPolylineCache[polyKey] = streetLatLngs;
-      writeCache(polyKey, streetLatLngs);
-    }
-  }
 
-  const line = streetLatLngs && streetLatLngs.length > 0
-    ? L.polyline(streetLatLngs, { color, weight: 4, opacity: 0.85 }).addTo(routeMapLayer)
-    : L.polyline(latlngs, { color, weight: 3.5, opacity: 0.7, dashArray: '5,5' }).addTo(routeMapLayer);
-  currentBounds = line.getBounds();
-  routeMap.fitBounds(currentBounds, { padding: [24, 24] });
-}
 
-function renderStopsList(stops) {
-  const el = document.getElementById('stops-list');
-  el.innerHTML = stops.map((stop, idx) => {
-    const safeStop = JSON.stringify(stop).replace(/'/g, "&apos;");
-    const fareBadge = stop.fare ? `<span class="stop-fare">${stop.fare}</span>` : `<span class="stop-fare">起點</span>`;
-    return `
-      <div class="stop-row" id="stop-row-${idx}" onclick='onStopClick(${idx}, ${safeStop}, currentDetailRoute)'>
-        <div class="stop-row-top">
-          <div class="stop-seq">${stop.seq}</div>
-          <div class="stop-name">${stop.name}</div>
-          ${fareBadge}
-        </div>
-        <div class="stop-eta-panel" id="eta-panel-${idx}">載入中...</div>
-      </div>
-    `;
-  }).join('');
-}
-
-async function onStopClick(idx, stop, route) {
-  tripOriginIdx = idx;
-  document.querySelectorAll('.stop-row').forEach(r => r.classList.remove('expanded'));
-  const row = document.getElementById(`stop-row-${idx}`);
-  const panel = document.getElementById(`eta-panel-${idx}`);
-  if (!row || !panel) return;
-  row.classList.add('expanded');
-  panel.innerHTML = '載入中...';
-
-  if (route.category === 'bus') {
-    const tasks = [];
-    if (route.hasKmb) {
-      tasks.push(safeFetchJson(`https://data.etabus.gov.hk/v1/transport/kmb/eta/${stop.id}/${route.code}/${route.serviceType}`).then(json =>
-        (json?.data || []).filter(i => i.dir === route.boundShort && i.eta).map(i => ({ op: '九巴', rmk: i.rmk_tc, eta: i.eta }))
-      ));
-    }
-    if (route.hasCtb) {
-      tasks.push(safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/${stop.id}/${route.code}`).then(json =>
-        (json?.data || []).filter(i => i.eta && i.dir === route.boundShort).map(i => ({ op: '城巴', rmk: i.rmk_tc, eta: i.eta }))
-      ));
-    }
-    const results = (await Promise.all(tasks)).flat().sort((a, b) => new Date(a.eta) - new Date(b.eta));
-    panel.innerHTML = results.length === 0 ? '無班次' : results.slice(0, 4).map(i => {
-      const mins = Math.round((new Date(i.eta) - new Date()) / 60000);
-      return `<div class="eta-line"><span class="eta-rmk">[${i.op}] ${i.rmk || ''}</span><span class="eta-time">${mins <= 0 ? '即將到達' : mins + ' 分鐘'}</span></div>`;
-    }).join('');
-  } else if (route.category === 'minibus') {
-    const json = await safeFetchJson(`https://data.etagmb.gov.hk/eta/route-stop/${route.routeId}/${route.routeSeq || 1}/${stop.seq}`);
-    const list = json?.data?.eta || [];
-    panel.innerHTML = list.length === 0 ? '無班次' : list.slice(0, 3).map(e =>
-      `<div class="eta-line"><span class="eta-rmk">${e.remarks_tc || ''}</span><span class="eta-time">${e.diff <= 0 ? '即將到達' : e.diff + ' 分鐘'}</span></div>`
-    ).join('');
-  } else if (route.category === 'train') {
-    const json = await safeFetchJson(`https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=${route.line}&sta=${stop.sta}`);
-    const data = json?.data && json.data[`${route.line}-${stop.sta}`];
-    const trains = data ? [...(data.UP || []), ...(data.DOWN || [])] : [];
-    panel.innerHTML = trains.length === 0 ? '無班次' : trains.slice(0, 4).map(t => {
-      const destName = MTR_STATIONS[t.dest]?.name || t.dest;
-      return `<div class="eta-line"><span class="eta-rmk">${t.plat}號月台 · 往 ${destName}</span><span class="eta-time">${parseInt(t.ttnt) <= 0 ? '即將到達' : t.ttnt + ' 分鐘'}</span></div>`;
-    }).join('');
-  }
-}
-
-initData();
+    initData();
   </script>
+
 </body>
 </html>
