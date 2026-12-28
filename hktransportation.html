@@ -24,7 +24,7 @@
   display: none;
   flex-direction: column;
   overflow: hidden;
-  padding-bottom: 64px;
+  padding-bottom: 64px; /* Reserve space for bottom nav */
 }
 .page.active { display: flex; }
 
@@ -57,7 +57,7 @@
   align-items: center;
   background: #f1f3f4;
   border-radius: 10px;
-  padding: 8px 12px;
+  padding: 10px 12px;
   margin-bottom: 10px;
   cursor: pointer;
 }
@@ -65,7 +65,7 @@
   border: none;
   background: transparent;
   width: 100%;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   outline: none;
   margin-left: 8px;
@@ -74,12 +74,12 @@
   text-transform: uppercase;
 }
 .clear-search-btn {
-  background: #d0d3d9;
+  background: #c5c9d0;
   border: none;
   border-radius: 50%;
-  width: 22px;
-  height: 22px;
-  font-size: 12px;
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
   color: #fff;
   cursor: pointer;
   display: none;
@@ -111,14 +111,15 @@
   border-color: #0b57d0;
 }
 
-/* Smart Alphanumeric Keyboard */
+/* Citybus-Style Split Keyboard (Left: Numpad, Right: Alphabet) */
 .smart-keyboard {
-  background: #e5e7eb;
+  background: #dfe3e8;
   padding: 8px 6px 10px;
-  border-top: 1px solid #d1d5db;
+  border-top: 1px solid #cbd0d6;
   display: none;
   flex-direction: column;
   gap: 6px;
+  flex-shrink: 0;
   z-index: 1200;
 }
 .smart-keyboard.visible { display: flex; }
@@ -126,60 +127,76 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 4px 2px;
+  padding: 0 4px;
   font-size: 12px;
-  color: #555;
+  color: #444;
   font-weight: 600;
 }
 .kb-hide-btn {
   background: #fff;
-  border: 1px solid #ccc;
+  border: 1px solid #bbb;
   border-radius: 6px;
-  padding: 2px 10px;
+  padding: 3px 10px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   color: #333;
   cursor: pointer;
 }
-.kb-grid {
+.kb-split {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.kb-numpad {
+  width: 39%;
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.kb-alpha {
+  width: 61%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
   gap: 4px;
+  max-height: 196px;
+  overflow-y: auto;
 }
 .kb-key {
   background: #fff;
   border: none;
-  border-radius: 6px;
-  height: 36px;
-  font-size: 14px;
+  border-radius: 8px;
+  height: 44px;
+  font-size: 18px;
   font-weight: 700;
   color: #111;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.16);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+.kb-alpha .kb-key {
+  height: 40px;
+  font-size: 15px;
 }
 .kb-key:active:not(:disabled) {
   background: #dbeafe;
   color: #0b57d0;
 }
 .kb-key:disabled {
-  background: #f3f4f6;
-  color: #c4c8cf;
+  background: #eceef2;
+  color: #c2c6cd;
   box-shadow: none;
   cursor: not-allowed;
 }
 .kb-key.action-key {
-  background: #d1d5db;
+  background: #cbd5e1;
   color: #111;
-  grid-column: span 2;
-  font-size: 13px;
+  font-size: 15px;
 }
 .kb-key.clear-key {
   background: #fee2e2;
   color: #b91c1c;
-  grid-column: span 2;
   font-size: 13px;
 }
 
@@ -201,20 +218,32 @@
   padding: 6px 10px;
   border-radius: 8px;
   color: #fff;
-  min-width: 68px;
+  min-width: 72px;
   text-align: center;
   margin-right: 12px;
 }
 .bg-kmb { background: #e60012; }
 .bg-ctb { background: #f4b400; color: #111; }
 .bg-gmb { background: #1e8e3e; }
-.bg-mtr { background: #0055a5; }
 .route-info { flex: 1; min-width: 0; }
 .company-tag {
   font-size: 11px;
   font-weight: 600;
   color: #666;
   margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.peak-badge {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #f59e0b;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
 }
 .route-dest {
   font-size: 15px;
@@ -241,7 +270,7 @@
 
 .status-box {
   text-align: center;
-  padding: 36px 20px;
+  padding: 32px 20px;
   color: #777;
   font-size: 14px;
   line-height: 1.6;
@@ -290,6 +319,19 @@
   border-bottom: 2px solid #e5e7eb;
 }
 #route-map { height: 100%; width: 100%; }
+.routing-badge {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 1000;
+  background: rgba(255,255,255,0.92);
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: #444;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+  display: none;
+}
 
 .stops-half {
   flex: 1;
@@ -381,51 +423,68 @@
       <div class="header">
         <div>
           <h1>我的收藏路線</h1>
-          <div class="header-sub">點擊路線查看地圖及實時到站時間</div>
+          <div class="header-sub">點擊路線查看街道地圖及實時到站時間</div>
         </div>
       </div>
       <div class="list-scroll" id="saved-list"></div>
     </div>
 
-<!-- PAGE 2: 搜尋 (Search & Filter + Smart Keyboard) -->
+<!-- PAGE 2: 搜尋 (Bus & Minibus Only + Citybus Split Keyboard) -->
 <div id="page-search" class="page">
   <div class="search-section">
     <div class="search-input-wrap" onclick="showKeyboard()">
       <span>🔍</span>
-      <input type="text" id="search-input" readonly placeholder="點擊使用智能路線鍵盤搜尋 (九巴/城巴/小巴/港鐵)" />
+      <input type="text" id="search-input" readonly placeholder="點擊鍵盤搜尋九巴 / 城巴 / 全港小巴" />
       <button class="clear-search-btn" id="clear-search-btn" onclick="clearSearch(event)">✕</button>
     </div>
     <div class="filter-row">
-      <button class="filter-chip active" data-filter="all" onclick="setFilter('all', this)">全部</button>
+      <button class="filter-chip active" data-filter="all" onclick="setFilter('all', this)">全部 (巴士及小巴)</button>
       <button class="filter-chip" data-filter="bus" onclick="setFilter('bus', this)">巴士 (九巴/城巴)</button>
-      <button class="filter-chip" data-filter="minibus" onclick="setFilter('minibus', this)">小巴</button>
-      <button class="filter-chip" data-filter="train" onclick="setFilter('train', this)">港鐵</button>
+      <button class="filter-chip" data-filter="minibus" onclick="setFilter('minibus', this)">專線小巴 (全港)</button>
     </div>
   </div>
 
   <div class="list-scroll" id="search-results">
-    <div class="status-box">正在載入九巴、城巴及港鐵路線資料...</div>
+    <div class="status-box">正在載入九巴、城巴及全港綠色專線小巴路線...</div>
   </div>
 
-  <!-- Smart Dynamic Alphanumeric Keyboard -->
+  <!-- Citybus-Style Split Keyboard -->
   <div class="smart-keyboard" id="smart-keyboard">
     <div class="kb-header">
-      <span>智能路線鍵盤（僅顯示有效字元）</span>
+      <span>左：數字鍵盤 · 右：字母鍵盤（僅顯示有效字元）</span>
       <button class="kb-hide-btn" onclick="hideKeyboard()">收起鍵盤 ⌄</button>
     </div>
-    <div class="kb-grid" id="kb-grid"></div>
+    <div class="kb-split">
+      <div class="kb-numpad" id="kb-numpad"></div>
+      <div class="kb-alpha" id="kb-alpha"></div>
+    </div>
   </div>
 </div>
 
-<!-- Bottom Tab Navigation -->
+<!-- PAGE 3: 港鐵 (Dedicated Train Tab with Official Colours) -->
+<div id="page-mtr" class="page">
+  <div class="header">
+    <div>
+      <h1>港鐵路線</h1>
+      <div class="header-sub">點擊路線查看完整車站及實時列車到站時間</div>
+    </div>
+  </div>
+  <div class="list-scroll" id="mtr-list"></div>
+</div>
+
+<!-- Bottom Tab Navigation (Separated Trains from Bus/Minibus) -->
 <nav class="bottom-nav">
   <button class="nav-item active" onclick="switchTab('home', this)">
     <span class="nav-icon">🏠</span>
     <span>首頁</span>
   </button>
   <button class="nav-item" onclick="switchTab('search', this)">
-    <span class="nav-icon">🔍</span>
+    <span class="nav-icon">🚌</span>
     <span>搜尋</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('mtr', this)">
+    <span class="nav-icon">🚇</span>
+    <span>港鐵</span>
   </button>
 </nav>
   </div>
@@ -443,6 +502,7 @@
     </div>
     <div class="map-half">
       <div id="route-map"></div>
+      <div class="routing-badge" id="routing-badge">正在計算街道走線...</div>
     </div>
     <div class="stops-half" id="stops-list"></div>
   </div>
@@ -451,7 +511,7 @@
     // ---- STATE ----
     let currentFilter = 'all';
     let searchQuery = '';
-    let allRoutes = [];
+    let roadRoutes = []; // KMB + CTB + GMB
     let kmbStopsMap = {};
     let ctbStopsCache = {};
     let savedRoutes = JSON.parse(localStorage.getItem('hk_saved_routes') || '[]');
@@ -460,12 +520,11 @@
     let routeMapLayer = null;
 
 
-    // Keyboard Keys Order (Numbers 0-9 + Letters A-Z)
-    const KB_CHARS = [
-      '1','2','3','4','5','6','7','8','9',
-      '0','A','B','C','D','E','F','G','H',
-      'I','J','K','L','M','N','O','P','Q',
-      'R','S','T','U','V','W','X','Y','Z'
+    const NUM_KEYS = ['1','2','3','4','5','6','7','8','9','0'];
+    const ALPHA_KEYS = [
+      'A','B','C','D','E','F','G','H','I','J',
+      'K','L','M','N','O','P','Q','R','S','T',
+      'U','V','W','X','Y','Z'
     ];
 
 
@@ -580,97 +639,86 @@
     }
 
 
-    // Complete MTR Lines + Built-in GMB routes
-    const builtInRoutes = [
-      // MTR Lines (All stations complete)
+    // ---- MTR LINES (WITH OFFICIAL COLOURS & SPLIT TKL BRANCHES) ----
+    const mtrRoutes = [
       {
-        uid: 'mtr-TKL', category: 'train', company: '港鐵 (將軍澳線)', code: 'TKL',
-        orig: '北角', dest: '寶琳 / 康城', line: 'TKL',
-        stops: mapMtrStops(['NOP','QUB','YAT','TIK','TKO','LHP','HAH','POA'])
+        uid: 'mtr-TKL-POA', category: 'train', company: '港鐵 (將軍澳線 · 主線)', code: 'TKL',
+        color: '#7D499D', orig: '北角', dest: '寶琳', line: 'TKL',
+        stops: mapMtrStops(['NOP','QUB','YAT','TIK','TKO','HAH','POA'])
+      },
+      {
+        uid: 'mtr-TKL-LHP-PEAK', category: 'train', company: '港鐵 (將軍澳線)', code: 'TKL',
+        badgeNote: '繁忙時間特別班次',
+        color: '#7D499D', orig: '北角', dest: '康城', line: 'TKL',
+        stops: mapMtrStops(['NOP','QUB','YAT','TIK','TKO','LHP'])
+      },
+      {
+        uid: 'mtr-TKL-LHP-SHUTTLE', category: 'train', company: '港鐵 (將軍澳線 · 康城穿梭)', code: 'TKL',
+        color: '#7D499D', orig: '調景嶺', dest: '康城', line: 'TKL',
+        stops: mapMtrStops(['TIK','TKO','LHP'])
       },
       {
         uid: 'mtr-KTL', category: 'train', company: '港鐵 (觀塘線)', code: 'KTL',
-        orig: '黃埔', dest: '調景嶺', line: 'KTL',
+        color: '#00AB4E', orig: '黃埔', dest: '調景嶺', line: 'KTL',
         stops: mapMtrStops(['WHA','HOM','YMT','MOK','PRE','SKM','KOT','LOF','WTS','DIH','CHH','KOB','NTK','KWT','LAT','YAT','TIK'])
       },
       {
         uid: 'mtr-TWL', category: 'train', company: '港鐵 (荃灣線)', code: 'TWL',
-        orig: '中環', dest: '荃灣', line: 'TWL',
+        color: '#ED1D24', orig: '中環', dest: '荃灣', line: 'TWL',
         stops: mapMtrStops(['CEN','ADM','TST','JOR','YMT','MOK','PRE','SSP','CSW','LCK','MEF','LAK','KWF','KWH','TWH','TSW'])
       },
       {
         uid: 'mtr-ISL', category: 'train', company: '港鐵 (港島線)', code: 'ISL',
-        orig: '堅尼地城', dest: '柴灣', line: 'ISL',
+        color: '#007DC5', orig: '堅尼地城', dest: '柴灣', line: 'ISL',
         stops: mapMtrStops(['KET','HKU','SYP','SHW','CEN','ADM','WAC','CAB','TIH','FOH','NOP','QUB','TAK','SWH','SKW','HFC','CHW'])
       },
       {
         uid: 'mtr-EAL', category: 'train', company: '港鐵 (東鐵線)', code: 'EAL',
-        orig: '金鐘', dest: '羅湖 / 落馬洲', line: 'EAL',
+        color: '#53B7E8', orig: '金鐘', dest: '羅湖 / 落馬洲', line: 'EAL',
         stops: mapMtrStops(['ADM','EXH','HUH','MKK','KOT','TAW','SHT','FOT','UNI','TAP','TWO','FAN','SHS','LOW','LMC'])
       },
       {
         uid: 'mtr-TML', category: 'train', company: '港鐵 (屯馬線)', code: 'TML',
-        orig: '屯門', dest: '烏溪沙', line: 'TML',
+        color: '#9A3B26', orig: '屯門', dest: '烏溪沙', line: 'TML',
         stops: mapMtrStops(['TUM','SIH','TIS','LOP','YUL','KSR','TWW','MEF','NAC','AUS','ETS','HUH','HOM','TKW','SUW','KAT','DIH','HIK','TAW','CKT','STW','CIO','SHM','TSH','HEO','MOS','WKS'])
       },
       {
         uid: 'mtr-TCL', category: 'train', company: '港鐵 (東涌線)', code: 'TCL',
-        orig: '香港', dest: '東涌', line: 'TCL',
+        color: '#F7943E', orig: '香港', dest: '東涌', line: 'TCL',
         stops: mapMtrStops(['HOK','KOW','OLY','NAC','LAK','TSY','SUN','TUC'])
       },
       {
         uid: 'mtr-SIL', category: 'train', company: '港鐵 (南港島線)', code: 'SIL',
-        orig: '金鐘', dest: '海怡半島', line: 'SIL',
+        color: '#BAC429', orig: '金鐘', dest: '海怡半島', line: 'SIL',
         stops: mapMtrStops(['ADM','OCP','WCH','LET','SOH'])
       },
       {
         uid: 'mtr-AEL', category: 'train', company: '港鐵 (機場快線)', code: 'AEL',
-        orig: '香港', dest: '博覽館', line: 'AEL',
+        color: '#00888A', orig: '香港', dest: '博覽館', line: 'AEL',
         stops: mapMtrStops(['HOK','KOW','TSY','AIR','AWE'])
-      },
-      // Minibus Routes
-      {
-        uid: 'gmb-1A-1', category: 'minibus', company: '新界專線小巴', code: '1A',
-        orig: '西貢碼頭', dest: '彩虹站',
-        routeId: 20003382, routeSeq: 1,
-        stops: [
-          { name: '西貢碼頭總站', id: '20003382', lat: 22.3815, lng: 114.2722 },
-          { name: '白沙灣', id: '20003382', lat: 22.3645, lng: 114.2546 },
-          { name: '井欄樹', id: '20003382', lat: 22.3338, lng: 114.2345 },
-          { name: '彩虹站', id: '20003382', lat: 22.3348, lng: 114.2089 }
-        ]
-      },
-      {
-        uid: 'gmb-101M-1', category: 'minibus', company: '新界專線小巴', code: '101M',
-        orig: '坑口站', dest: '西貢',
-        routeId: 20000181, routeSeq: 1,
-        stops: [
-          { name: '坑口站小巴總站', id: '20000181', lat: 22.3160, lng: 114.2649 },
-          { name: '香港科技大學', id: '20000181', lat: 22.3364, lng: 114.2634 },
-          { name: '白沙灣', id: '20000181', lat: 22.3645, lng: 114.2546 },
-          { name: '西貢總站', id: '20003382', lat: 22.3815, lng: 114.2722 }
-        ]
       }
     ];
 
 
-    // ---- INITIALIZATION (KMB + CITYBUS + MTR) ----
+    // ---- INITIALIZATION (KMB + CITYBUS + ALL HK GMB) ----
     async function initData() {
-      allRoutes = [...builtInRoutes];
       renderSavedRoutes();
+      renderMtrList();
 
 
       try {
-        const [kmbRoutesRes, kmbStopsRes, ctbRoutesRes] = await Promise.all([
+        const [kmbRoutesRes, kmbStopsRes, ctbRoutesRes, gmbListRes] = await Promise.all([
           fetch('https://data.etabus.gov.hk/v1/transport/kmb/route/'),
           fetch('https://data.etabus.gov.hk/v1/transport/kmb/stop'),
-          fetch('https://rt.data.gov.hk/v2/transport/citybus/route/CTB')
+          fetch('https://rt.data.gov.hk/v2/transport/citybus/route/CTB'),
+          fetch('https://data.etagmb.gov.hk/route/')
         ]);
 
 
         const kmbRoutesJson = await kmbRoutesRes.json();
         const kmbStopsJson = await kmbStopsRes.json();
         const ctbRoutesJson = await ctbRoutesRes.json();
+        const gmbListJson = await gmbListRes.json();
 
 
         (kmbStopsJson.data || []).forEach(s => {
@@ -709,7 +757,27 @@
         }));
 
 
-        allRoutes = [...builtInRoutes, ...kmbRoutes, ...ctbRoutes];
+        // Expand all Hong Kong Green Minibus routes (HKI, KLN, NT)
+        const gmbRoutes = [];
+        const regions = gmbListJson.data?.routes || {};
+        const regionNames = { HKI: '港島專線小巴', KLN: '九龍專線小巴', NT: '新界專線小巴' };
+        Object.keys(regions).forEach(reg => {
+          (regions[reg] || []).forEach(code => {
+            gmbRoutes.push({
+              uid: `gmb-${reg}-${code}`,
+              category: 'minibus',
+              provider: 'gmb',
+              region: reg,
+              company: regionNames[reg] || '專線小巴',
+              code: code.toUpperCase(),
+              orig: '點擊查看起點及方向',
+              dest: '點擊查看終點站'
+            });
+          });
+        });
+
+
+        roadRoutes = [...kmbRoutes, ...ctbRoutes, ...gmbRoutes];
         renderSearchResults();
         renderSmartKeyboard();
       } catch (e) {
@@ -720,7 +788,7 @@
     }
 
 
-    // ---- SMART DYNAMIC KEYBOARD ----
+    // ---- CITYBUS-STYLE SPLIT KEYBOARD ----
     function showKeyboard() {
       document.getElementById('smart-keyboard').classList.add('visible');
       renderSmartKeyboard();
@@ -760,16 +828,16 @@
 
 
     function getFilteredPool() {
-      return allRoutes.filter(r => currentFilter === 'all' || r.category === currentFilter);
+      return roadRoutes.filter(r => currentFilter === 'all' || r.category === currentFilter);
     }
 
 
     function renderSmartKeyboard() {
-      const grid = document.getElementById('kb-grid');
+      const numGrid = document.getElementById('kb-numpad');
+      const alphaGrid = document.getElementById('kb-alpha');
       const pool = getFilteredPool();
 
 
-      // Calculate which NEXT characters are valid given the current prefix searchQuery
       const allowedNextChars = new Set();
       pool.forEach(r => {
         if (r.code.startsWith(searchQuery)) {
@@ -779,18 +847,26 @@
       });
 
 
-      let html = '';
-      KB_CHARS.forEach(ch => {
-        const disabled = !allowedNextChars.has(ch) ? 'disabled' : '';
-        html += `<button class="kb-key" ${disabled} onclick="pressKey('${ch}')">${ch}</button>`;
+      // Left Numpad: 1-9, Clear, 0, Backspace
+      let numHtml = '';
+      NUM_KEYS.slice(0, 9).forEach(ch => {
+        const dis = !allowedNextChars.has(ch) ? 'disabled' : '';
+        numHtml += `<button class="kb-key" ${dis} onclick="pressKey('${ch}')">${ch}</button>`;
       });
+      numHtml += `<button class="kb-key clear-key" onclick="clearSearch()">清除</button>`;
+      const dis0 = !allowedNextChars.has('0') ? 'disabled' : '';
+      numHtml += `<button class="kb-key" ${dis0} onclick="pressKey('0')">0</button>`;
+      numHtml += `<button class="kb-key action-key" onclick="pressBackspace()">⌫</button>`;
+      numGrid.innerHTML = numHtml;
 
 
-      html += `<button class="kb-key clear-key" onclick="clearSearch()">清除</button>`;
-      html += `<button class="kb-key action-key" onclick="pressBackspace()">⌫ 刪除</button>`;
-
-
-      grid.innerHTML = html;
+      // Right Alphabet Grid
+      let alphaHtml = '';
+      ALPHA_KEYS.forEach(ch => {
+        const dis = !allowedNextChars.has(ch) ? 'disabled' : '';
+        alphaHtml += `<button class="kb-key" ${dis} onclick="pressKey('${ch}')">${ch}</button>`;
+      });
+      alphaGrid.innerHTML = alphaHtml;
     }
 
 
@@ -805,6 +881,7 @@
         renderSearchResults();
         renderSmartKeyboard();
       }
+      if (tab === 'mtr') renderMtrList();
     }
 
 
@@ -831,6 +908,7 @@
       localStorage.setItem('hk_saved_routes', JSON.stringify(savedRoutes));
       renderSavedRoutes();
       renderSearchResults();
+      renderMtrList();
       updateDetailStar();
     }
 
@@ -847,22 +925,29 @@
 
 
     // ---- RENDER LISTS ----
+    function getBadgeStyle(route) {
+      if (route.category === 'train' && route.color) return `style="background:${route.color};color:#fff;"`;
+      return '';
+    }
+
+
     function getBadgeClass(route) {
+      if (route.category === 'train') return '';
       if (route.provider === 'ctb') return 'bg-ctb';
       if (route.category === 'bus') return 'bg-kmb';
-      if (route.category === 'minibus') return 'bg-gmb';
-      return 'bg-mtr';
+      return 'bg-gmb';
     }
 
 
     function buildRouteCardHtml(route) {
       const saved = isRouteSaved(route.uid);
       const safeRouteStr = JSON.stringify(route).replace(/'/g, "&apos;");
+      const peakBadge = route.badgeNote ? `<span class="peak-badge">${route.badgeNote}</span>` : '';
       return `
         <div class="route-card" onclick='openRouteDetail(${safeRouteStr})'>
-          <div class="route-badge ${getBadgeClass(route)}">${route.code}</div>
+          <div class="route-badge ${getBadgeClass(route)}" ${getBadgeStyle(route)}>${route.code}</div>
           <div class="route-info">
-            <div class="company-tag">${route.company}</div>
+            <div class="company-tag">${route.company} ${peakBadge}</div>
             <div class="route-dest">往 ${route.dest}</div>
             <div class="route-orig">由 ${route.orig} 開出</div>
           </div>
@@ -875,23 +960,26 @@
     function renderSavedRoutes() {
       const el = document.getElementById('saved-list');
       if (savedRoutes.length === 0) {
-        el.innerHTML = `<div class="status-box">暫未有收藏路線<br/>請前往底部「搜尋」分頁搜尋並按 ★ 收藏</div>`;
+        el.innerHTML = `<div class="status-box">暫未有收藏路線<br/>請前往底部「搜尋」或「港鐵」分頁按 ★ 收藏</div>`;
         return;
       }
       el.innerHTML = savedRoutes.map(buildRouteCardHtml).join('');
     }
 
 
+    function renderMtrList() {
+      document.getElementById('mtr-list').innerHTML = mtrRoutes.map(buildRouteCardHtml).join('');
+    }
+
+
     function renderSearchResults() {
       const el = document.getElementById('search-results');
       const filtered = getFilteredPool().filter(r => r.code.startsWith(searchQuery));
-
-
       if (filtered.length === 0) {
         el.innerHTML = `<div class="status-box">找不到以「${searchQuery}」開首的路線</div>`;
         return;
       }
-      el.innerHTML = filtered.slice(0, 60).map(buildRouteCardHtml).join('');
+      el.innerHTML = filtered.slice(0, 80).map(buildRouteCardHtml).join('');
     }
 
 
@@ -953,11 +1041,37 @@
           const res = await fetch(`https://rt.data.gov.hk/v2/transport/citybus/route-stop/CTB/${route.code}/outbound`);
           const json = await res.json();
           const rawStops = json.data || [];
-          const resolved = await Promise.all(rawStops.map(async item => {
+          stops = await Promise.all(rawStops.map(async item => {
             const info = await fetchCtbStopInfo(item.stop);
             return { seq: item.seq, id: item.stop, name: info.name, lat: info.lat, lng: info.lng };
           }));
-          stops = resolved;
+        } else if (route.provider === 'gmb') {
+          // Dynamically fetch full route details & stop coordinates from data.etagmb.gov.hk
+          const infoRes = await fetch(`https://data.etagmb.gov.hk/route/${route.region}/${route.code}`);
+          const infoJson = await infoRes.json();
+          const detail = infoJson.data && infoJson.data[0];
+          if (detail) {
+            route.routeId = detail.route_id;
+            route.routeSeq = 1;
+            const dir = detail.directions && detail.directions[0];
+            if (dir) {
+              document.getElementById('detail-route-title').textContent = `${route.code} 往 ${dir.dest_tc}`;
+              document.getElementById('detail-route-sub').textContent = `${route.company} · 由 ${dir.orig_tc} 開出`;
+            }
+            const rsRes = await fetch(`https://data.etagmb.gov.hk/route-stop/${detail.route_id}/1`);
+            const rsJson = await rsRes.json();
+            const rawStops = rsJson.data?.route_stops || [];
+            stops = await Promise.all(rawStops.map(async item => {
+              try {
+                const sRes = await fetch(`https://data.etagmb.gov.hk/stop/${item.stop_id}`);
+                const sJson = await sRes.json();
+                const coord = sJson.data?.coordinates?.wgs84 || {};
+                return { seq: item.stop_seq, id: item.stop_id, name: item.name_tc, lat: coord.latitude, lng: coord.longitude };
+              } catch (e) {
+                return { seq: item.stop_seq, id: item.stop_id, name: item.name_tc, lat: null, lng: null };
+              }
+            }));
+          }
         } else {
           stops = (route.stops || []).map((s, i) => ({ ...s, seq: i + 1 }));
         }
@@ -977,18 +1091,19 @@
     }
 
 
-    function drawRouteOnMap(stops, route) {
+    // Draw street-following polyline via OSRM for Bus/Minibus; straight polyline for MTR
+    async function drawRouteOnMap(stops, route) {
       routeMapLayer.clearLayers();
-      const color = route.provider === 'ctb' ? '#d49b00' : (route.category === 'bus' ? '#e60012' : (route.category === 'minibus' ? '#1e8e3e' : '#0055a5'));
-      const latlngs = stops.filter(s => s.lat && s.lng && !isNaN(s.lat)).map(s => [s.lat, s.lng]);
+      const color = route.category === 'train'
+        ? (route.color || '#0055a5')
+        : (route.provider === 'ctb' ? '#d49b00' : (route.category === 'bus' ? '#e60012' : '#1e8e3e'));
 
 
-      if (latlngs.length > 0) {
-        const line = L.polyline(latlngs, { color, weight: 4, opacity: 0.85 }).addTo(routeMapLayer);
-        routeMap.fitBounds(line.getBounds(), { padding: [24, 24] });
-      }
+      const validStops = stops.filter(s => s.lat && s.lng && !isNaN(s.lat));
+      const latlngs = validStops.map(s => [s.lat, s.lng]);
 
 
+      // Plot stop markers first
       stops.forEach((stop, idx) => {
         if (!stop.lat || !stop.lng || isNaN(stop.lat)) return;
         const m = L.circleMarker([stop.lat, stop.lng], {
@@ -1003,6 +1118,48 @@
           }
         });
       });
+
+
+      const badge = document.getElementById('routing-badge');
+      if (latlngs.length === 0) return;
+
+
+      // For MTR: draw direct line immediately
+      if (route.category === 'train') {
+        badge.style.display = 'none';
+        const line = L.polyline(latlngs, { color, weight: 5, opacity: 0.9 }).addTo(routeMapLayer);
+        routeMap.fitBounds(line.getBounds(), { padding: [24, 24] });
+        return;
+      }
+
+
+      // For Bus & Minibus: try OSRM street routing (downsample if >25 waypoints)
+      badge.style.display = 'block';
+      badge.textContent = '正在繪製街道走線...';
+      try {
+        let wp = validStops;
+        if (wp.length > 25) {
+          const step = Math.ceil(wp.length / 24);
+          wp = wp.filter((_, i) => i === 0 || i === wp.length - 1 || i % step === 0);
+        }
+        const coordStr = wp.map(s => `${s.lng},${s.lat}`).join(';');
+        const osrmRes = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`);
+        const osrmJson = await osrmRes.json();
+        const coords = osrmJson.routes?.[0]?.geometry?.coordinates;
+        if (coords && coords.length > 0) {
+          const streetLatLngs = coords.map(c => [c[1], c[0]]);
+          const streetLine = L.polyline(streetLatLngs, { color, weight: 4.5, opacity: 0.85 }).addTo(routeMapLayer);
+          routeMap.fitBounds(streetLine.getBounds(), { padding: [24, 24] });
+          badge.style.display = 'none';
+          return;
+        }
+      } catch (e) {}
+
+
+      // Fallback straight line if OSRM unavailable
+      badge.style.display = 'none';
+      const fallbackLine = L.polyline(latlngs, { color, weight: 4, opacity: 0.75, dashArray: '6,6' }).addTo(routeMapLayer);
+      routeMap.fitBounds(fallbackLine.getBounds(), { padding: [24, 24] });
     }
 
 
@@ -1065,14 +1222,14 @@
             return `<div class="eta-line"><span class="eta-rmk">${i.rmk_tc || '實時班次'}</span><span class="eta-time">${mins <= 0 ? '即將到達' : mins + ' 分鐘'}</span></div>`;
           }).join('');
         } else if (route.category === 'minibus') {
-          const res = await fetch(`https://data.etagmb.gov.hk/eta/stop/${stop.id}`);
+          const res = await fetch(`https://data.etagmb.gov.hk/eta/route-stop/${route.routeId}/${route.routeSeq || 1}/${stop.seq}`);
           const json = await res.json();
-          const matched = (json.data || []).find(r => r.enabled && r.eta && r.eta.length > 0);
-          if (!matched) {
+          const list = json.data?.eta || [];
+          if (list.length === 0) {
             panel.innerHTML = '暫時未有小巴班次預報';
             return;
           }
-          panel.innerHTML = matched.eta.slice(0, 3).map(e => {
+          panel.innerHTML = list.slice(0, 3).map(e => {
             return `<div class="eta-line"><span class="eta-rmk">${e.remarks_tc || '正常班次'}</span><span class="eta-time">${e.diff <= 0 ? '即將到達' : e.diff + ' 分鐘'}</span></div>`;
           }).join('');
         } else if (route.category === 'train') {
