@@ -13,10 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - name: Install mdbtools
         run: sudo apt-get update && sudo apt-get install -y mdbtools
-
       - name: Build fares.json
         env:
           TD_BUS_MDB_URL: "https://static.data.gov.hk/td/routes-and-fares/ROUTE_BUS.mdb"
@@ -24,30 +22,13 @@ jobs:
           TD_BUS_SEC_MDB_URL: "https://static.data.gov.hk/td/routes-and-fares/FARE_BUS.mdb"
           TD_GMB_SEC_MDB_URL: "https://static.data.gov.hk/td/routes-and-fares/FARE_GMB.mdb"
         run: python3 scripts/build_fares.py
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Build and validate fares index
-        env:
-          FARES_INPUT: "data/fares.json"
-          FARES_OUTPUT: "data/fares-index.json"
-          FARES_REPORT: "data/fares-report.json"
-        run: node scripts/build-fare-index.mjs
-
-      - name: Verify non-empty index
-        run: node -e "const fs = require('fs'); const d = JSON.parse(fs.readFileSync('data/fares-index.json', 'utf8')); if (!d.routes || Object.keys(d.routes).length === 0) process.exit(1);"
-
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/fares.json data/fares-index.json data/fares-report.json
-          git diff --cached --quiet || git commit -m "chore: update TD fares data and index"
+          git add data/fares.json
+          git diff --cached --quiet || git commit -m "chore: update TD fares data"
           git push
-
       - name: Inspect MDB schemas (debug)
         run: |
           for u in "$TD_BUS_SEC_MDB_URL" "$TD_GMB_SEC_MDB_URL"; do
