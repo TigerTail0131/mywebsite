@@ -10,10 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT_FARES = ROOT / "data" / "fares.json"
 OVERRIDES_PATH = ROOT / "data" / "timetables.override.json"
 
-# Confirm exact filenames from data.gov.hk "Routes and fares of public transport"
 SOURCES = {
-    "bus": os.environ.get("TD_BUS_MDB_URL", "https://static.data.gov.hk/td/routes-and-fares/FARE_BUS.mdb"),
-    "gmb": os.environ.get("TD_GMB_MDB_URL", "https://static.data.gov.hk/td/routes-and-fares/FARE_GMB.mdb"),
+    "bus": os.environ.get("TD_BUS_MDB_URL", "https://static.data.gov.hk/td/routes-and-fares/ROUTE_BUS.mdb"),
+    "gmb": os.environ.get("TD_GMB_MDB_URL", "https://static.data.gov.hk/td/routes-and-fares/ROUTE_GMB.mdb"),
 }
 
 
