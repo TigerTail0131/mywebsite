@@ -886,16 +886,26 @@
       ) || null;
     }
 
-    function getStopFareLabel(route, stopSeq) {
-      const entry = findRouteFareEntry(route);
-      if (!entry) return '未有分段資料';
-      if (Array.isArray(entry.sections) && entry.sections.length > 0 && Number.isFinite(stopSeq)) {
-        const hit = entry.sections.find(s => Number(s.stopSeq) >= Number(stopSeq));
-        if (hit && typeof hit.fare === 'number') return `$${hit.fare.toFixed(1)}`;
-      }
-      if (typeof entry.fullFare === 'number') return `$${entry.fullFare.toFixed(1)}`;
-      return '未有分段資料';
+    function getSectionFareInfo(kind, routeCode, stopSeq, routeId = null) {
+  const entry = findRouteFareEntry(kind, routeCode, routeId);
+  if (!entry) return { fare: null, isSection: false, fullFare: null };
+
+  const fullFare = typeof entry.fullFare === "number" ? entry.fullFare : null;
+  const sections = Array.isArray(entry.sections) ? entry.sections : [];
+
+  let activeSection = null;
+  for (const s of sections) {
+    if (Number(s.stopSeq) <= Number(stopSeq) && typeof s.fare === "number") {
+      activeSection = s;
     }
+  }
+
+  if (activeSection && (fullFare === null || activeSection.fare < fullFare)) {
+    return { fare: activeSection.fare, isSection: true, fullFare };
+  }
+  return { fare: fullFare, isSection: false, fullFare };
+}
+
 
     function getTimetableOverride(routeCode) {
       const upper = String(routeCode || '').toUpperCase();
