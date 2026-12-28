@@ -403,6 +403,20 @@
     }
     .stop-row.expanded .stop-seq { background: #0b57d0; color: #fff; }
     .stop-name { font-size: 15px; font-weight: 600; color: #222; flex: 1; min-width: 0; }
+    .stop-fare {
+      font-size: 11px;
+      font-weight: 700;
+      color: #374151;
+      background: #f3f4f6;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .stop-fare.is-section {
+      color: #166534;
+      background: #dcfce7;
+    }
     .stop-save-btn {
       background: transparent;
       border: none;
@@ -538,7 +552,9 @@
     }
     .trip-stop-row.is-origin .trip-seq { background: #0b57d0; color: #fff; }
     .trip-stop-name { font-size: 14px; font-weight: 600; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .trip-stop-time { font-size: 13px; font-weight: 700; color: #0b57d0; white-space: nowrap; }
+    .trip-stop-meta { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .trip-stop-fare { font-size: 12px; color: #555; }
+    .trip-stop-time { font-size: 13px; font-weight: 700; color: #0b57d0; }
     .trip-stop-row.before-origin .trip-stop-time { color: #888; }
 
     .verified-banner {
@@ -549,6 +565,16 @@
       border-radius: 10px;
       font-size: 13px;
       font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .meta-banner {
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      color: #374151;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
       margin-bottom: 10px;
     }
     .tt-card {
@@ -778,7 +804,9 @@
       }
     };
 
-    let timetableOverridesFromFile = {};
+    let FARE_DB = { source: '', bus: {}, gmb: {}, timetableOverrides: {} };
+    let fareDbLoaded = false;
+
     const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
     const memoryPolylineCache = {};
 
@@ -829,16 +857,88 @@
       }
     }
 
-    async function loadTimetableOverrides() {
-      const json = await safeFetchJson('./data/timetables.json', 5000);
-      if (json && typeof json.timetableOverrides === 'object') {
-        timetableOverridesFromFile = json.timetableOverrides;
+    async function loadFareDb() {
+      const json = await safeFetchJson('./data/fares.json', 8000);
+      if (json) {
+        FARE_DB = {
+          source: json.source || '運輸署資料',
+          bus: json.bus || {},
+          gmb: json.gmb || {},
+          timetableOverrides: json.timetableOverrides || {}
+        };
+        fareDbLoaded = true;
       }
+    }
+
+    function findRouteFareEntry(route) {
+      if (!route) return null;
+      const kind = route.category === 'minibus' ? 'gmb' : 'bus';
+      const bucket = FARE_DB[kind] || {};
+      const code = String(route.code || '').trim().toUpperCase();
+      const candidates = [
+        route.fareRouteId,
+        route.routeId,
+        `${route.provider || ''}:${code}`,
+        code
+      ].filter(Boolean);
+
+      for (const key of candidates) {
+        if (bucket[key]) return bucket[key];
+      }
+      return Object.values(bucket).find(
+        entry => String(entry?.route || '').trim().toUpperCase() === code
+      ) || null;
+    }
+
+    function getSectionFareInfo(route, stopSeq) {
+      const entry = findRouteFareEntry(route);
+      if (!entry) return { fare: null, isSection: false, fullFare: null, band: null };
+
+      const seq = Number(stopSeq);
+      const fullFare = typeof entry.fullFare === 'number' ? entry.fullFare : null;
+      const sections = Array.isArray(entry.sections) ? entry.sections : [];
+
+      let activeBand = null;
+
+      for (const s of sections) {
+        if (typeof s.fromSeq === 'number' && typeof s.toSeq === 'number' && typeof s.fare === 'number') {
+          if (seq >= s.fromSeq && seq <= s.toSeq) {
+            activeBand = s;
+            break;
+          }
+        }
+      }
+
+      if (!activeBand) {
+        for (const s of sections) {
+          const checkpoint = typeof s.fromSeq === 'number' ? s.fromSeq : Number(s.stopSeq);
+          if (!Number.isNaN(checkpoint) && checkpoint <= seq && typeof s.fare === 'number') {
+            activeBand = s;
+          }
+        }
+      }
+
+      if (activeBand && typeof activeBand.fare === 'number') {
+        const isSection = fullFare === null || activeBand.fare < fullFare;
+        return { fare: activeBand.fare, isSection, fullFare, band: activeBand };
+      }
+
+      return { fare: fullFare, isSection: false, fullFare, band: null };
+    }
+
+    function getStopFareMeta(route, stopSeq) {
+      const info = getSectionFareInfo(route, stopSeq);
+      if (info.fare === null) return { label: '未有分段資料', isSection: false };
+      if (info.isSection) {
+        const suffix = info.fullFare !== null ? ` / 全程 $${info.fullFare.toFixed(1)}` : '';
+        return { label: `分段 $${info.fare.toFixed(1)}${suffix}`, isSection: true };
+      }
+      return { label: `全程 $${info.fare.toFixed(1)}`, isSection: false };
     }
 
     function getTimetableOverride(routeCode) {
       const upper = String(routeCode || '').toUpperCase();
-      const fileOverride = timetableOverridesFromFile?.[upper];
+      const fileOverride = FARE_DB.timetableOverrides?.[upper];
       const localOverride = TIMETABLE_OVERRIDES[upper];
       if (!fileOverride && !localOverride) return null;
       if (fileOverride && localOverride) {
@@ -860,7 +960,7 @@
       renderSavedRoutes();
       renderSavedStations();
       renderSmartKeyboard();
-      loadTimetableOverrides();
+      loadFareDb();
 
       const cached = readCache('hk_routes_bundle_v5');
       if (cached) {
@@ -1363,19 +1463,28 @@
           const diff = Math.round(cum[i] * scale - originCum);
           const timeLabel = isOrigin ? '起點' : (isBefore ? `-${Math.abs(diff)} 分鐘` : `${diff} 分鐘`);
           const cls = isOrigin ? 'is-origin' : (isBefore ? 'before-origin' : '');
+          const fareMeta = getStopFareMeta(r, s.seq);
           return `
             <div class="trip-stop-row ${cls}" onclick="setTripOrigin(${i})">
               <div class="trip-stop-left">
                 <div class="trip-seq">${s.seq}</div>
                 <div class="trip-stop-name">${s.name}</div>
               </div>
-              <div class="trip-stop-time">${timeLabel}</div>
+              <div class="trip-stop-meta">
+                <span class="trip-stop-fare">${fareMeta.label}</span>
+                <div class="trip-stop-time">${timeLabel}</div>
+              </div>
             </div>
           `;
         }).join('');
       } else {
         hint.style.display = 'none';
         const override = getTimetableOverride(r.code);
+        const fareEntry = findRouteFareEntry(r);
+        const metaBanner = fareDbLoaded && fareEntry
+          ? `<div class="meta-banner">車費來源：${FARE_DB.source || '運輸署資料'}</div>`
+          : `<div class="meta-banner">尚未載入本地 fares.json 分段車費檔</div>`;
+
         const verifiedHtml = override?.verified
           ? `<div class="verified-banner"><span>✓ ${override.verifiedLabel || '已核實'}</span></div>`
           : '';
@@ -1410,7 +1519,7 @@
         else if (r.hasKmb || r.provider === 'kmb') officialUrl = `https://search.kmb.hk/KMBWebSite/?action=routesearch&lang=tc&route=${encodeURIComponent(r.code)}`;
         else if (r.provider === 'ctb') officialUrl = 'https://www.citybus.com.hk/tc/';
 
-        body.innerHTML = `${verifiedHtml}${groupsHtml}<a class="official-link-btn" href="${officialUrl}" target="_blank" rel="noopener noreferrer">香港巴士大典 / 官方資料 ↗</a>`;
+        body.innerHTML = `${metaBanner}${verifiedHtml}${groupsHtml}<a class="official-link-btn" href="${officialUrl}" target="_blank" rel="noopener noreferrer">香港巴士大典 / 官方資料 ↗</a>`;
       }
     }
 
@@ -1439,6 +1548,7 @@
 
     async function openRouteDetail(route) {
       hideKeyboard();
+      if (!fareDbLoaded) await loadFareDb();
       if (route.provider === 'gmb' && !route.gmbLoaded) await enrichGmbRoute(route);
       currentDetailRoute = route;
       currentLoadedStops = [];
@@ -1554,6 +1664,8 @@
       const el = document.getElementById('stops-list');
       el.innerHTML = stops.map((stop, idx) => {
         const safeStop = JSON.stringify(stop).replace(/'/g, "&apos;");
+        const fareMeta = getStopFareMeta(currentDetailRoute, stop.seq);
+        const fareBadge = `<span class="stop-fare ${fareMeta.isSection ? 'is-section' : ''}">${fareMeta.label}</span>`;
         const key = buildStationKey(currentDetailRoute, stop);
         const saved = isStationSaved(key);
         return `
@@ -1561,6 +1673,7 @@
             <div class="stop-row-top">
               <div class="stop-seq">${stop.seq}</div>
               <div class="stop-name">${stop.name}</div>
+              ${fareBadge}
               <button class="stop-save-btn ${saved ? 'saved' : ''}" onclick='toggleSaveStation(currentDetailRoute, ${safeStop}, event)' title="收藏車站">★</button>
             </div>
             <div class="stop-eta-panel" id="eta-panel-${idx}">載入中...</div>
