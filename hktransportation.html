@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+
 <html lang="zh-HK">
 <head>
   <meta charset="UTF-8" />
@@ -10,660 +11,660 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; -webkit-tap-highlight-color: transparent; }
     body, html { height: 100%; width: 100%; overflow: hidden; background: #f5f6f8; color: #222; }
 
-    .app-container {
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      height: 100dvh;
-      width: 100vw;
-      position: relative;
-      overflow: hidden;
-    }
+.app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  width: 100vw;
+  position: relative;
+  overflow: hidden;
+}
 
-    .pages-wrap {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      overflow: hidden;
-    }
+.pages-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
 
-    .page {
-      flex: 1;
-      min-height: 0;
-      display: none;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .page.active { display: flex; }
+.page {
+  flex: 1;
+  min-height: 0;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+.page.active { display: flex; }
 
-    .header {
-      background: #fff;
-      padding: 14px 16px;
-      border-bottom: 1px solid #e5e7eb;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-shrink: 0;
-      z-index: 10;
-    }
-    .header h1 { font-size: 18px; font-weight: 700; color: #111; }
+.header {
+  background: #fff;
+  padding: 14px 16px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  z-index: 10;
+}
+.header h1 { font-size: 18px; font-weight: 700; color: #111; }
 
-    .list-scroll {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      padding: 10px 12px 24px;
-      -webkit-overflow-scrolling: touch;
-    }
+.list-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px 24px;
+  -webkit-overflow-scrolling: touch;
+}
 
-    /* Search & Filter Bar */
-    .search-section {
-      background: #fff;
-      padding: 12px 14px;
-      border-bottom: 1px solid #e5e7eb;
-      flex-shrink: 0;
-    }
-    .search-input-wrap {
-      display: flex;
-      align-items: center;
-      background: #f1f3f4;
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-      cursor: pointer;
-    }
-    .search-input-wrap input {
-      border: none;
-      background: transparent;
-      width: 100%;
-      font-size: 17px;
-      font-weight: 700;
-      outline: none;
-      margin-left: 8px;
-      color: #111;
-      cursor: pointer;
-      text-transform: uppercase;
-    }
-    .clear-search-btn {
-      background: #c5c9d0;
-      border: none;
-      border-radius: 50%;
-      width: 24px;
-      height: 24px;
-      font-size: 13px;
-      color: #fff;
-      cursor: pointer;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .filter-row {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-    }
-    .filter-chip {
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 13px;
-      font-weight: 600;
-      border: 1px solid #ddd;
-      background: #fff;
-      color: #555;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .filter-chip.active {
-      background: #0b57d0;
-      color: #fff;
-      border-color: #0b57d0;
-    }
+/* Search & Filter Bar */
+.search-section {
+  background: #fff;
+  padding: 12px 14px;
+  border-bottom: 1px solid #e5e7eb;
+  flex-shrink: 0;
+}
+.search-input-wrap {
+  display: flex;
+  align-items: center;
+  background: #f1f3f4;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+.search-input-wrap input {
+  border: none;
+  background: transparent;
+  width: 100%;
+  font-size: 17px;
+  font-weight: 700;
+  outline: none;
+  margin-left: 8px;
+  color: #111;
+  cursor: pointer;
+  text-transform: uppercase;
+}
+.clear-search-btn {
+  background: #c5c9d0;
+  border: none;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+  color: #fff;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.filter-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.filter-chip {
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #555;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.filter-chip.active {
+  background: #0b57d0;
+  color: #fff;
+  border-color: #0b57d0;
+}
 
-    /* Split Keyboard */
-    .smart-keyboard {
-      background: #d8dde3;
-      padding: 10px 8px 12px;
-      border-top: 1px solid #bfc6cf;
-      box-shadow: 0 -4px 16px rgba(0,0,0,0.12);
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      flex-shrink: 0;
-      z-index: 1400;
-    }
-    .smart-keyboard.visible { display: flex; }
-    .kb-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0 4px;
-      font-size: 12px;
-      color: #333;
-      font-weight: 700;
-    }
-    .kb-hide-btn {
-      background: #fff;
-      border: 1px solid #aaa;
-      border-radius: 6px;
-      padding: 4px 12px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #222;
-      cursor: pointer;
-    }
-    .kb-split {
-      display: flex;
-      gap: 10px;
-      height: 240px;
-      align-items: stretch;
-    }
-    .kb-numpad {
-      width: 66%;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: repeat(4, 1fr);
-      gap: 6px;
-    }
-    .kb-alpha {
-      width: 34%;
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-      overflow-y: auto;
-      padding-right: 2px;
-      align-content: start;
-    }
-    .kb-alpha-empty {
-      grid-column: 1 / -1;
-      text-align: center;
-      color: #666;
-      font-size: 12px;
-      padding: 18px 6px;
-    }
-    .kb-key {
-      background: #fff;
-      border: none;
-      border-radius: 10px;
-      font-size: 24px;
-      font-weight: 800;
-      color: #111;
-      box-shadow: 0 2px 3px rgba(0,0,0,0.16);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .kb-alpha .kb-key { height: 50px; font-size: 20px; }
-    .kb-key:active:not(:disabled) { background: #dbeafe; color: #0b57d0; }
-    .kb-key:disabled { background: #eceef2; color: #c2c6cd; box-shadow: none; cursor: not-allowed; }
-    .kb-key.action-key { background: #cbd5e1; color: #111; font-size: 20px; }
-    .kb-key.clear-key { background: #fee2e2; color: #b91c1c; font-size: 16px; }
+/* Split Keyboard */
+.smart-keyboard {
+  background: #d8dde3;
+  padding: 10px 8px 12px;
+  border-top: 1px solid #bfc6cf;
+  box-shadow: 0 -4px 16px rgba(0,0,0,0.12);
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+  z-index: 1400;
+}
+.smart-keyboard.visible { display: flex; }
+.kb-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 4px;
+  font-size: 12px;
+  color: #333;
+  font-weight: 700;
+}
+.kb-hide-btn {
+  background: #fff;
+  border: 1px solid #aaa;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #222;
+  cursor: pointer;
+}
+.kb-split {
+  display: flex;
+  gap: 10px;
+  height: 240px;
+  align-items: stretch;
+}
+.kb-numpad {
+  width: 66%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 6px;
+}
+.kb-alpha {
+  width: 34%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  overflow-y: auto;
+  padding-right: 2px;
+  align-content: start;
+}
+.kb-alpha-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #666;
+  font-size: 12px;
+  padding: 18px 6px;
+}
+.kb-key {
+  background: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 24px;
+  font-weight: 800;
+  color: #111;
+  box-shadow: 0 2px 3px rgba(0,0,0,0.16);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kb-alpha .kb-key { height: 50px; font-size: 20px; }
+.kb-key:active:not(:disabled) { background: #dbeafe; color: #0b57d0; }
+.kb-key:disabled { background: #eceef2; color: #c2c6cd; box-shadow: none; cursor: not-allowed; }
+.kb-key.action-key { background: #cbd5e1; color: #111; font-size: 20px; }
+.kb-key.clear-key { background: #fee2e2; color: #b91c1c; font-size: 16px; }
 
-    /* Route Row Card */
-    .route-card {
-      background: #fff;
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-      cursor: pointer;
-    }
-    .route-card:active { background: #f8f9fa; }
-    .route-badge {
-      font-weight: 800;
-      font-size: 15px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      color: #fff;
-      min-width: 72px;
-      text-align: center;
-      margin-right: 12px;
-    }
-    .bg-kmb { background: #e60012; }
-    .bg-ctb { background: #f4b400; color: #111; }
-    .bg-joint { background: linear-gradient(135deg, #e60012 50%, #f4b400 50%); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
-    .bg-gmb { background: #1e8e3e; }
-    .route-info { flex: 1; min-width: 0; }
-    .company-tag {
-      font-size: 11px;
-      font-weight: 600;
-      color: #666;
-      margin-bottom: 2px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .tag-pill {
-      padding: 1px 6px;
-      border-radius: 4px;
-      font-size: 10px;
-      font-weight: 700;
-    }
-    .pill-special { background: #e0e7ff; color: #3730a3; border: 1px solid #818cf8; }
-    .pill-verified { background: #dcfce7; color: #166534; border: 1px solid #4ade80; }
-    .route-dest {
-      font-size: 15px;
-      font-weight: 700;
-      color: #111;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .route-orig { font-size: 12px; color: #777; margin-top: 2px; }
-    .star-btn {
-      background: transparent;
-      border: none;
-      font-size: 22px;
-      cursor: pointer;
-      padding: 4px 6px;
-      color: #ccc;
-    }
-    .star-btn.saved { color: #fbbc04; }
+/* Route Row Card */
+.route-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  cursor: pointer;
+}
+.route-card:active { background: #f8f9fa; }
+.route-badge {
+  font-weight: 800;
+  font-size: 15px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: #fff;
+  min-width: 72px;
+  text-align: center;
+  margin-right: 12px;
+}
+.bg-kmb { background: #e60012; }
+.bg-ctb { background: #f4b400; color: #111; }
+.bg-joint { background: linear-gradient(135deg, #e60012 50%, #f4b400 50%); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
+.bg-gmb { background: #1e8e3e; }
+.route-info { flex: 1; min-width: 0; }
+.company-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: #666;
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tag-pill {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.pill-special { background: #e0e7ff; color: #3730a3; border: 1px solid #818cf8; }
+.pill-verified { background: #dcfce7; color: #166534; border: 1px solid #4ade80; }
+.route-dest {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.route-orig { font-size: 12px; color: #777; margin-top: 2px; }
+.star-btn {
+  background: transparent;
+  border: none;
+  font-size: 22px;
+  cursor: pointer;
+  padding: 4px 6px;
+  color: #ccc;
+}
+.star-btn.saved { color: #fbbc04; }
 
-    /* Saved Station Cards */
-    .station-card {
-      background: #fff;
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-      cursor: pointer;
-    }
-    .station-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .station-title { font-size: 15px; font-weight: 700; color: #111; }
-    .station-sub { font-size: 12px; color: #666; margin-top: 2px; }
-    .station-eta-box {
-      margin-top: 10px;
-      padding: 8px 10px;
-      background: #eef4ff;
-      border-radius: 8px;
-      font-size: 13px;
-      color: #0b57d0;
-      display: none;
-    }
-    .station-card.expanded .station-eta-box { display: block; }
+/* Saved Station Cards */
+.station-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  cursor: pointer;
+}
+.station-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.station-title { font-size: 15px; font-weight: 700; color: #111; }
+.station-sub { font-size: 12px; color: #666; margin-top: 2px; }
+.station-eta-box {
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: #eef4ff;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #0b57d0;
+  display: none;
+}
+.station-card.expanded .station-eta-box { display: block; }
 
-    .status-box {
-      text-align: center;
-      padding: 32px 20px;
-      color: #777;
-      font-size: 14px;
-      line-height: 1.6;
-    }
+.status-box {
+  text-align: center;
+  padding: 32px 20px;
+  color: #777;
+  font-size: 14px;
+  line-height: 1.6;
+}
 
-    /* Route Detail View */
-    #detail-overlay {
-      position: fixed;
-      inset: 0;
-      background: #fff;
-      z-index: 2000;
-      display: none;
-      flex-direction: column;
-    }
-    #detail-overlay.active { display: flex; }
+/* Route Detail View */
+#detail-overlay {
+  position: fixed;
+  inset: 0;
+  background: #fff;
+  z-index: 2000;
+  display: none;
+  flex-direction: column;
+}
+#detail-overlay.active { display: flex; }
 
-    .detail-header {
-      background: #fff;
-      padding: 10px 10px;
-      border-bottom: 1px solid #e5e7eb;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-      z-index: 10;
-    }
-    .header-icon-btn {
-      background: #f1f3f4;
-      border: none;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      font-size: 17px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #222;
-      flex-shrink: 0;
-    }
-    .header-icon-btn:active { background: #e2e8f0; }
-    .header-icon-btn.saved { color: #fbbc04; }
-    .detail-title-wrap { flex: 1; min-width: 0; padding: 0 4px; }
-    .detail-title { font-size: 15px; font-weight: 800; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .detail-sub { font-size: 11px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.detail-header {
+  background: #fff;
+  padding: 10px 10px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+.header-icon-btn {
+  background: #f1f3f4;
+  border: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 17px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #222;
+  flex-shrink: 0;
+}
+.header-icon-btn:active { background: #e2e8f0; }
+.header-icon-btn.saved { color: #fbbc04; }
+.detail-title-wrap { flex: 1; min-width: 0; padding: 0 4px; }
+.detail-title { font-size: 15px; font-weight: 800; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.detail-sub { font-size: 11px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .map-half {
-      height: 42vh;
-      width: 100%;
-      position: relative;
-      border-bottom: 2px solid #e5e7eb;
-      flex-shrink: 0;
-    }
-    #route-map { height: 100%; width: 100%; }
-    .recenter-btn {
-      position: absolute;
-      bottom: 12px;
-      right: 12px;
-      z-index: 1000;
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      border: 1px solid #d1d5db;
-      background: #fff;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.16);
-      font-size: 18px;
-      font-weight: 700;
-      color: #111;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .recenter-btn:active { background: #f3f4f6; }
+.map-half {
+  height: 42vh;
+  width: 100%;
+  position: relative;
+  border-bottom: 2px solid #e5e7eb;
+  flex-shrink: 0;
+}
+#route-map { height: 100%; width: 100%; }
+.recenter-btn {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  z-index: 1000;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.16);
+  font-size: 18px;
+  font-weight: 700;
+  color: #111;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.recenter-btn:active { background: #f3f4f6; }
 
-    .stops-half {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      background: #fff;
-      padding: 6px 0 32px;
-    }
-    .stop-row {
-      border-bottom: 1px solid #f0f0f0;
-      padding: 12px 16px;
-      cursor: pointer;
-    }
-    .stop-row.expanded { background: #f8fbff; }
-    .stop-row-top { display: flex; align-items: center; gap: 10px; }
-    .stop-seq {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: #e8eaed;
-      color: #333;
-      font-size: 12px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .stop-row.expanded .stop-seq { background: #0b57d0; color: #fff; }
-    .stop-name { font-size: 15px; font-weight: 600; color: #222; flex: 1; min-width: 0; }
-    .stop-fare {
-      font-size: 11px;
-      font-weight: 700;
-      color: #374151;
-      background: #f3f4f6;
-      padding: 2px 7px;
-      border-radius: 6px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .stop-fare.is-section {
-      color: #166534;
-      background: #dcfce7;
-    }
-    .stop-save-btn {
-      background: transparent;
-      border: none;
-      font-size: 19px;
-      color: #ccc;
-      cursor: pointer;
-      padding: 0 2px;
-      flex-shrink: 0;
-    }
-    .stop-save-btn.saved { color: #fbbc04; }
-    .stop-eta-panel {
-      margin-top: 8px;
-      margin-left: 34px;
-      padding: 8px 10px;
-      background: #eef4ff;
-      border-radius: 8px;
-      font-size: 13px;
-      color: #0b57d0;
-      display: none;
-    }
-    .stop-row.expanded .stop-eta-panel { display: block; }
-    .eta-line { display: flex; justify-content: space-between; padding: 3px 0; }
-    .eta-rmk { color: #555; font-size: 12px; }
-    .eta-time { font-weight: 700; }
-    .passing-btn {
-      margin-top: 8px;
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid #93c5fd;
-      background: #fff;
-      color: #0b57d0;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .passing-btn:active { background: #dbeafe; }
+.stops-half {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: #fff;
+  padding: 6px 0 32px;
+}
+.stop-row {
+  border-bottom: 1px solid #f0f0f0;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+.stop-row.expanded { background: #f8fbff; }
+.stop-row-top { display: flex; align-items: center; gap: 10px; }
+.stop-seq {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e8eaed;
+  color: #333;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.stop-row.expanded .stop-seq { background: #0b57d0; color: #fff; }
+.stop-name { font-size: 15px; font-weight: 600; color: #222; flex: 1; min-width: 0; }
+.stop-fare {
+  font-size: 11px;
+  font-weight: 700;
+  color: #374151;
+  background: #f3f4f6;
+  padding: 2px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.stop-fare.is-section {
+  color: #166534;
+  background: #dcfce7;
+}
+.stop-save-btn {
+  background: transparent;
+  border: none;
+  font-size: 19px;
+  color: #ccc;
+  cursor: pointer;
+  padding: 0 2px;
+  flex-shrink: 0;
+}
+.stop-save-btn.saved { color: #fbbc04; }
+.stop-eta-panel {
+  margin-top: 8px;
+  margin-left: 34px;
+  padding: 8px 10px;
+  background: #eef4ff;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #0b57d0;
+  display: none;
+}
+.stop-row.expanded .stop-eta-panel { display: block; }
+.eta-line { display: flex; justify-content: space-between; padding: 3px 0; }
+.eta-rmk { color: #555; font-size: 12px; }
+.eta-time { font-weight: 700; }
+.passing-btn {
+  margin-top: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #93c5fd;
+  background: #fff;
+  color: #0b57d0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.passing-btn:active { background: #dbeafe; }
 
-    /* Modal */
-    #info-modal-backdrop, #passing-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.45);
-      z-index: 3000;
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-    }
-    #passing-modal-backdrop { z-index: 3500; }
-    #info-modal-backdrop.active, #passing-modal-backdrop.active { display: flex; }
+/* Modal */
+#info-modal-backdrop, #passing-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 3000;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+#passing-modal-backdrop { z-index: 3500; }
+#info-modal-backdrop.active, #passing-modal-backdrop.active { display: flex; }
 
-    .info-modal {
-      width: 100%;
-      max-width: 640px;
-      height: 84vh;
-      background: #fff;
-      border-radius: 18px 18px 0 0;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    #passing-modal-backdrop .info-modal { height: 75vh; }
-    .info-modal-header {
-      padding: 14px 16px;
-      border-bottom: 1px solid #e5e7eb;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-shrink: 0;
-    }
-    .info-modal-title { font-size: 16px; font-weight: 800; color: #111; }
-    .info-modal-close {
-      background: #f1f3f4;
-      border: none;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      font-size: 16px;
-      cursor: pointer;
-    }
-    .info-tabs {
-      display: flex;
-      border-bottom: 1px solid #e5e7eb;
-      background: #fafafa;
-      flex-shrink: 0;
-    }
-    .info-tab {
-      flex: 1;
-      padding: 12px;
-      border: none;
-      background: transparent;
-      font-size: 14px;
-      font-weight: 700;
-      color: #666;
-      border-bottom: 3px solid transparent;
-      cursor: pointer;
-    }
-    .info-tab.active {
-      color: #0b57d0;
-      border-bottom-color: #0b57d0;
-      background: #fff;
-    }
-    .info-hint {
-      padding: 8px 16px;
-      background: #f0f4ff;
-      color: #1e40af;
-      font-size: 12px;
-      font-weight: 600;
-      flex-shrink: 0;
-    }
-    .info-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px 16px 24px;
-    }
+.info-modal {
+  width: 100%;
+  max-width: 640px;
+  height: 84vh;
+  background: #fff;
+  border-radius: 18px 18px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#passing-modal-backdrop .info-modal { height: 75vh; }
+.info-modal-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.info-modal-title { font-size: 16px; font-weight: 800; color: #111; }
+.info-modal-close {
+  background: #f1f3f4;
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 16px;
+  cursor: pointer;
+}
+.info-tabs {
+  display: flex;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fafafa;
+  flex-shrink: 0;
+}
+.info-tab {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 700;
+  color: #666;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+.info-tab.active {
+  color: #0b57d0;
+  border-bottom-color: #0b57d0;
+  background: #fff;
+}
+.info-hint {
+  padding: 8px 16px;
+  background: #f0f4ff;
+  color: #1e40af;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.info-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 16px 24px;
+}
 
-    .trip-stop-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 11px 10px;
-      border-bottom: 1px solid #f1f3f4;
-      border-radius: 8px;
-      cursor: pointer;
-      gap: 10px;
-    }
-    .trip-stop-row.before-origin { opacity: 0.35; }
-    .trip-stop-row.is-origin { background: #e8f0fe; border: 1px solid #93c5fd; opacity: 1; }
-    .trip-stop-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-    .trip-seq {
-      width: 24px; height: 24px; border-radius: 50%; background: #e5e7eb; color: #333;
-      font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .trip-stop-row.is-origin .trip-seq { background: #0b57d0; color: #fff; }
-    .trip-stop-name { font-size: 14px; font-weight: 600; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .trip-stop-meta { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-    .trip-stop-fare { font-size: 12px; color: #555; }
-    .trip-stop-time { font-size: 13px; font-weight: 700; color: #0b57d0; }
-    .trip-stop-row.before-origin .trip-stop-time { color: #888; }
+.trip-stop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 10px;
+  border-bottom: 1px solid #f1f3f4;
+  border-radius: 8px;
+  cursor: pointer;
+  gap: 10px;
+}
+.trip-stop-row.before-origin { opacity: 0.35; }
+.trip-stop-row.is-origin { background: #e8f0fe; border: 1px solid #93c5fd; opacity: 1; }
+.trip-stop-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.trip-seq {
+  width: 24px; height: 24px; border-radius: 50%; background: #e5e7eb; color: #333;
+  font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.trip-stop-row.is-origin .trip-seq { background: #0b57d0; color: #fff; }
+.trip-stop-name { font-size: 14px; font-weight: 600; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trip-stop-meta { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.trip-stop-fare { font-size: 12px; color: #555; }
+.trip-stop-time { font-size: 13px; font-weight: 700; color: #0b57d0; }
+.trip-stop-row.before-origin .trip-stop-time { color: #888; }
 
-    .verified-banner {
-      background: #dcfce7;
-      border: 1px solid #4ade80;
-      color: #166534;
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-    .meta-banner {
-      background: #f3f4f6;
-      border: 1px solid #e5e7eb;
-      color: #374151;
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-      margin-bottom: 10px;
-    }
-    .tt-card {
-      background: #f8fafc;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 10px;
-    }
-    .tt-day-title {
-      font-size: 14px;
-      font-weight: 800;
-      color: #111;
-      margin-bottom: 8px;
-      padding-bottom: 4px;
-      border-bottom: 2px solid #0b57d0;
-      display: inline-block;
-    }
-    .tt-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 8px 0;
-      border-bottom: 1px solid #e5e7eb;
-      font-size: 13px;
-      gap: 8px;
-    }
-    .tt-row:last-child { border-bottom: none; }
-    .tt-freq { font-weight: 700; color: #0b57d0; white-space: nowrap; text-align: right; }
-    .tt-note {
-      font-size: 12px;
-      color: #555;
-      line-height: 1.5;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid #e5e7eb;
-    }
-    .official-link-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      margin-top: 10px;
-      padding: 12px;
-      border-radius: 10px;
-      background: #111827;
-      color: #fff;
-      font-size: 14px;
-      font-weight: 700;
-      text-decoration: none;
-    }
+.verified-banner {
+  background: #dcfce7;
+  border: 1px solid #4ade80;
+  color: #166534;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.meta-banner {
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  color: #374151;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.tt-card {
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+.tt-day-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #111;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid #0b57d0;
+  display: inline-block;
+}
+.tt-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 13px;
+  gap: 8px;
+}
+.tt-row:last-child { border-bottom: none; }
+.tt-freq { font-weight: 700; color: #0b57d0; white-space: nowrap; text-align: right; }
+.tt-note {
+  font-size: 12px;
+  color: #555;
+  line-height: 1.5;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e5e7eb;
+}
+.official-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #111827;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
 
-    .passing-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 8px;
-      border-bottom: 1px solid #f1f3f4;
-      gap: 10px;
-    }
-    .passing-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .passing-dest { font-size: 13px; font-weight: 700; color: #111; }
-    .passing-op { font-size: 11px; color: #666; }
-    .passing-eta { font-size: 13px; font-weight: 800; color: #0b57d0; white-space: nowrap; }
+.passing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 8px;
+  border-bottom: 1px solid #f1f3f4;
+  gap: 10px;
+}
+.passing-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.passing-dest { font-size: 13px; font-weight: 700; color: #111; }
+.passing-op { font-size: 11px; color: #666; }
+.passing-eta { font-size: 13px; font-weight: 800; color: #0b57d0; white-space: nowrap; }
 
-    /* Bottom Navigation */
-    .bottom-nav {
-      height: 64px;
-      background: #fff;
-      border-top: 1px solid #e5e7eb;
-      display: flex;
-      flex-shrink: 0;
-      z-index: 1500;
-    }
-    .nav-item {
-      flex: 1;
-      border: none;
-      background: transparent;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      font-weight: 600;
-      color: #777;
-      cursor: pointer;
-      gap: 4px;
-    }
-    .nav-item .nav-icon { font-size: 20px; }
-    .nav-item.active { color: #0b57d0; }
+/* Bottom Navigation */
+.bottom-nav {
+  height: 64px;
+  background: #fff;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  flex-shrink: 0;
+  z-index: 1500;
+}
+.nav-item {
+  flex: 1;
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #777;
+  cursor: pointer;
+  gap: 4px;
+}
+.nav-item .nav-icon { font-size: 20px; }
+.nav-item.active { color: #0b57d0; }
   </style>
 </head>
 <body>
@@ -676,59 +677,60 @@
         <div class="list-scroll" id="saved-routes-list"></div>
       </div>
 
-      <!-- PAGE 2: 車站 -->
-      <div id="page-stations" class="page">
-        <div class="header"><h1>車站</h1></div>
-        <div class="list-scroll" id="saved-stations-list"></div>
-      </div>
+  <!-- PAGE 2: 車站 -->
+  <div id="page-stations" class="page">
+    <div class="header"><h1>車站</h1></div>
+    <div class="list-scroll" id="saved-stations-list"></div>
+  </div>
 
-      <!-- PAGE 3: 搜尋 -->
-      <div id="page-search" class="page">
-        <div class="search-section">
-          <div class="search-input-wrap" onclick="showKeyboard()">
-            <span>🔍</span>
-            <input type="text" id="search-input" readonly placeholder="搜尋路線" />
-            <button class="clear-search-btn" id="clear-search-btn" onclick="clearSearch(event)">✕</button>
-          </div>
-          <div class="filter-row">
-            <button class="filter-chip active" data-filter="all" onclick="setFilter('all', this)">全部</button>
-            <button class="filter-chip" data-filter="bus" onclick="setFilter('bus', this)">巴士</button>
-            <button class="filter-chip" data-filter="minibus" onclick="setFilter('minibus', this)">小巴</button>
-          </div>
-        </div>
-        <div class="list-scroll" id="search-results">
-          <div class="status-box">載入中...</div>
-        </div>
+  <!-- PAGE 3: 搜尋 -->
+  <div id="page-search" class="page">
+    <div class="search-section">
+      <div class="search-input-wrap" onclick="showKeyboard()">
+        <span>🔍</span>
+        <input type="text" id="search-input" readonly placeholder="搜尋路線" />
+        <button class="clear-search-btn" id="clear-search-btn" onclick="clearSearch(event)">✕</button>
+      </div>
+      <div class="filter-row">
+        <button class="filter-chip active" data-filter="all" onclick="setFilter('all', this)">全部</button>
+        <button class="filter-chip" data-filter="bus" onclick="setFilter('bus', this)">巴士</button>
+        <button class="filter-chip" data-filter="minibus" onclick="setFilter('minibus', this)">小巴</button>
       </div>
     </div>
-
-    <!-- Split Keyboard -->
-    <div class="smart-keyboard" id="smart-keyboard">
-      <div class="kb-header">
-        <span>數字 / 字母</span>
-        <button class="kb-hide-btn" onclick="hideKeyboard()">收起 ⌄</button>
-      </div>
-      <div class="kb-split">
-        <div class="kb-numpad" id="kb-numpad"></div>
-        <div class="kb-alpha" id="kb-alpha"></div>
-      </div>
+    <div class="list-scroll" id="search-results">
+      <div class="status-box">載入中...</div>
     </div>
+  </div>
+</div>
 
-    <!-- Bottom Navigation -->
-    <nav class="bottom-nav">
-      <button class="nav-item active" onclick="switchTab('routes', this)">
-        <span class="nav-icon">🚌</span><span>路線</span>
-      </button>
-      <button class="nav-item" onclick="switchTab('stations', this)">
-        <span class="nav-icon">🚏</span><span>車站</span>
-      </button>
-      <button class="nav-item" onclick="switchTab('search', this)">
-        <span class="nav-icon">🔍</span><span>搜尋</span>
-      </button>
-    </nav>
+<!-- Split Keyboard -->
+<div class="smart-keyboard" id="smart-keyboard">
+  <div class="kb-header">
+    <span>數字 / 字母</span>
+    <button class="kb-hide-btn" onclick="hideKeyboard()">收起 ⌄</button>
+  </div>
+  <div class="kb-split">
+    <div class="kb-numpad" id="kb-numpad"></div>
+    <div class="kb-alpha" id="kb-alpha"></div>
+  </div>
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="switchTab('routes', this)">
+    <span class="nav-icon">🚌</span><span>路線</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('stations', this)">
+    <span class="nav-icon">🚏</span><span>車站</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('search', this)">
+    <span class="nav-icon">🔍</span><span>搜尋</span>
+  </button>
+</nav>
   </div>
 
   <!-- Split-Screen Route Detail Overlay -->
+
   <div id="detail-overlay">
     <div class="detail-header">
       <button class="header-icon-btn" onclick="closeDetail()" title="返回">←</button>
@@ -748,6 +750,7 @@
   </div>
 
   <!-- Trip Time & Timetable Modal -->
+
   <div id="info-modal-backdrop" onclick="closeInfoModal()">
     <div class="info-modal" onclick="event.stopPropagation()">
       <div class="info-modal-header">
@@ -764,6 +767,7 @@
   </div>
 
   <!-- Passing Routes at Station Modal -->
+
   <div id="passing-modal-backdrop" onclick="closePassingModal()">
     <div class="info-modal" onclick="event.stopPropagation()">
       <div class="info-modal-header">
@@ -776,7 +780,6 @@
   </div>
 
   <script>
-    // ---- VERIFIED TIMETABLE OVERRIDES ----
     const TIMETABLE_OVERRIDES = {
       '790': {
         verified: true,
@@ -805,11 +808,14 @@
       }
     };
 
+
     let FARE_DB = { source: '', bus: {}, gmb: {}, timetableOverrides: {} };
     let fareDbLoaded = false;
 
+
     const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
     const memoryPolylineCache = {};
+
 
     function readCache(key) {
       try {
@@ -823,6 +829,7 @@
     function writeCache(key, data) {
       try { localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data })); } catch (e) {}
     }
+
 
     let currentFilter = 'all';
     let searchQuery = '';
@@ -841,8 +848,10 @@
     let currentBounds = null;
     let gmbEnrichRunning = false;
 
+
     const NUM_KEYS = ['1','2','3','4','5','6','7','8','9','0'];
     const ALPHA_KEYS = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+
 
     async function safeFetchJson(url) {
       try {
@@ -852,9 +861,10 @@
       } catch (e) { return null; }
     }
 
+
     async function loadFareDb() {
       try {
-        const res = await fetch('./data/fares.json', { cache: 'no-store' });
+        const res = await fetch(`./data/fares.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         FARE_DB = {
@@ -869,64 +879,72 @@
       }
     }
 
+
     function findRouteFareEntry(route) {
       if (!route) return null;
       const kind = route.category === 'minibus' ? 'gmb' : 'bus';
       const bucket = FARE_DB[kind] || {};
-      const code = String(route.code || '').toUpperCase();
+      const code = String(route.code || '').trim().toUpperCase();
       const candidates = [
         route.fareRouteId,
         route.routeId,
-        route.uid,
         `${route.provider || ''}:${code}`,
         code
       ].filter(Boolean);
+
 
       for (const key of candidates) {
         if (bucket[key]) return bucket[key];
       }
       return Object.values(bucket).find(
-        entry => String(entry?.route || '').toUpperCase() === code
+        entry => String(entry?.route || '').trim().toUpperCase() === code
       ) || null;
     }
 
-    function getSectionFareInfo(kind, routeCode, stopSeq, routeId = null) {
-  const entry = findRouteFareEntry(kind, routeCode, routeId);
-  if (!entry) return { fare: null, isSection: false, fullFare: null, band: null };
 
-  const seq = Number(stopSeq);
-  const fullFare = typeof entry.fullFare === "number" ? entry.fullFare : null;
-  const sections = Array.isArray(entry.sections) ? entry.sections : [];
+    function getSectionFareInfo(route, stopSeq) {
+      const entry = findRouteFareEntry(route);
+      if (!entry) return { fare: null, isSection: false, fullFare: null, band: null };
 
-  let activeBand = null;
 
-  // 1. Exact range match if fromSeq/toSeq exist
-  for (const s of sections) {
-    if (typeof s.fromSeq === "number" && typeof s.toSeq === "number") {
-      if (seq >= s.fromSeq && seq <= s.toSeq) {
-        activeBand = s;
-        break;
+      const seq = Number(stopSeq);
+      const fullFare = typeof entry.fullFare === 'number' ? entry.fullFare : null;
+      const sections = Array.isArray(entry.sections) ? entry.sections : [];
+
+
+      let activeBand = null;
+
+
+      // 1. Range band match (compressed sections from build_fares.py)
+      for (const s of sections) {
+        if (typeof s.fromSeq === 'number' && typeof s.toSeq === 'number' && typeof s.fare === 'number') {
+          if (seq >= s.fromSeq && seq <= s.toSeq) {
+            activeBand = s;
+            break;
+          }
+        }
       }
-    }
-  }
 
-  // 2. Fallback: latest checkpoint <= seq
-  if (!activeBand) {
-    for (const s of sections) {
-      const checkpoint = typeof s.fromSeq === "number" ? s.fromSeq : Number(s.stopSeq);
-      if (checkpoint <= seq && typeof s.fare === "number") {
-        activeBand = s;
+
+      // 2. Fallback: latest checkpoint <= stopSeq
+      if (!activeBand) {
+        for (const s of sections) {
+          const checkpoint = typeof s.fromSeq === 'number' ? s.fromSeq : Number(s.stopSeq);
+          if (!Number.isNaN(checkpoint) && checkpoint <= seq && typeof s.fare === 'number') {
+            activeBand = s;
+          }
+        }
       }
+
+
+      if (activeBand && typeof activeBand.fare === 'number') {
+        const isSection = fullFare === null || activeBand.fare < fullFare;
+        return { fare: activeBand.fare, isSection, fullFare, band: activeBand };
+      }
+
+
+      return { fare: fullFare, isSection: false, fullFare, band: null };
     }
-  }
-
-  if (activeBand && typeof activeBand.fare === "number") {
-    const isSection = fullFare === null || activeBand.fare < fullFare;
-    return { fare: activeBand.fare, isSection, fullFare, band: activeBand };
-  }
-
-  return { fare: fullFare, isSection: false, fullFare, band: null };
-}
 
 
     function getStopFareMeta(route, stopSeq) {
@@ -938,6 +956,7 @@
       }
       return { label: `全程 $${info.fare.toFixed(1)}`, isSection: false };
     }
+
 
     function getTimetableOverride(routeCode) {
       const upper = String(routeCode || '').toUpperCase();
@@ -955,15 +974,18 @@
       return fileOverride || localOverride;
     }
 
+
     function normalizeTerminus(name) {
       return String(name || '').replace(/[\s()（）]/g, '').replace(/(總站|巴士總站|碼頭|站)$/, '');
     }
+
 
     async function initData() {
       renderSavedRoutes();
       renderSavedStations();
       renderSmartKeyboard();
-      await loadFareDb();
+      loadFareDb(); // Non-blocking so route list renders immediately
+
 
       const cached = readCache('hk_routes_bundle_v5');
       if (cached) {
@@ -976,6 +998,7 @@
         return;
       }
 
+
       const [kmbRoutesJson, kmbStopsJson, ctbRoutesJson, gmbListJson] = await Promise.all([
         safeFetchJson('https://data.etabus.gov.hk/v1/transport/kmb/route/'),
         safeFetchJson('https://data.etabus.gov.hk/v1/transport/kmb/stop'),
@@ -983,12 +1006,14 @@
         safeFetchJson('https://data.etagmb.gov.hk/route/')
       ]);
 
+
       kmbStopNameToIds = {};
       (kmbStopsJson?.data || []).forEach(s => {
         kmbStopsMap[s.stop] = { name: s.name_tc, lat: parseFloat(s.lat), lng: parseFloat(s.long) };
         if (!kmbStopNameToIds[s.name_tc]) kmbStopNameToIds[s.name_tc] = [];
         kmbStopNameToIds[s.name_tc].push(s.stop);
       });
+
 
       const kmbList = (kmbRoutesJson?.data || []).map(r => ({
         provider: 'kmb',
@@ -1000,6 +1025,7 @@
         dest: r.dest_tc
       }));
 
+
       const ctbList = [];
       (ctbRoutesJson?.data || []).forEach(r => {
         const code = String(r.route || '').toUpperCase();
@@ -1007,8 +1033,10 @@
         ctbList.push({ provider: 'ctb', code, bound: 'inbound', boundShort: 'I', serviceType: '1', orig: r.dest_tc, dest: r.orig_tc });
       });
 
+
       const mergedBusRoutes = [];
       const usedCtbIdx = new Set();
+
 
       kmbList.forEach(k => {
         const kOrig = normalizeTerminus(k.orig);
@@ -1021,6 +1049,7 @@
           const revDir = kOrig === cDest && kDest === cOrig && k.boundShort !== c.boundShort;
           return sameDir || revDir;
         });
+
 
         const isJoint = matchIdx >= 0;
         if (isJoint) usedCtbIdx.add(matchIdx);
@@ -1043,6 +1072,7 @@
         });
       });
 
+
       ctbList.forEach((c, idx) => {
         if (usedCtbIdx.has(idx)) return;
         mergedBusRoutes.push({
@@ -1061,6 +1091,7 @@
           dest: c.dest
         });
       });
+
 
       const gmbRoutes = [];
       const regions = gmbListJson?.data?.routes || {};
@@ -1083,12 +1114,14 @@
         });
       });
 
+
       roadRoutes = [...mergedBusRoutes, ...gmbRoutes];
       writeCache('hk_routes_bundle_v5', { kmbStopsMap, kmbStopNameToIds, roadRoutes });
       renderSearchResults();
       renderSmartKeyboard();
       enrichMissingGmbTermini();
     }
+
 
     async function enrichGmbRoute(route) {
       if (!route || route.provider !== 'gmb') return route;
@@ -1112,6 +1145,7 @@
       return route;
     }
 
+
     async function enrichMissingGmbTermini() {
       if (gmbEnrichRunning) return;
       gmbEnrichRunning = true;
@@ -1129,6 +1163,7 @@
       }
       gmbEnrichRunning = false;
     }
+
 
     // ---- KEYBOARD ----
     function showKeyboard() { document.getElementById('smart-keyboard').classList.add('visible'); renderSmartKeyboard(); }
@@ -1168,11 +1203,13 @@
       numHtml += `<button class="kb-key action-key" onclick="pressBackspace()">⌫</button>`;
       numGrid.innerHTML = numHtml;
 
+
       const visAlpha = ALPHA_KEYS.filter(ch => allowed.has(ch));
       alphaGrid.innerHTML = visAlpha.length === 0
         ? `<div class="kb-alpha-empty">無</div>`
         : visAlpha.map(ch => `<button class="kb-key" onclick="pressKey('${ch}')">${ch}</button>`).join('');
     }
+
 
     // ---- TABS & FILTER ----
     function switchTab(tab, btn) {
@@ -1193,6 +1230,7 @@
       updateSearchUI();
     }
 
+
     // ---- SAVED ROUTES & STATIONS ----
     function isRouteSaved(uid) { return savedRoutes.some(r => r.uid === uid); }
     function toggleSaveRoute(route, event) {
@@ -1210,6 +1248,7 @@
       if (!currentDetailRoute) return;
       document.getElementById('detail-star-btn').classList.toggle('saved', isRouteSaved(currentDetailRoute.uid));
     }
+
 
     function buildStationKey(route, stop) { return `${route.uid}__${stop.seq}__${stop.id || stop.name}`; }
     function isStationSaved(key) { return savedStations.some(s => s.key === key); }
@@ -1232,6 +1271,7 @@
       renderSavedStations();
       if (currentLoadedStops.length > 0) renderStopsList(currentLoadedStops);
     }
+
 
     async function fetchStationEtaLines(item) {
       if (item.category === 'bus') {
@@ -1264,6 +1304,7 @@
       return '無班次';
     }
 
+
     async function toggleSavedStationEta(idx) {
       const card = document.getElementById(`saved-station-${idx}`);
       const box = document.getElementById(`saved-station-eta-${idx}`);
@@ -1274,6 +1315,7 @@
       box.innerHTML = '載入中...';
       box.innerHTML = await fetchStationEtaLines(savedStations[idx]);
     }
+
 
     function renderSavedStations() {
       const el = document.getElementById('saved-stations-list');
@@ -1292,7 +1334,7 @@
       `).join('');
     }
 
-    // ---- OTHER PASSING BUSES AT STATION MODAL ----
+
     function openPassingModal(stopName, stopId, currentRouteCode, event) {
       if (event) event.stopPropagation();
       document.getElementById('passing-modal-title').textContent = `${stopName} · 其他途經巴士`;
@@ -1303,9 +1345,11 @@
     }
     function closePassingModal() { document.getElementById('passing-modal-backdrop').classList.remove('active'); }
 
+
     async function loadOtherPassingBuses(stopName, stopId, currentRouteCode, body) {
       const stopIds = new Set(kmbStopNameToIds[stopName] || []);
       if (stopId) stopIds.add(stopId);
+
 
       const mapByKey = new Map();
       for (const id of stopIds) {
@@ -1323,6 +1367,7 @@
         });
       }
 
+
       if (stopId) {
         const ctbJson = await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/${stopId}/`);
         (ctbJson?.data || []).forEach(item => {
@@ -1338,11 +1383,13 @@
         });
       }
 
+
       const list = Array.from(mapByKey.values()).sort((a, b) => a.mins - b.mins);
       if (list.length === 0) {
         body.innerHTML = `<div class="status-box">暫時未有其他途經巴士之實時班次</div>`;
         return;
       }
+
 
       body.innerHTML = list.map(r => {
         const badgeClass = r.op === '城巴' ? 'bg-ctb' : 'bg-kmb';
@@ -1361,6 +1408,7 @@
         `;
       }).join('');
     }
+
 
     // ---- RENDER LISTS ----
     function getBadgeClass(route) {
@@ -1400,6 +1448,7 @@
       el.innerHTML = filtered.length === 0 ? `<div class="status-box">無結果</div>` : filtered.slice(0, 80).map(buildRouteCardHtml).join('');
     }
 
+
     function reverseCurrentRoute() {
       const r = currentDetailRoute;
       if (!r) return;
@@ -1412,6 +1461,7 @@
         openRouteDetail({ ...r, routeSeq: nextSeq, uid: `gmb-${r.region}-${r.code}-${nextSeq}`, gmbLoaded: false });
       }
     }
+
 
     // ---- TRIP TIME & TIMETABLE MODAL ----
     function openInfoModal() {
@@ -1429,6 +1479,7 @@
     }
     function setTripOrigin(idx) { tripOriginIdx = idx; renderInfoModalContent(); }
 
+
     function getDistanceKm(lat1, lon1, lat2, lon2) {
       if (!lat1 || !lon1 || !lat2 || !lon2 || isNaN(lat1) || isNaN(lat2)) return null;
       const R = 6371;
@@ -1438,11 +1489,13 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+
     function renderInfoModalContent() {
       const r = currentDetailRoute;
       const body = document.getElementById('info-body');
       const hint = document.getElementById('info-hint');
       if (!r) return;
+
 
       if (activeInfoTab === 'trip') {
         hint.style.display = 'block';
@@ -1458,6 +1511,7 @@
         const override = getTimetableOverride(r.code);
         const scale = (override?.journeyMinutes && cum[cum.length - 1] > 0 && originIdx === 0) ? override.journeyMinutes / cum[cum.length - 1] : 1;
         const originCum = cum[originIdx] * scale;
+
 
         body.innerHTML = stops.map((s, i) => {
           const isBefore = i < originIdx;
@@ -1487,9 +1541,11 @@
           ? `<div class="meta-banner">車費來源：${FARE_DB.source || '運輸署資料'}</div>`
           : `<div class="meta-banner">尚未載入本地 fares.json 分段車費檔</div>`;
 
+
         const verifiedHtml = override?.verified
           ? `<div class="verified-banner"><span>✓ ${override.verifiedLabel || '已核實'}</span></div>`
           : '';
+
 
         let groupsHtml = '';
         if (override?.timetable?.groups?.length) {
@@ -1516,14 +1572,17 @@
           `;
         }
 
+
         let officialUrl = 'https://hkbus.fandom.com/wiki/%E9%A6%96%E9%A0%81';
         if (r.code === '790') officialUrl = 'https://hkbus.fandom.com/wiki/%E5%9F%8E%E5%B7%B4790%E7%B7%9A';
         else if (r.hasKmb || r.provider === 'kmb') officialUrl = `https://search.kmb.hk/KMBWebSite/?action=routesearch&lang=tc&route=${encodeURIComponent(r.code)}`;
         else if (r.provider === 'ctb') officialUrl = 'https://www.citybus.com.hk/tc/';
 
+
         body.innerHTML = `${metaBanner}${verifiedHtml}${groupsHtml}<a class="official-link-btn" href="${officialUrl}" target="_blank" rel="noopener noreferrer">香港巴士大典 / 官方資料 ↗</a>`;
       }
     }
+
 
     // ---- SPLIT-SCREEN ROUTE DETAIL & OSM MAP ----
     function initRouteMap() {
@@ -1539,6 +1598,7 @@
     }
     function recenterRouteMap() { if (routeMap && currentBounds) routeMap.fitBounds(currentBounds, { padding: [24, 24] }); }
 
+
     async function fetchCtbStopInfo(stopId) {
       if (ctbStopsCache[stopId]) return ctbStopsCache[stopId];
       const json = await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/stop/${stopId}`);
@@ -1548,8 +1608,10 @@
       return info;
     }
 
+
     async function openRouteDetail(route) {
       hideKeyboard();
+      if (!fareDbLoaded) await loadFareDb();
       if (route.provider === 'gmb' && !route.gmbLoaded) await enrichGmbRoute(route);
       currentDetailRoute = route;
       currentLoadedStops = [];
@@ -1558,15 +1620,19 @@
       document.getElementById('detail-route-sub').textContent = `${route.company} · 由 ${route.orig || '起點'}`;
       updateDetailStar();
 
+
       document.getElementById('detail-overlay').classList.add('active');
       initRouteMap();
       routeMapLayer.clearLayers();
 
+
       const stopsEl = document.getElementById('stops-list');
       stopsEl.innerHTML = `<div class="status-box">載入中...</div>`;
 
+
       const stopCacheKey = `hk_stops_v5_${route.uid}`;
       let stops = readCache(stopCacheKey);
+
 
       if (!stops) {
         if (route.category === 'bus') {
@@ -1609,12 +1675,15 @@
         if (stops && stops.length > 0) writeCache(stopCacheKey, stops);
       }
 
+
       if (!stops || stops.length === 0) { stopsEl.innerHTML = `<div class="status-box">無車站資料</div>`; return; }
+
 
       currentLoadedStops = stops;
       drawRouteOnMap(stops, route);
       renderStopsList(stops);
     }
+
 
     function closeDetail() {
       document.getElementById('detail-overlay').classList.remove('active');
@@ -1622,11 +1691,13 @@
       closePassingModal();
     }
 
+
     async function drawRouteOnMap(stops, route) {
       routeMapLayer.clearLayers();
       const color = route.provider === 'joint' ? '#c2185b' : (route.provider === 'ctb' ? '#d49b00' : (route.category === 'bus' ? '#e60012' : '#1e8e3e'));
       const validStops = stops.filter(s => s.lat && s.lng && !isNaN(s.lat));
       const latlngs = validStops.map(s => [s.lat, s.lng]);
+
 
       validStops.forEach((stop, idx) => {
         const m = L.circleMarker([stop.lat, stop.lng], { radius: 5, fillColor: '#fff', color, weight: 2.5, fillOpacity: 1 }).addTo(routeMapLayer);
@@ -1635,6 +1706,7 @@
           if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); onStopClick(idx, stop, currentDetailRoute); }
         });
       });
+
 
       if (latlngs.length === 0) return;
       const polyKey = `poly_${route.uid}`;
@@ -1654,12 +1726,14 @@
         }
       }
 
+
       const line = streetLatLngs && streetLatLngs.length > 0
         ? L.polyline(streetLatLngs, { color, weight: 4, opacity: 0.85 }).addTo(routeMapLayer)
         : L.polyline(latlngs, { color, weight: 3.5, opacity: 0.7, dashArray: '5,5' }).addTo(routeMapLayer);
       currentBounds = line.getBounds();
       routeMap.fitBounds(currentBounds, { padding: [24, 24] });
     }
+
 
     function renderStopsList(stops) {
       const el = document.getElementById('stops-list');
@@ -1683,6 +1757,7 @@
       }).join('');
     }
 
+
     async function onStopClick(idx, stop, route) {
       tripOriginIdx = idx;
       document.querySelectorAll('.stop-row').forEach(r => r.classList.remove('expanded'));
@@ -1692,11 +1767,13 @@
       row.classList.add('expanded');
       panel.innerHTML = '載入中...';
 
+
       const etaHtml = await fetchStationEtaLines({
         category: route.category, provider: route.provider, hasKmb: route.hasKmb, hasCtb: route.hasCtb,
         stopId: stop.id, seq: stop.seq, routeCode: route.code, boundShort: route.boundShort,
         serviceType: route.serviceType, routeId: route.routeId, routeSeq: route.routeSeq
       });
+
 
       const safeName = JSON.stringify(stop.name).replace(/'/g, "&apos;");
       const safeId = JSON.stringify(stop.id || '').replace(/'/g, "&apos;");
@@ -1705,10 +1782,13 @@
         ? `<button class="passing-btn" onclick='openPassingModal(${safeName}, ${safeId}, ${safeCode}, event)'>查看其他途經巴士及最近班次</button>`
         : '';
 
+
       panel.innerHTML = `${etaHtml}${btnHtml}`;
     }
 
+
     initData();
   </script>
+
 </body>
 </html>
