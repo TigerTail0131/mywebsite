@@ -29,3 +29,18 @@ jobs:
           git add data/fares.json
           git diff --cached --quiet || git commit -m "chore: update TD fares data"
           git push
+      - name: Inspect MDB schemas (debug)
+        run: |
+          for u in "$TD_BUS_SEC_MDB_URL" "$TD_GMB_SEC_MDB_URL"; do
+            [ -z "$u" ] && continue
+            echo "=== $u ==="
+            curl -fsSL "$u" -o /tmp/sec.mdb || { echo "download failed"; continue; }
+            mdb-tables -1 /tmp/sec.mdb
+            for t in $(mdb-tables -1 /tmp/sec.mdb); do
+              echo "--- $t ---"
+              mdb-export /tmp/sec.mdb "$t" | head -n 2
+            done
+          done
+        env:
+          TD_BUS_SEC_MDB_URL: "https://static.data.gov.hk/td/routes-and-fares/FARE_BUS.mdb"
+          TD_GMB_SEC_MDB_URL: "https://static.data.gov.hk/td/routes-and-fares/FARE_GMB.mdb"
