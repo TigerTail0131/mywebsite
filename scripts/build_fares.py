@@ -142,6 +142,47 @@ def attach_sections(routes: dict, mdb_path: Path) -> None:
     if sec_tbl:
         append_sections_from_table(routes, mdb_path, sec_tbl)
 
+def compress_sections(entries: list[dict]) -> list[dict]:
+    """Combine consecutive stops with the same fare into range bands."""
+    if not entries:
+        return []
+
+    sorted_items = sorted(
+        (
+            (int(item["stopSeq"]), round(float(item["fare"]), 2))
+            for item in entries
+            if item.get("stopSeq") is not None and item.get("fare") is not None
+        ),
+        key=lambda x: x[0],
+    )
+    if not sorted_items:
+        return []
+
+    bands: list[dict] = []
+    start_seq, cur_fare = sorted_items[0]
+    prev_seq = start_seq
+
+    for seq, fare in sorted_items[1:]:
+        if fare == cur_fare and seq <= prev_seq + 1:
+            prev_seq = seq
+            continue
+        bands.append({
+            "fromSeq": start_seq,
+            "toSeq": prev_seq,
+            "stopSeq": start_seq,
+            "fare": cur_fare,
+        })
+        start_seq, cur_fare = seq, fare
+        prev_seq = seq
+
+    bands.append({
+        "fromSeq": start_seq,
+        "toSeq": prev_seq,
+        "stopSeq": start_seq,
+        "fare": cur_fare,
+    })
+    return bands
+
 
 def main() -> None:
     OUT_FARES.parent.mkdir(parents=True, exist_ok=True)
