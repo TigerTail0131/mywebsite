@@ -1,0 +1,362 @@
+[
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1105",
+    "routeId": "1105",
+    "fromSeq": 8,
+    "toSeq": 9,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1117",
+    "routeId": "1117",
+    "fromSeq": 20,
+    "toSeq": 21,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1130",
+    "routeId": "1130",
+    "fromSeq": 15,
+    "toSeq": 15,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1131",
+    "routeId": "1131",
+    "fromSeq": 9,
+    "toSeq": 9,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1144",
+    "routeId": "1144",
+    "fromSeq": 11,
+    "toSeq": 12,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1145",
+    "routeId": "1145",
+    "fromSeq": 13,
+    "toSeq": 13,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1208",
+    "routeId": "1208",
+    "fromSeq": 12,
+    "toSeq": 13,
+    "fare": 1.2
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1208",
+    "routeId": "1208",
+    "fromSeq": 17,
+    "toSeq": 18,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1222",
+    "routeId": "1222",
+    "fromSeq": 8,
+    "toSeq": 8,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1222",
+    "routeId": "1222",
+    "fromSeq": 9,
+    "toSeq": 10,
+    "fare": 1.2
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1223",
+    "routeId": "1223",
+    "fromSeq": 9,
+    "toSeq": 10,
+    "fare": 1.2
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1223",
+    "routeId": "1223",
+    "fromSeq": 14,
+    "toSeq": 14,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1232",
+    "routeId": "1232",
+    "fromSeq": 8,
+    "toSeq": 9,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1232",
+    "routeId": "1232",
+    "fromSeq": 22,
+    "toSeq": 23,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1233",
+    "routeId": "1233",
+    "fromSeq": 9,
+    "toSeq": 9,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1233",
+    "routeId": "1233",
+    "fromSeq": 14,
+    "toSeq": 14,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1234",
+    "routeId": "1234",
+    "fromSeq": 6,
+    "toSeq": 6,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1234",
+    "routeId": "1234",
+    "fromSeq": 15,
+    "toSeq": 16,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1235",
+    "routeId": "1235",
+    "fromSeq": 9,
+    "toSeq": 10,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1236",
+    "routeId": "1236",
+    "fromSeq": 10,
+    "toSeq": 12,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1314",
+    "routeId": "1314",
+    "fromSeq": 9,
+    "toSeq": 9,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:8178",
+    "routeId": "8178",
+    "fromSeq": 6,
+    "toSeq": 7,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:8382",
+    "routeId": "8382",
+    "fromSeq": 7,
+    "toSeq": 8,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:8401",
+    "routeId": "8401",
+    "fromSeq": 7,
+    "toSeq": 8,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:8401",
+    "routeId": "8401",
+    "fromSeq": 10,
+    "toSeq": 11,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:8459",
+    "routeId": "8459",
+    "fromSeq": 24,
+    "toSeq": 25,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:8480",
+    "routeId": "8480",
+    "fromSeq": 12,
+    "toSeq": 13,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:8494",
+    "routeId": "8494",
+    "fromSeq": 10,
+    "toSeq": 11,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:8708",
+    "routeId": "8708",
+    "fromSeq": 9,
+    "toSeq": 10,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:8709",
+    "routeId": "8709",
+    "fromSeq": 6,
+    "toSeq": 7,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:8731",
+    "routeId": "8731",
+    "fromSeq": 17,
+    "toSeq": 18,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:8744",
+    "routeId": "8744",
+    "fromSeq": 26,
+    "toSeq": 27,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:8768",
+    "routeId": "8768",
+    "fromSeq": 13,
+    "toSeq": 13,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:8771",
+    "routeId": "8771",
+    "fromSeq": 5,
+    "toSeq": 6,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:8771",
+    "routeId": "8771",
+    "fromSeq": 8,
+    "toSeq": 9,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1000001",
+    "routeId": "1000001",
+    "fromSeq": 8,
+    "toSeq": 9,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1000001",
+    "routeId": "1000001",
+    "fromSeq": 14,
+    "toSeq": 14,
+    "fare": 1.2
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1000097",
+    "routeId": "1000097",
+    "fromSeq": 10,
+    "toSeq": 10,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1000196",
+    "routeId": "1000196",
+    "fromSeq": 11,
+    "toSeq": 12,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1000294",
+    "routeId": "1000294",
+    "fromSeq": 9,
+    "toSeq": 9,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1000357",
+    "routeId": "1000357",
+    "fromSeq": 15,
+    "toSeq": 16,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1000450",
+    "routeId": "1000450",
+    "fromSeq": 9,
+    "toSeq": 10,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1000453",
+    "routeId": "1000453",
+    "fromSeq": 6,
+    "toSeq": 7,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1000534",
+    "routeId": "1000534",
+    "fromSeq": 9,
+    "toSeq": 10,
+    "fare": 0
+  },
+  {
+    "type": "sentinel_or_zero_fare",
+    "key": "KMB:1000642",
+    "routeId": "1000642",
+    "fromSeq": 16,
+    "toSeq": 17,
+    "fare": 0
+  }
+]
