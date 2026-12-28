@@ -404,7 +404,7 @@
     .stop-row.expanded .stop-seq { background: #0b57d0; color: #fff; }
     .stop-name { font-size: 15px; font-weight: 600; color: #222; flex: 1; min-width: 0; }
     .stop-fare {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       color: #374151;
       background: #f3f4f6;
@@ -412,6 +412,10 @@
       border-radius: 6px;
       white-space: nowrap;
       flex-shrink: 0;
+    }
+    .stop-fare.is-section {
+      color: #166534;
+      background: #dcfce7;
     }
     .stop-save-btn {
       background: transparent;
@@ -886,36 +890,35 @@
       ) || null;
     }
 
-    const info = getSectionFareInfo(kind, routeCode, idx + 1, routeId);
-const label = info.fare === null
-  ? "未有分段資料"
-  : info.isSection
-    ? `分段 $${info.fare.toFixed(1)}` + (info.fullFare !== null ? ` / 全程 $${info.fullFare.toFixed(1)}` : "")
-    : `全程 $${info.fare.toFixed(1)}`;
+    function getSectionFareInfo(route, stopSeq) {
+      const entry = findRouteFareEntry(route);
+      if (!entry) return { fare: null, isSection: false, fullFare: null };
 
-// Then drop ${label} into that stop's HTML template
+      const fullFare = typeof entry.fullFare === 'number' ? entry.fullFare : null;
+      const sections = Array.isArray(entry.sections) ? entry.sections : [];
 
+      let activeSection = null;
+      for (const s of sections) {
+        if (Number(s.stopSeq) <= Number(stopSeq) && typeof s.fare === 'number') {
+          activeSection = s;
+        }
+      }
 
-    function getSectionFareInfo(kind, routeCode, stopSeq, routeId = null) {
-  const entry = findRouteFareEntry(kind, routeCode, routeId);
-  if (!entry) return { fare: null, isSection: false, fullFare: null };
-
-  const fullFare = typeof entry.fullFare === "number" ? entry.fullFare : null;
-  const sections = Array.isArray(entry.sections) ? entry.sections : [];
-
-  let activeSection = null;
-  for (const s of sections) {
-    if (Number(s.stopSeq) <= Number(stopSeq) && typeof s.fare === "number") {
-      activeSection = s;
+      if (activeSection && (fullFare === null || activeSection.fare < fullFare)) {
+        return { fare: activeSection.fare, isSection: true, fullFare };
+      }
+      return { fare: fullFare, isSection: false, fullFare };
     }
-  }
 
-  if (activeSection && (fullFare === null || activeSection.fare < fullFare)) {
-    return { fare: activeSection.fare, isSection: true, fullFare };
-  }
-  return { fare: fullFare, isSection: false, fullFare };
-}
-
+    function getStopFareMeta(route, stopSeq) {
+      const info = getSectionFareInfo(route, stopSeq);
+      if (info.fare === null) return { label: '未有分段資料', isSection: false };
+      if (info.isSection) {
+        const suffix = info.fullFare !== null ? ` / 全程 $${info.fullFare.toFixed(1)}` : '';
+        return { label: `分段 $${info.fare.toFixed(1)}${suffix}`, isSection: true };
+      }
+      return { label: `全程 $${info.fare.toFixed(1)}`, isSection: false };
+    }
 
     function getTimetableOverride(routeCode) {
       const upper = String(routeCode || '').toUpperCase();
@@ -1443,7 +1446,7 @@ const label = info.fare === null
           const diff = Math.round(cum[i] * scale - originCum);
           const timeLabel = isOrigin ? '起點' : (isBefore ? `-${Math.abs(diff)} 分鐘` : `${diff} 分鐘`);
           const cls = isOrigin ? 'is-origin' : (isBefore ? 'before-origin' : '');
-          const fareLabel = s.fare || getStopFareLabel(r, s.seq);
+          const fareMeta = getStopFareMeta(r, s.seq);
           return `
             <div class="trip-stop-row ${cls}" onclick="setTripOrigin(${i})">
               <div class="trip-stop-left">
@@ -1451,7 +1454,7 @@ const label = info.fare === null
                 <div class="trip-stop-name">${s.name}</div>
               </div>
               <div class="trip-stop-meta">
-                <span class="trip-stop-fare">${fareLabel}</span>
+                <span class="trip-stop-fare">${fareMeta.label}</span>
                 <div class="trip-stop-time">${timeLabel}</div>
               </div>
             </div>
@@ -1553,14 +1556,14 @@ const label = info.fare === null
             const raw = json?.data || [];
             stops = raw.map((item) => {
               const info = kmbStopsMap[item.stop] || { name: item.stop, lat: 22.33, lng: 114.18 };
-              return { seq: item.seq, id: item.stop, name: info.name, lat: info.lat, lng: info.lng, fare: getStopFareLabel(route, item.seq) };
+              return { seq: item.seq, id: item.stop, name: info.name, lat: info.lat, lng: info.lng };
             });
           } else {
             const json = await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/route-stop/CTB/${route.code}/${route.bound}`);
             const raw = json?.data || [];
             stops = await Promise.all(raw.map(async (item) => {
               const info = await fetchCtbStopInfo(item.stop);
-              return { seq: item.seq, id: item.stop, name: info.name, lat: info.lat, lng: info.lng, fare: getStopFareLabel(route, item.seq) };
+              return { seq: item.seq, id: item.stop, name: info.name, lat: info.lat, lng: info.lng };
             }));
           }
         } else if (route.provider === 'gmb') {
@@ -1580,7 +1583,7 @@ const label = info.fare === null
             stops = await Promise.all(raw.map(async (item) => {
               const sJson = await safeFetchJson(`https://data.etagmb.gov.hk/stop/${item.stop_id}`);
               const coord = sJson?.data?.coordinates?.wgs84 || {};
-              return { seq: item.stop_seq, id: item.stop_id, name: item.name_tc, lat: coord.latitude, lng: coord.longitude, fare: getStopFareLabel(route, item.stop_seq) };
+              return { seq: item.stop_seq, id: item.stop_id, name: item.name_tc, lat: coord.latitude, lng: coord.longitude };
             }));
           }
         }
@@ -1643,7 +1646,8 @@ const label = info.fare === null
       const el = document.getElementById('stops-list');
       el.innerHTML = stops.map((stop, idx) => {
         const safeStop = JSON.stringify(stop).replace(/'/g, "&apos;");
-        const fareBadge = `<span class="stop-fare">${stop.fare || getStopFareLabel(currentDetailRoute, stop.seq)}</span>`;
+        const fareMeta = getStopFareMeta(currentDetailRoute, stop.seq);
+        const fareBadge = `<span class="stop-fare ${fareMeta.isSection ? 'is-section' : ''}">${fareMeta.label}</span>`;
         const key = buildStationKey(currentDetailRoute, stop);
         const saved = isStationSaved(key);
         return `
