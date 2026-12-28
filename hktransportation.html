@@ -886,6 +886,16 @@
       ) || null;
     }
 
+    const info = getSectionFareInfo(kind, routeCode, idx + 1, routeId);
+const label = info.fare === null
+  ? "未有分段資料"
+  : info.isSection
+    ? `分段 $${info.fare.toFixed(1)}` + (info.fullFare !== null ? ` / 全程 $${info.fullFare.toFixed(1)}` : "")
+    : `全程 $${info.fare.toFixed(1)}`;
+
+// Then drop ${label} into that stop's HTML template
+
+
     function getSectionFareInfo(kind, routeCode, stopSeq, routeId = null) {
   const entry = findRouteFareEntry(kind, routeCode, routeId);
   if (!entry) return { fare: null, isSection: false, fullFare: null };
