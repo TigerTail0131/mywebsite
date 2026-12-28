@@ -890,25 +890,44 @@
       ) || null;
     }
 
-    function getSectionFareInfo(route, stopSeq) {
-      const entry = findRouteFareEntry(route);
-      if (!entry) return { fare: null, isSection: false, fullFare: null };
+    function getSectionFareInfo(kind, routeCode, stopSeq, routeId = null) {
+  const entry = findRouteFareEntry(kind, routeCode, routeId);
+  if (!entry) return { fare: null, isSection: false, fullFare: null, band: null };
 
-      const fullFare = typeof entry.fullFare === 'number' ? entry.fullFare : null;
-      const sections = Array.isArray(entry.sections) ? entry.sections : [];
+  const seq = Number(stopSeq);
+  const fullFare = typeof entry.fullFare === "number" ? entry.fullFare : null;
+  const sections = Array.isArray(entry.sections) ? entry.sections : [];
 
-      let activeSection = null;
-      for (const s of sections) {
-        if (Number(s.stopSeq) <= Number(stopSeq) && typeof s.fare === 'number') {
-          activeSection = s;
-        }
+  let activeBand = null;
+
+  // 1. Exact range match if fromSeq/toSeq exist
+  for (const s of sections) {
+    if (typeof s.fromSeq === "number" && typeof s.toSeq === "number") {
+      if (seq >= s.fromSeq && seq <= s.toSeq) {
+        activeBand = s;
+        break;
       }
-
-      if (activeSection && (fullFare === null || activeSection.fare < fullFare)) {
-        return { fare: activeSection.fare, isSection: true, fullFare };
-      }
-      return { fare: fullFare, isSection: false, fullFare };
     }
+  }
+
+  // 2. Fallback: latest checkpoint <= seq
+  if (!activeBand) {
+    for (const s of sections) {
+      const checkpoint = typeof s.fromSeq === "number" ? s.fromSeq : Number(s.stopSeq);
+      if (checkpoint <= seq && typeof s.fare === "number") {
+        activeBand = s;
+      }
+    }
+  }
+
+  if (activeBand && typeof activeBand.fare === "number") {
+    const isSection = fullFare === null || activeBand.fare < fullFare;
+    return { fare: activeBand.fare, isSection, fullFare, band: activeBand };
+  }
+
+  return { fare: fullFare, isSection: false, fullFare, band: null };
+}
+
 
     function getStopFareMeta(route, stopSeq) {
       const info = getSectionFareInfo(route, stopSeq);
