@@ -381,6 +381,16 @@
       background: #fff;
       padding: 6px 0 32px;
     }
+    #fare-debug {
+      font-size: 11px;
+      white-space: pre-wrap;
+      background: #111;
+      color: #0f0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin: 8px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
     .stop-row {
       border-bottom: 1px solid #f0f0f0;
       padding: 12px 16px;
@@ -806,6 +816,7 @@
 
     let FARE_DB = { source: '', bus: {}, gmb: {}, timetableOverrides: {} };
     let fareDbLoaded = false;
+    let fareDbError = null;
 
     const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
     const memoryPolylineCache = {};
@@ -848,10 +859,10 @@
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const res = await fetch(url, { signal: controller.signal });
-        if (!res.ok) return null;
+        if (!res.ok) return { __error: `HTTP ${res.status}` };
         return await res.json();
       } catch (e) {
-        return null;
+        return { __error: String(e?.message || e) };
       } finally {
         clearTimeout(timer);
       }
@@ -859,7 +870,7 @@
 
     async function loadFareDb() {
       const json = await safeFetchJson('./data/fares.json', 8000);
-      if (json) {
+      if (json && !json.__error) {
         FARE_DB = {
           source: json.source || '運輸署資料',
           bus: json.bus || {},
@@ -867,6 +878,10 @@
           timetableOverrides: json.timetableOverrides || {}
         };
         fareDbLoaded = true;
+        fareDbError = null;
+      } else {
+        fareDbLoaded = false;
+        fareDbError = json?.__error || 'unknown';
       }
     }
 
@@ -934,6 +949,25 @@
         return { label: `分段 $${info.fare.toFixed(1)}${suffix}`, isSection: true };
       }
       return { label: `全程 $${info.fare.toFixed(1)}`, isSection: false };
+    }
+
+    function updateFareDebug(route, sampleStopSeq) {
+      const el = document.getElementById('fare-debug');
+      if (!el) return;
+      const entry = findRouteFareEntry(route);
+      const debugInfo = {
+        loaded: fareDbLoaded,
+        error: fareDbError,
+        loadedKeys: `${Object.keys(FARE_DB.bus || {}).length}/${Object.keys(FARE_DB.gmb || {}).length}`,
+        routeCode: route?.code || null,
+        category: route?.category || null,
+        matched: !!entry,
+        sectionsLen: Array.isArray(entry?.sections) ? entry.sections.length : 0,
+        sampleBand: entry?.sections?.[0] ?? null,
+        passedStopSeq: sampleStopSeq ?? null
+      };
+      console.log('FARE_DEBUG', debugInfo);
+      el.textContent = JSON.stringify(debugInfo, null, 2);
     }
 
     function getTimetableOverride(routeCode) {
@@ -1562,7 +1596,8 @@
       routeMapLayer.clearLayers();
 
       const stopsEl = document.getElementById('stops-list');
-      stopsEl.innerHTML = `<div class="status-box">載入中...</div>`;
+      stopsEl.innerHTML = `<pre id="fare-debug">載入中...</pre><div class="status-box">載入中...</div>`;
+      updateFareDebug(route, 1);
 
       const stopCacheKey = `hk_stops_v5_${route.uid}`;
       let stops = readCache(stopCacheKey);
@@ -1608,7 +1643,11 @@
         if (stops && stops.length > 0) writeCache(stopCacheKey, stops);
       }
 
-      if (!stops || stops.length === 0) { stopsEl.innerHTML = `<div class="status-box">無車站資料</div>`; return; }
+      if (!stops || stops.length === 0) {
+        stopsEl.innerHTML = `<pre id="fare-debug"></pre><div class="status-box">無車站資料</div>`;
+        updateFareDebug(route, null);
+        return;
+      }
 
       currentLoadedStops = stops;
       drawRouteOnMap(stops, route);
@@ -1662,7 +1701,7 @@
 
     function renderStopsList(stops) {
       const el = document.getElementById('stops-list');
-      el.innerHTML = stops.map((stop, idx) => {
+      const rowsHtml = stops.map((stop, idx) => {
         const safeStop = JSON.stringify(stop).replace(/'/g, "&apos;");
         const fareMeta = getStopFareMeta(currentDetailRoute, stop.seq);
         const fareBadge = `<span class="stop-fare ${fareMeta.isSection ? 'is-section' : ''}">${fareMeta.label}</span>`;
@@ -1680,10 +1719,13 @@
           </div>
         `;
       }).join('');
+      el.innerHTML = `<pre id="fare-debug"></pre>${rowsHtml}`;
+      updateFareDebug(currentDetailRoute, stops[0]?.seq ?? null);
     }
 
     async function onStopClick(idx, stop, route) {
       tripOriginIdx = idx;
+      updateFareDebug(route, stop.seq);
       document.querySelectorAll('.stop-row').forEach(r => r.classList.remove('expanded'));
       const row = document.getElementById(`stop-row-${idx}`);
       const panel = document.getElementById(`eta-panel-${idx}`);
