@@ -12,7 +12,9 @@ OVERRIDES_PATH = ROOT / "data" / "timetables.override.json"
 
 SOURCES = {
     "bus": os.environ.get("TD_BUS_MDB_URL", "https://static.data.gov.hk/td/routes-and-fares/ROUTE_BUS.mdb"),
+    "bus_sec": os.environ.get("TD_BUS_SEC_MDB_URL", ""),
     "gmb": os.environ.get("TD_GMB_MDB_URL", "https://static.data.gov.hk/td/routes-and-fares/ROUTE_GMB.mdb"),
+    "gmb_sec": os.environ.get("TD_GMB_SEC_MDB_URL", ""),
 }
 
 
@@ -50,12 +52,23 @@ def parse_fare(val: str | None) -> float | None:
         return None
 
 
+def parse_seq(row: dict[str, str]) -> int | None:
+    for key in ("STOP_SEQ", "Stop_Seq", "stop_seq", "ON_SEQ", "On_Seq", "SEQ"):
+        raw = (row.get(key) or "").strip()
+        if raw:
+            try:
+                return int(float(raw))
+            except ValueError:
+                continue
+    return None
+
+
 def build_kind(kind: str, mdb_path: Path) -> dict:
     tables = list_tables(mdb_path)
     route_tbl = pick_table(tables, ("route", "fare")) or pick_table(tables, ("route",))
     sec_tbl = pick_table(tables, ("section", "fare")) or pick_table(tables, ("sec",))
 
-    routes = {}
+    routes: dict = {}
     if route_tbl:
         for row in read_table(mdb_path, route_tbl):
             route_id = (row.get("ROUTE_ID") or row.get("Route_ID") or row.get("route_id") or "").strip()
@@ -73,26 +86,47 @@ def build_kind(kind: str, mdb_path: Path) -> dict:
             }
 
     if sec_tbl:
-        for row in read_table(mdb_path, sec_tbl):
-            route_id = (row.get("ROUTE_ID") or row.get("Route_ID") or row.get("route_id") or "").strip()
-            stop_seq = int(row.get("STOP_SEQ") or row.get("Stop_Seq") or row.get("stop_seq") or 0)
-            fare = parse_fare(row.get("FARE") or row.get("Fare") or row.get("SECTION_FARE"))
-            if route_id in routes and fare is not None:
-                routes[route_id]["sections"].append({"stopSeq": stop_seq, "fare": fare})
-
-    for entry in routes.values():
-        entry["sections"].sort(key=lambda x: x["stopSeq"])
+        append_sections_from_table(routes, mdb_path, sec_tbl)
 
     return routes
 
 
+def append_sections_from_table(routes: dict, mdb_path: Path, table: str) -> None:
+    for row in read_table(mdb_path, table):
+        route_id = (row.get("ROUTE_ID") or row.get("Route_ID") or row.get("route_id") or "").strip()
+        stop_seq = parse_seq(row)
+        fare = parse_fare(row.get("FARE") or row.get("Fare") or row.get("SECTION_FARE"))
+        if not route_id or route_id not in routes or stop_seq is None or fare is None:
+            continue
+        routes[route_id]["sections"].append({"stopSeq": stop_seq, "fare": fare})
+
+    for entry in routes.values():
+        by_seq: dict[int, float] = {}
+        for s in entry["sections"]:
+            seq = s["stopSeq"]
+            if seq not in by_seq or s["fare"] < by_seq[seq]:
+                by_seq[seq] = s["fare"]
+        entry["sections"] = [{"stopSeq": k, "fare": by_seq[k]} for k in sorted(by_seq)]
+
+
+def attach_sections(routes: dict, mdb_path: Path) -> None:
+    tables = list_tables(mdb_path)
+    sec_tbl = pick_table(tables, ("section",)) or pick_table(tables, ("sec",)) or (tables[0] if tables else None)
+    if sec_tbl:
+        append_sections_from_table(routes, mdb_path, sec_tbl)
+
+
 def main() -> None:
     OUT_FARES.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"source": "TD Routes and fares of public transport", "bus": {}, "gmb": {}}
+    payload: dict = {"source": "TD Routes and fares of public transport", "bus": {}, "gmb": {}}
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
-        for kind, url in SOURCES.items():
+
+        for kind in ("bus", "gmb"):
+            url = SOURCES.get(kind, "").strip()
+            if not url:
+                continue
             mdb_file = tmp_dir / f"{kind}.mdb"
             try:
                 download(url, mdb_file)
@@ -100,13 +134,28 @@ def main() -> None:
             except Exception as exc:
                 payload[f"{kind}_error"] = str(exc)
 
+            sec_url = SOURCES.get(f"{kind}_sec", "").strip()
+            if sec_url:
+                sec_mdb = tmp_dir / f"{kind}_sec.mdb"
+                try:
+                    download(sec_url, sec_mdb)
+                    attach_sections(payload[kind], sec_mdb)
+                except Exception as exc:
+                    payload[f"{kind}_sec_error"] = str(exc)
+
     if OVERRIDES_PATH.exists():
         payload["timetableOverrides"] = json.loads(OVERRIDES_PATH.read_text(encoding="utf-8"))
     else:
         payload["timetableOverrides"] = {}
 
     OUT_FARES.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Wrote {OUT_FARES} (bus={len(payload['bus'])}, gmb={len(payload['gmb'])})")
+    bus_secs = sum(1 for r in payload["bus"].values() if r.get("sections"))
+    gmb_secs = sum(1 for r in payload["gmb"].values() if r.get("sections"))
+    print(
+        f"Wrote {OUT_FARES} "
+        f"(bus={len(payload['bus'])}, bus_with_sections={bus_secs}, "
+        f"gmb={len(payload['gmb'])}, gmb_with_sections={gmb_secs})"
+    )
 
 
 if __name__ == "__main__":
