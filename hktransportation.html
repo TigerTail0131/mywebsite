@@ -174,15 +174,21 @@
   </div>
 
   <div id="passing-modal-backdrop" onclick="closePassingModal()">
-    <div class="info-modal" onclick="event.stopPropagation()">
-      <div class="info-modal-header">
-        <div class="info-modal-title" id="passing-modal-title">其他途經路線</div>
-        <button class="info-modal-close" onclick="closePassingModal()">✕</button>
-      </div>
-      <div class="info-hint">已合併同一路線方向之重複平台記錄，顯示最近到站時間</div>
-      <div class="info-body" id="passing-modal-body"></div>
+  <div class="info-modal" onclick="event.stopPropagation()">
+    <div class="info-modal-header">
+      <div class="info-modal-title" id="passing-modal-title">其他途經路線</div>
+      <button class="info-modal-close" onclick="closePassingModal()">✕</button>
     </div>
+    <div class="info-hint">點擊路線直接跳轉至該路線頁面</div>
+    <div class="filter-row" id="passing-filter-row" style="padding:8px 16px 6px; border-bottom:1px solid #f1f3f4; background:#fff; flex-shrink:0;">
+      <button class="filter-chip active" data-pfilter="all" onclick="setPassingFilter('all', this)">全部</button>
+      <button class="filter-chip" data-pfilter="kmb" onclick="setPassingFilter('kmb', this)">九巴</button>
+      <button class="filter-chip" data-pfilter="ctb" onclick="setPassingFilter('ctb', this)">城巴</button>
+      <button class="filter-chip" data-pfilter="gmb" onclick="setPassingFilter('gmb', this)">小巴</button>
+    </div>
+    <div class="info-body" id="passing-modal-body"></div>
   </div>
+</div>
 
   <script>
     const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -435,46 +441,165 @@ function onStopStarClick(e, btn) {
       }).join('') : '無班次';
     }
 
-    function openPassingModal(stopName, stopId, currentRouteCode, e) {
-      if (e) e.stopPropagation();
-      document.getElementById('passing-modal-title').textContent = `${stopName} · 其他途經九巴`;
-      const body = document.getElementById('passing-modal-body');
-      body.innerHTML = `<div class="status-box">查詢中...</div>`;
-      document.getElementById('passing-modal-backdrop').classList.add('active');
-      loadOtherPassingBuses(stopName, stopId, currentRouteCode, body);
-    }
+    
     function closePassingModal() { document.getElementById('passing-modal-backdrop').classList.remove('active'); }
 
-    async function loadOtherPassingBuses(stopName, stopId, currentRouteCode, body) {
-      const stopIds = new Set(kmbStopNameToIds[stopName] || []);
-      if (stopId) stopIds.add(stopId);
-      const dedup = new Map();
+    let currentPassingList = [];
+let currentPassingFilter = 'all';
 
-      for (const id of stopIds) {
-        const json = await safeFetchJson(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${id}`);
-        for (const item of (json?.data || [])) {
-          if (!item.eta || !item.route) continue;
-          const code = String(item.route).toUpperCase();
-          if (code === String(currentRouteCode || '').toUpperCase()) continue;
-          const mins = Math.round((new Date(item.eta) - Date.now()) / 60000);
-          // Deduplicate by route + normalized destination + direction so multiple bays/services don't spam rows
-          const key = `KMB-${code}-${item.dir || ''}-${normalizeDest(item.dest_tc)}`;
-          const prev = dedup.get(key);
-          if (!prev || mins < prev.mins) dedup.set(key, { code, dest: item.dest_tc || '終點', mins });
-        }
-      }
+function setPassingFilter(filter, btn) {
+  currentPassingFilter = filter;
+  document.querySelectorAll('#passing-filter-row .filter-chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderPassingList();
+}
 
-      const list = Array.from(dedup.values()).sort((a, b) => a.mins - b.mins);
-      if (!list.length) { body.innerHTML = `<div class="status-box">暫時未有其他途經巴士之實時班次</div>`; return; }
-      body.innerHTML = list.map(r => `
-        <div class="passing-row">
-          <div class="passing-left">
-            <div class="route-badge bg-kmb" style="min-width:56px;padding:4px 7px;font-size:13px;margin-right:0;">${r.code}</div>
-            <div><div class="passing-dest">往 ${r.dest}</div><div class="passing-op">九巴</div></div>
+function renderPassingList() {
+  const body = document.getElementById('passing-modal-body');
+  const filtered = currentPassingList.filter(r => currentPassingFilter === 'all' || r.opKey === currentPassingFilter);
+
+  if (!filtered.length) {
+    body.innerHTML = `<div class="status-box">此篩選下暫無其他途經路線</div>`;
+    return;
+  }
+
+  body.innerHTML = filtered.map((r, idx) => {
+    const badgeClass = r.opKey === 'ctb' ? 'bg-ctb' : (r.opKey === 'gmb' ? 'bg-gmb' : 'bg-kmb');
+    const timeText = r.mins === null ? '暫無班次' : (r.mins <= 0 ? '即將到達' : `${r.mins} 分鐘`);
+    return `
+      <div class="passing-row" style="cursor:pointer;" onclick="openPassingRoute(${idx})">
+        <div class="passing-left">
+          <div class="route-badge ${badgeClass}" style="min-width:56px;padding:4px 7px;font-size:13px;margin-right:0;">${r.code}</div>
+          <div>
+            <div class="passing-dest">往 ${r.dest || '終點'}</div>
+            <div class="passing-op">${r.op}</div>
           </div>
-          <div class="passing-eta">${r.mins <= 0 ? '即將到達' : r.mins + ' 分鐘'}</div>
-        </div>`).join('');
+        </div>
+        <div class="passing-eta">${timeText} ›</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openPassingRoute(filteredIdx) {
+  const filtered = currentPassingList.filter(r => currentPassingFilter === 'all' || r.opKey === currentPassingFilter);
+  const item = filtered[filteredIdx];
+  if (!item) return;
+
+  // Try to match an existing route object in roadRoutes first
+  let target = roadRoutes.find(r =>
+    r.code === item.code &&
+    (item.opKey === 'gmb' ? r.provider === 'gmb' : (item.opKey === 'ctb' ? r.hasCtb : r.hasKmb)) &&
+    (!item.dir || r.boundShort === item.dir)
+  );
+
+  // Fallback: match by code + operator
+  if (!target) {
+    target = roadRoutes.find(r =>
+      r.code === item.code &&
+      (item.opKey === 'gmb' ? r.provider === 'gmb' : (item.opKey === 'ctb' ? r.hasCtb : r.hasKmb))
+    );
+  }
+
+  if (target) {
+    closePassingModal();
+    openRouteDetail(target);
+  }
+}
+
+function openPassingModal(stopName, stopId, currentRouteCode, event) {
+  if (event) event.stopPropagation();
+  currentPassingList = [];
+  currentPassingFilter = 'all';
+  document.querySelectorAll('#passing-filter-row .filter-chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.pfilter === 'all');
+  });
+  document.getElementById('passing-modal-title').textContent = `${stopName} · 其他途經路線`;
+  const body = document.getElementById('passing-modal-body');
+  body.innerHTML = `<div class="status-box">查詢其他途經巴士及小巴中...</div>`;
+  document.getElementById('passing-modal-backdrop').classList.add('active');
+  loadOtherPassingRoutes(stopName, stopId, currentRouteCode);
+}
+
+async function loadOtherPassingRoutes(stopName, stopId, currentRouteCode) {
+  const dedup = new Map();
+  const currentCode = String(currentRouteCode || '').toUpperCase();
+  const normStopName = normalizeDest(stopName);
+
+  // 1. KMB stop-eta (all bays sharing the same stop name)
+  const kmbIds = new Set(kmbStopNameToIds[stopName] || []);
+  if (stopId && /^[0-9A-F]{16}$/i.test(stopId)) kmbIds.add(stopId);
+
+  for (const id of kmbIds) {
+    const json = await safeFetchJson(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${id}`);
+    for (const item of (json?.data || [])) {
+      if (!item.eta || !item.route) continue;
+      const code = String(item.route).toUpperCase();
+      if (code === currentCode) continue;
+      const mins = Math.round((new Date(item.eta) - Date.now()) / 60000);
+      const key = `kmb-${code}-${item.dir || ''}-${normalizeDest(item.dest_tc)}`;
+      const prev = dedup.get(key);
+      if (!prev || mins < prev.mins) {
+        dedup.set(key, { opKey: 'kmb', op: '九巴', code, dir: item.dir || '', dest: item.dest_tc || '終點', mins });
+      }
     }
+  }
+
+  // 2. CTB routes (match cached CTB stops by name, then query route-stop ETA)
+  const ctbMatches = Object.entries(ctbStopsCache || {})
+    .filter(([, info]) => normalizeDest(info.name) === normStopName)
+    .map(([id]) => id);
+  if (stopId && /^\d{6}$/.test(stopId) && !ctbMatches.includes(stopId)) ctbMatches.push(stopId);
+
+  // Check CTB routes that are already loaded in memory with cached stops
+  const ctbRouteTasks = roadRoutes
+    .filter(r => r.provider === 'ctb' && r.code !== currentCode)
+    .map(async r => {
+      const cachedStops = readCache(`hk_stops_v6_${r.uid}`) || readCache(`hk_stops_v5_${r.uid}`);
+      if (!cachedStops) return;
+      const hit = cachedStops.find(s => ctbMatches.includes(s.id) || normalizeDest(s.name) === normStopName);
+      if (!hit) return;
+      const etaJson = await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/${hit.id}/${r.code}`);
+      const first = (etaJson?.data || []).find(i => i.eta && i.dir === r.boundShort);
+      const mins = first ? Math.round((new Date(first.eta) - Date.now()) / 60000) : null;
+      const key = `ctb-${r.code}-${r.boundShort}-${normalizeDest(r.dest)}`;
+      if (!dedup.has(key)) {
+        dedup.set(key, { opKey: 'ctb', op: '城巴', code: r.code, dir: r.boundShort, dest: r.dest || '終點', mins });
+      }
+    });
+
+  // 3. GMB minibuses (match any cached GMB routes passing this stop name)
+  const gmbRouteTasks = roadRoutes
+    .filter(r => r.provider === 'gmb' && r.code !== currentCode)
+    .map(async r => {
+      const cachedStops = readCache(`hk_stops_v5_${r.uid}`);
+      if (!cachedStops) return;
+      const hit = cachedStops.find(s => normalizeDest(s.name) === normStopName);
+      if (!hit) return;
+      let mins = null;
+      if (r.routeId) {
+        const etaJson = await safeFetchJson(`https://data.etagmb.gov.hk/eta/route-stop/${r.routeId}/${r.routeSeq || 1}/${hit.seq}`);
+        const first = (etaJson?.data?.eta || [])[0];
+        if (first && typeof first.diff === 'number') mins = first.diff;
+      }
+      const key = `gmb-${r.code}-${r.routeSeq || 1}-${normalizeDest(r.dest)}`;
+      if (!dedup.has(key)) {
+        dedup.set(key, { opKey: 'gmb', op: r.company || '小巴', code: r.code, dir: '', dest: r.dest || '終點', mins });
+      }
+    });
+
+  await Promise.all([...ctbRouteTasks, ...gmbRouteTasks]);
+
+  currentPassingList = Array.from(dedup.values()).sort((a, b) => {
+    if (a.mins === null && b.mins === null) return a.code.localeCompare(b.code);
+    if (a.mins === null) return 1;
+    if (b.mins === null) return -1;
+    return a.mins - b.mins;
+  });
+
+  renderPassingList();
+}
+
 
     function initRouteMap() {
       if (!routeMap) {
