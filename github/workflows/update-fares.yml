@@ -16,6 +16,9 @@ jobs:
       - name: Install mdbtools
         run: sudo apt-get update && sudo apt-get install -y mdbtools
       - name: Build fares.json
+        env:
+          TD_BUS_MDB_URL: "https://static.data.gov.hk/td/routes-and-fares/ROUTE_BUS.mdb"
+          TD_GMB_MDB_URL: "https://static.data.gov.hk/td/routes-and-fares/ROUTE_GMB.mdb"
         run: python3 scripts/build_fares.py
       - name: Commit if changed
         run: |
