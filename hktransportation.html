@@ -231,24 +231,66 @@
       return `${op}__${idPart}__${stop?.seq ?? ''}`;
     }
 
-    function isStationSaved(key) { return savedStations.some(s => s.key === key); }
+    function findSavedStationIndex(key, payload) {
+  let idx = savedStations.findIndex(s => s.key === key);
+  if (idx >= 0) return idx;
+  if (payload?.stopId && payload?.routeCode) {
+    idx = savedStations.findIndex(
+      s => s.stopId === payload.stopId && s.routeCode === payload.routeCode && String(s.seq) === String(payload.seq)
+    );
+  }
+  return idx;
+}
 
-    function toggleSaveStationByKey(key, payload) {
-      const idx = savedStations.findIndex(s => s.key === key);
-      if (idx >= 0) savedStations.splice(idx, 1);
-      else if (payload) savedStations.push({ ...payload, key });
-      localStorage.setItem('hk_saved_stations_v4', JSON.stringify(savedStations));
-      renderSavedStations();
-      syncStopSaveButtons();
-    }
+function isStationSaved(key, payload = null) {
+  return findSavedStationIndex(key, payload) >= 0;
+}
+
+function toggleSaveStationByKey(key, payload, sourceBtn = null) {
+  const idx = findSavedStationIndex(key, payload);
+  let nowSaved;
+  if (idx >= 0) {
+    savedStations.splice(idx, 1);
+    nowSaved = false;
+  } else if (payload) {
+    savedStations.push({ ...payload, key });
+    nowSaved = true;
+  } else {
+    return;
+  }
+
+  localStorage.setItem('hk_saved_stations_v4', JSON.stringify(savedStations));
+  if (sourceBtn) sourceBtn.classList.toggle('saved', nowSaved);
+  renderSavedStations();
+  syncStopSaveButtons();
+}
+
+function onStopStarClick(e, btn) {
+  e.stopPropagation();
+  const idx = Number(btn.getAttribute('data-stop-idx'));
+  const stop = currentLoadedStops[idx];
+  if (!stop || !currentDetailRoute) return;
+  const key = buildStationKey(currentDetailRoute, stop);
+  const payload = {
+    stopName: stop.name, stopId: stop.id, seq: stop.seq,
+    routeUid: currentDetailRoute.uid, routeCode: currentDetailRoute.code, routeDest: currentDetailRoute.dest,
+    company: currentDetailRoute.company, category: currentDetailRoute.category, provider: currentDetailRoute.provider,
+    boundShort: currentDetailRoute.boundShort, serviceType: currentDetailRoute.serviceType
+  };
+  toggleSaveStationByKey(key, payload, btn);
+}
 
     function syncStopSaveButtons() {
-      if (!currentDetailRoute) return;
-      document.querySelectorAll('.stop-save-btn[data-station-key]').forEach(btn => {
-        const k = btn.getAttribute('data-station-key');
-        btn.classList.toggle('saved', isStationSaved(k));
-      });
-    }
+  if (!currentDetailRoute) return;
+  document.querySelectorAll('.stop-save-btn[data-station-key]').forEach(btn => {
+    const k = btn.getAttribute('data-station-key');
+    const idx = Number(btn.getAttribute('data-stop-idx'));
+    const stop = currentLoadedStops[idx];
+    const payload = stop ? { stopId: stop.id, seq: stop.seq, routeCode: currentDetailRoute.code } : null;
+    btn.classList.toggle('saved', isStationSaved(k, payload));
+  });
+}
+
 
     async function initData() {
       renderSavedRoutes(); renderSavedStations(); renderSmartKeyboard();
@@ -545,19 +587,7 @@
       }).join('');
     }
 
-    function onStopStarClick(e, btn) {
-      e.stopPropagation();
-      const idx = Number(btn.getAttribute('data-stop-idx'));
-      const stop = currentLoadedStops[idx];
-      if (!stop || !currentDetailRoute) return;
-      const key = buildStationKey(currentDetailRoute, stop);
-      toggleSaveStationByKey(key, {
-        stopName: stop.name, stopId: stop.id, seq: stop.seq,
-        routeUid: currentDetailRoute.uid, routeCode: currentDetailRoute.code, routeDest: currentDetailRoute.dest,
-        company: currentDetailRoute.company, category: currentDetailRoute.category, provider: currentDetailRoute.provider,
-        boundShort: currentDetailRoute.boundShort, serviceType: currentDetailRoute.serviceType
-      });
-    }
+    
 
     async function onStopClick(idx) {
       const stop = currentLoadedStops[idx], route = currentDetailRoute;
