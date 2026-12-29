@@ -74,7 +74,6 @@
     .saved .star-icon-filled, [data-saved="1"] .star-icon-filled { display: inline-flex; }
     .saved .star-icon-empty,  [data-saved="1"] .star-icon-empty  { display: none; }
 
-    /* Reference-style ETA row & saved station cards */
     .station-card { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; display: flex; align-items: flex-start; gap: 10px; }
     .station-card .eta-board-row { flex: 1; min-width: 0; }
     .station-card-star { align-self: center; padding: 4px; flex-shrink: 0; }
@@ -98,6 +97,14 @@
     .eta-diff.empty { color: #1d6fe8; font-weight: 600; }
 
     .status-box { text-align: center; padding: 32px 20px; color: #777; font-size: 14px; line-height: 1.6; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 82px; transform: translateX(-50%) translateY(10px);
+      background: rgba(17, 24, 39, 0.92); color: #fff; padding: 9px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 4000; white-space: nowrap;
+    }
+    .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     #detail-overlay { position: fixed; inset: 0; background: #fff; z-index: 2000; display: none; flex-direction: column; }
     #detail-overlay.active { display: flex; }
@@ -198,6 +205,8 @@
     </nav>
   </div>
 
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <div id="detail-overlay">
     <div class="detail-header">
       <button class="header-icon-btn" onclick="closeDetail()">←</button>
@@ -282,6 +291,7 @@
     const gmbMetaInflight = new Set();
     let kmbStopsFetchPromise = null;
     let savedStationsHydrateToken = 0;
+    let toastTimer = null;
     let currentFilter = 'all', searchQuery = '';
     let roadRoutes = [], kmbStopsMap = {}, kmbStopNameToIds = {}, ctbStopsCache = {};
     let savedRoutes = JSON.parse(localStorage.getItem('hk_saved_routes_v3') || '[]');
@@ -291,6 +301,15 @@
     let routeMap = null, routeMapLayer = null, stopMarkers = [], currentBounds = null;
     const NUM_KEYS = ['1','2','3','4','5','6','7','8','9','0'];
     const ALPHA_KEYS = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('visible'), 1800);
+    }
 
     function readCache(k) {
       try { const p = JSON.parse(localStorage.getItem(k)); return (!p || Date.now() - p.ts > CACHE_TTL_MS) ? null : p.data; } catch { return null; }
@@ -598,6 +617,33 @@
     function openRouteByUid(uid) {
       const r = roadRoutes.find(x => x.uid === uid) || savedRoutes.find(x => x.uid === uid);
       if (r) openRouteDetail(r);
+      else showToast('no bus');
+    }
+
+    function findRouteForSavedStation(s) {
+      if (!s) return null;
+      const code = String(s.routeCode || '').toUpperCase();
+      if (s.routeUid) {
+        const byUid = roadRoutes.find(r => r.uid === s.routeUid) || savedRoutes.find(r => r.uid === s.routeUid);
+        if (byUid) return byUid;
+      }
+      if (!code) return null;
+      if (s.provider === 'gmb') {
+        return roadRoutes.find(r => r.provider === 'gmb' && r.code === code && (!s.routeSeq || r.routeSeq === s.routeSeq))
+          || roadRoutes.find(r => r.provider === 'gmb' && r.code === code)
+          || null;
+      }
+      return roadRoutes.find(r => r.provider === s.provider && r.code === code && (!s.boundShort || r.boundShort === s.boundShort))
+        || roadRoutes.find(r => r.provider === s.provider && r.code === code)
+        || null;
+    }
+
+    function openSavedStationRoute(idx) {
+      const s = savedStations[idx];
+      if (!s) { showToast('no bus'); return; }
+      const target = findRouteForSavedStation(s);
+      if (!target) { showToast('no bus'); return; }
+      openRouteDetail(target);
     }
 
     function updateSavedStationCardEtas(idx, slots) {
@@ -654,20 +700,12 @@
           subLine: s.stopName,
           etas: []
         });
-        return `<div class="station-card" id="saved-station-${idx}" onclick="refreshSavedStationEta(${idx})">
+        return `<div class="station-card" id="saved-station-${idx}" onclick="openSavedStationRoute(${idx})">
           ${boardHtml}
           <button class="star-btn saved station-card-star" data-saved="1" data-key="${s.key}" onclick="event.stopPropagation(); toggleSaveStationByKey(this.dataset.key, null, this)">${getStarMarkup(22)}</button>
         </div>`;
       }).join('');
       hydrateSavedStationsEta(token);
-    }
-
-    async function refreshSavedStationEta(idx) {
-      const s = savedStations[idx];
-      if (!s) return;
-      updateSavedStationCardEtas(idx, [{ clock: '', diffText: '更新中...' }]);
-      const slots = await fetchSavedStationSlots(s);
-      updateSavedStationCardEtas(idx, slots);
     }
 
     // ---- TRIP TIME & TIMETABLE MODAL ----
@@ -768,6 +806,7 @@
       const target = roadRoutes.find(r => r.code === item.code && r.provider === item.opKey && (!item.dir || r.boundShort === item.dir))
         || roadRoutes.find(r => r.code === item.code && r.provider === item.opKey);
       if (target) { closePassingModal(); openRouteDetail(target); }
+      else showToast('no bus');
     }
     function openPassingModal(stopName, stopId, currentRouteCode, e) {
       if (e) e.stopPropagation();
@@ -1043,6 +1082,7 @@
       }
       const opp = roadRoutes.find(x => x.provider === r.provider && x.code === r.code && x.serviceType === r.serviceType && x.boundShort !== r.boundShort);
       if (opp) openRouteDetail(opp);
+      else showToast('no bus');
     }
 
     initData();
