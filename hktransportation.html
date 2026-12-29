@@ -127,6 +127,7 @@
     .stop-eta-panel { margin-top: 8px; margin-left: 34px; padding: 8px 12px; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; font-size: 13px; color: #1f2937; display: none; }
     .stop-row.expanded .stop-eta-panel { display: block; }
     .stop-eta-meta { font-size: 12px; color: #6b7280; margin-top: 4px; }
+    .passing-btn { margin-top: 8px; width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #93c5fd; background: #fff; color: #0b57d0; font-size: 12px; font-weight: 700; cursor: pointer; }
 
     #info-modal-backdrop, #passing-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 3000; display: none; align-items: flex-end; justify-content: center; }
     #passing-modal-backdrop { z-index: 3500; }
@@ -1122,13 +1123,8 @@
         subExtra = rows[0]?.rmk_tc || '';
       }
 
-      const nextStop = currentLoadedStops[idx + 1];
-      const distKm = (nextStop && isValidHkCoord(stop.lat, stop.lng) && isValidHkCoord(nextStop.lat, nextStop.lng))
-        ? haversineKm(stop.lat, stop.lng, nextStop.lat, nextStop.lng).toFixed(1)
-        : null;
-      const metaParts = [distKm ? `往下一站約 ${distKm} 公里` : '', subExtra].filter(Boolean).join(' · ');
-
-      panel.innerHTML = `<div class="eta-right-col" style="min-width:0;width:100%;">${renderEtaSlotsHtml(slots)}</div>${metaParts ? `<div class="stop-eta-meta">${metaParts}</div>` : ''}`;
+      const btn = `<button class="passing-btn" data-stop-idx="${idx}" onclick="event.stopPropagation(); openPassingModal(currentLoadedStops[this.dataset.stopIdx].name, currentLoadedStops[this.dataset.stopIdx].id, currentDetailRoute.code, event)">查看其他途經路線及最近班次</button>`;
+      panel.innerHTML = `<div class="eta-right-col" style="min-width:0;width:100%;">${renderEtaSlotsHtml(slots)}</div>${subExtra ? `<div class="stop-eta-meta">${subExtra}</div>` : ''}${btn}`;
     }
 
     function reverseCurrentRoute() {
