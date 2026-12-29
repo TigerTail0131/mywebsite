@@ -296,6 +296,7 @@
 
     const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
     const memoryPolylineCache = {};
+    const gmbMetaInflight = new Set();
     let currentFilter = 'all', searchQuery = '';
     let roadRoutes = [], kmbStopsMap = {}, kmbStopNameToIds = {}, ctbStopsCache = {};
     let savedRoutes = JSON.parse(localStorage.getItem('hk_saved_routes_v3') || '[]');
@@ -484,6 +485,58 @@
     }
     function toggleCurrentRouteSave() { if (currentDetailRoute) toggleSaveRouteByUid(currentDetailRoute.uid); }
 
+    function updateRouteCardText(r) {
+      document.querySelectorAll(`.route-card[data-uid="${r.uid}"]`).forEach(card => {
+        const destEl = card.querySelector('.route-dest');
+        const origEl = card.querySelector('.route-orig');
+        if (destEl && r.dest) destEl.textContent = `往 ${r.dest}`;
+        if (origEl && r.orig) origEl.textContent = `由 ${r.orig}`;
+      });
+    }
+
+    async function hydrateVisibleGmbCards(list) {
+      const targets = list.filter(r => r.provider === 'gmb' && (!r.orig || !r.dest || !r.routeId));
+      if (!targets.length) return;
+      const batchSize = 6;
+      for (let i = 0; i < targets.length; i += batchSize) {
+        const batch = targets.slice(i, i + batchSize);
+        await Promise.all(batch.map(async r => {
+          const cacheKey = `hk_gmb_meta_${r.region}_${r.code}`;
+          const cached = readCache(cacheKey);
+          if (cached) {
+            r.orig = cached.orig;
+            r.dest = cached.dest;
+            r.routeId = cached.routeId;
+            r.headways = cached.headways;
+            updateRouteCardText(r);
+            return;
+          }
+          if (gmbMetaInflight.has(r.uid)) return;
+          gmbMetaInflight.add(r.uid);
+          try {
+            const infoJson = await safeFetchJson(`https://data.etagmb.gov.hk/route/${r.region}/${r.code}`);
+            const detail = infoJson?.data?.[0];
+            const dir = detail?.directions?.find(d => d.route_seq === (r.routeSeq || 1)) || detail?.directions?.[0];
+            if (dir) {
+              r.routeId = detail.route_id;
+              r.orig = dir.orig_tc || '';
+              r.dest = dir.dest_tc || '';
+              r.headways = dir.headways || [];
+              writeCache(cacheKey, {
+                routeId: r.routeId,
+                orig: r.orig,
+                dest: r.dest,
+                headways: r.headways
+              });
+              updateRouteCardText(r);
+            }
+          } finally {
+            gmbMetaInflight.delete(r.uid);
+          }
+        }));
+      }
+    }
+
     function buildRouteCardHtml(r) {
       const badge = r.provider === 'ctb' ? 'bg-ctb' : (r.provider === 'gmb' ? 'bg-gmb' : 'bg-kmb');
       const saved = isRouteSaved(r.uid);
@@ -501,12 +554,14 @@
     function renderSavedRoutes() {
       const el = document.getElementById('saved-routes-list');
       el.innerHTML = savedRoutes.length ? savedRoutes.map(buildRouteCardHtml).join('') : `<div class="status-box">未有收藏路線</div>`;
+      hydrateVisibleGmbCards(savedRoutes);
     }
     function renderSearchResults() {
       const el = document.getElementById('search-results');
       if (!roadRoutes.length) { el.innerHTML = `<div class="status-box">載入中...</div>`; return; }
-      const list = getFilteredPool().filter(r => r.code.startsWith(searchQuery));
-      el.innerHTML = list.length ? list.slice(0, 80).map(buildRouteCardHtml).join('') : `<div class="status-box">無結果</div>`;
+      const shown = getFilteredPool().filter(r => r.code.startsWith(searchQuery)).slice(0, 80);
+      el.innerHTML = shown.length ? shown.map(buildRouteCardHtml).join('') : `<div class="status-box">無結果</div>`;
+      hydrateVisibleGmbCards(shown);
     }
     function openRouteByUid(uid) {
       const r = roadRoutes.find(x => x.uid === uid) || savedRoutes.find(x => x.uid === uid);
@@ -736,18 +791,36 @@
       stopsEl.innerHTML = `<div class="status-box">載入中...</div>`;
 
       if (route.provider === 'gmb' && (!route.orig || !route.dest || !route.routeId || !route.headways)) {
-        const infoJson = await safeFetchJson(`https://data.etagmb.gov.hk/route/${route.region}/${route.code}`);
-        const detail = infoJson?.data?.[0];
-        if (detail) {
-          route.routeId = detail.route_id;
-          const dir = (detail.directions || []).find(d => d.route_seq === (route.routeSeq || 1)) || detail.directions?.[0];
-          if (dir) {
-            route.routeSeq = dir.route_seq;
-            route.orig = dir.orig_tc || '';
-            route.dest = dir.dest_tc || '';
-            route.headways = dir.headways || [];
-          }
+        const cacheKeyMeta = `hk_gmb_meta_${route.region}_${route.code}`;
+        const cachedMeta = readCache(cacheKeyMeta);
+        if (cachedMeta) {
+          route.routeId = cachedMeta.routeId;
+          route.orig = cachedMeta.orig || '';
+          route.dest = cachedMeta.dest || '';
+          route.headways = cachedMeta.headways || [];
           updateDetailHeader();
+          updateRouteCardText(route);
+        } else {
+          const infoJson = await safeFetchJson(`https://data.etagmb.gov.hk/route/${route.region}/${route.code}`);
+          const detail = infoJson?.data?.[0];
+          if (detail) {
+            route.routeId = detail.route_id;
+            const dir = (detail.directions || []).find(d => d.route_seq === (route.routeSeq || 1)) || detail.directions?.[0];
+            if (dir) {
+              route.routeSeq = dir.route_seq;
+              route.orig = dir.orig_tc || '';
+              route.dest = dir.dest_tc || '';
+              route.headways = dir.headways || [];
+            }
+            writeCache(cacheKeyMeta, {
+              routeId: route.routeId,
+              orig: route.orig,
+              dest: route.dest,
+              headways: route.headways
+            });
+            updateDetailHeader();
+            updateRouteCardText(route);
+          }
         }
       }
 
