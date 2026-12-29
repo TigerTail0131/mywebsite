@@ -598,9 +598,24 @@
         hint.style.display = 'none';
         const ov = getTimetableOverride(r.code);
         const verifiedHtml = ov?.verified ? `<div class="verified-banner">✓ ${ov.verifiedLabel || '已核實'}</div>` : '';
-        const groupsHtml = ov?.timetable?.groups?.length
-          ? ov.timetable.groups.map(g => `<div class="tt-card"><div class="tt-day-title">${g.days}</div>${g.bands.map(b => `<div class="tt-row"><span>${b.time}</span><span class="tt-freq">${b.freq}</span></div>`).join('')}${ov.timetable.note ? `<div class="tt-note">${ov.timetable.note}</div>` : ''}</div>`).join('')
-          : `<div class="tt-card"><div class="tt-day-title">未有已核實時間表</div><div class="tt-note">此路線暫未有已核實時間表，請參考營辦商實時到站或官方網站。</div></div>`;
+        let groupsHtml = '';
+        if (ov?.timetable?.groups?.length) {
+          groupsHtml = ov.timetable.groups.map(g => `<div class="tt-card"><div class="tt-day-title">${g.days}</div>${g.bands.map(b => `<div class="tt-row"><span>${b.time}</span><span class="tt-freq">${b.freq}</span></div>`).join('')}${ov.timetable.note ? `<div class="tt-note">${ov.timetable.note}</div>` : ''}</div>`).join('');
+        } else if (r.provider === 'gmb' && Array.isArray(r.headways) && r.headways.length) {
+          groupsHtml = r.headways.map(h => {
+            const days = [
+              h.weekdays ? '星期一至五' : '',
+              h.saturdays ? '星期六' : '',
+              h.sundays_and_public_holidays ? '星期日及公眾假期' : ''
+            ].filter(Boolean).join('、') || '每日';
+            const freq = h.frequency === h.frequency_max || !h.frequency_max
+              ? `每 ${h.frequency} 分鐘`
+              : `每 ${h.frequency} - ${h.frequency_max} 分鐘`;
+            return `<div class="tt-card"><div class="tt-day-title">${days}</div><div class="tt-row"><span>${h.start_time || ''} - ${h.end_time || ''}</span><span class="tt-freq">${freq}</span></div></div>`;
+          }).join('');
+        } else {
+          groupsHtml = `<div class="tt-card"><div class="tt-day-title">未有已核實時間表</div><div class="tt-note">此路線暫未有已核實時間表，請參考營辦商實時到站或官方網站。</div></div>`;
+        }
         let officialUrl = 'https://hkbus.fandom.com/wiki/%E9%A6%96%E9%A0%81';
         if (r.code === '790') officialUrl = 'https://hkbus.fandom.com/wiki/%E5%9F%8E%E5%B7%B4790%E7%B7%9A';
         else if (r.provider === 'kmb') officialUrl = `https://search.kmb.hk/KMBWebSite/?action=routesearch&lang=tc&route=${encodeURIComponent(r.code)}`;
@@ -707,13 +722,34 @@
     async function openRouteDetail(route) {
       hideKeyboard();
       currentDetailRoute = route; currentLoadedStops = []; tripOriginIdx = 0;
-      document.getElementById('detail-route-title').textContent = `${route.code} 往 ${route.dest || '終點'}`;
-      document.getElementById('detail-route-sub').textContent = `${route.company} · 由 ${route.orig || '起點'}`;
+
+      const updateDetailHeader = () => {
+        document.getElementById('detail-route-title').textContent = `${route.code} 往 ${route.dest || '終點'}`;
+        document.getElementById('detail-route-sub').textContent = `${route.company} · 由 ${route.orig || '起點'}`;
+      };
+
+      updateDetailHeader();
       applyStarState(document.getElementById('detail-star-btn'), isRouteSaved(route.uid));
       document.getElementById('detail-overlay').classList.add('active');
       initRouteMap(); routeMapLayer.clearLayers();
       const stopsEl = document.getElementById('stops-list');
       stopsEl.innerHTML = `<div class="status-box">載入中...</div>`;
+
+      if (route.provider === 'gmb' && (!route.orig || !route.dest || !route.routeId || !route.headways)) {
+        const infoJson = await safeFetchJson(`https://data.etagmb.gov.hk/route/${route.region}/${route.code}`);
+        const detail = infoJson?.data?.[0];
+        if (detail) {
+          route.routeId = detail.route_id;
+          const dir = (detail.directions || []).find(d => d.route_seq === (route.routeSeq || 1)) || detail.directions?.[0];
+          if (dir) {
+            route.routeSeq = dir.route_seq;
+            route.orig = dir.orig_tc || '';
+            route.dest = dir.dest_tc || '';
+            route.headways = dir.headways || [];
+          }
+          updateDetailHeader();
+        }
+      }
 
       const cacheKey = `hk_stops_v6_${route.uid}`;
       let stops = readCache(cacheKey);
@@ -734,20 +770,13 @@
             const info = ctbStopsCache[item.stop];
             return { seq: item.seq, id: item.stop, name: info.name, lat: info.lat, lng: info.lng };
           }));
-        } else if (route.provider === 'gmb') {
-          const infoJson = await safeFetchJson(`https://data.etagmb.gov.hk/route/${route.region}/${route.code}`);
-          const detail = infoJson?.data?.[0];
-          if (detail) {
-            route.routeId = detail.route_id;
-            const dir = (detail.directions || []).find(d => d.route_seq === (route.routeSeq || 1)) || detail.directions?.[0];
-            if (dir) { route.routeSeq = dir.route_seq; route.orig = dir.orig_tc; route.dest = dir.dest_tc; }
-            const rsJson = await safeFetchJson(`https://data.etagmb.gov.hk/route-stop/${detail.route_id}/${route.routeSeq}`);
-            stops = await Promise.all((rsJson?.data?.route_stops || []).map(async item => {
-              const sJson = await safeFetchJson(`https://data.etagmb.gov.hk/stop/${item.stop_id}`);
-              const coord = sJson?.data?.coordinates?.wgs84 || {};
-              return { seq: item.stop_seq, id: item.stop_id, name: item.name_tc, lat: coord.latitude, lng: coord.longitude };
-            }));
-          }
+        } else if (route.provider === 'gmb' && route.routeId) {
+          const rsJson = await safeFetchJson(`https://data.etagmb.gov.hk/route-stop/${route.routeId}/${route.routeSeq || 1}`);
+          stops = await Promise.all((rsJson?.data?.route_stops || []).map(async item => {
+            const sJson = await safeFetchJson(`https://data.etagmb.gov.hk/stop/${item.stop_id}`);
+            const coord = sJson?.data?.coordinates?.wgs84 || {};
+            return { seq: item.stop_seq, id: item.stop_id, name: item.name_tc, lat: coord.latitude, lng: coord.longitude };
+          }));
         }
         if (stops?.length) writeCache(cacheKey, stops);
       }
@@ -854,7 +883,7 @@
       const r = currentDetailRoute; if (!r) return;
       if (r.provider === 'gmb') {
         const nextSeq = (r.routeSeq || 1) === 1 ? 2 : 1;
-        openRouteDetail({ ...r, routeSeq: nextSeq, uid: `gmb-${r.region}-${r.code}-${nextSeq}` });
+        openRouteDetail({ ...r, routeSeq: nextSeq, uid: `gmb-${r.region}-${r.code}-${nextSeq}`, orig: '', dest: '', headways: null });
         return;
       }
       const opp = roadRoutes.find(x => x.provider === r.provider && x.code === r.code && x.serviceType === r.serviceType && x.boundShort !== r.boundShort);
