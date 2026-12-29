@@ -186,6 +186,15 @@
     .tt-day-title { font-size: 14px; font-weight: 800; color: #111; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 2px solid #0b57d0; display: inline-block; }
     .tt-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e5e7eb; font-size: 13px; gap: 8px; }
     .tt-row:last-child { border-bottom: none; }
+    .tt-row.is-now {
+      background: #eff6ff;
+      border-radius: 6px;
+      padding: 8px 6px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 2px;
+      text-decoration-color: #0b57d0;
+    }
     .tt-freq { font-weight: 700; color: #0b57d0; white-space: nowrap; text-align: right; }
     .tt-note { font-size: 12px; color: #555; line-height: 1.5; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e5e7eb; }
     .official-link-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; margin-top: 10px; padding: 12px; border-radius: 10px; background: #111827; color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; }
@@ -351,7 +360,7 @@
       return DETOUR_790_KEYWORDS.some(k => name.includes(k));
     }
 
-    function is790SpecialWindowNow() {
+    function getHkNow() {
       try {
         const parts = new Intl.DateTimeFormat('en-GB', {
           timeZone: 'Asia/Hong_Kong',
@@ -361,14 +370,64 @@
           hour12: false
         }).formatToParts(new Date());
         const wd = parts.find(p => p.type === 'weekday')?.value || '';
-        if (wd === 'Sat' || wd === 'Sun') return false;
         const hh = Number(parts.find(p => p.type === 'hour')?.value || 0);
         const mm = Number(parts.find(p => p.type === 'minute')?.value || 0);
-        const mins = hh * 60 + mm;
-        return mins >= (18 * 60 + 10) && mins <= (19 * 60 + 15);
+        return { wd, mins: hh * 60 + mm };
       } catch {
-        return false;
+        const d = new Date();
+        const wdMap = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        return { wd: wdMap[d.getDay()], mins: d.getHours() * 60 + d.getMinutes() };
       }
+    }
+
+    function dayLabelMatchesHk(dayLabel, wd) {
+      const s = String(dayLabel || '');
+      if (!s || s.includes('每日')) return true;
+      const isWeekday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(wd);
+      const isSat = wd === 'Sat';
+      const isSun = wd === 'Sun';
+      if (s.includes('星期一至六') && (isWeekday || isSat)) return true;
+      if (s.includes('星期一至五') && isWeekday) return true;
+      if (s.includes('星期六') && isSat) return true;
+      if ((s.includes('星期日') || s.includes('公眾假期')) && isSun) return true;
+      const singleMap = { Mon: '一', Tue: '二', Wed: '三', Thu: '四', Fri: '五', Sat: '六', Sun: '日' };
+      return singleMap[wd] ? s.includes(`星期${singleMap[wd]}`) : false;
+    }
+
+    function parseHHMM(str) {
+      const m = String(str || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return null;
+      return Number(m[1]) * 60 + Number(m[2]);
+    }
+
+    function isCurrentTimetableRow(dayLabel, timeStr) {
+      const { wd, mins } = getHkNow();
+      if (!dayLabelMatchesHk(dayLabel, wd)) return false;
+      const raw = String(timeStr || '').trim();
+      if (!raw) return false;
+
+      // Range format: "06:40 - 18:00"
+      if (raw.includes('-')) {
+        const [startRaw, endRaw] = raw.split('-');
+        const start = parseHHMM(startRaw);
+        const end = parseHHMM(endRaw);
+        if (start === null || end === null) return false;
+        if (end >= start) return mins >= start && mins <= end;
+        return mins >= start || mins <= end; // Overnight wrap
+      }
+
+      // Discrete departure times: "18:15, 18:35, 18:55"
+      const times = raw.split(',').map(parseHHMM).filter(v => v !== null);
+      if (times.length) {
+        return times.some(t => Math.abs(mins - t) <= 10);
+      }
+      return false;
+    }
+
+    function is790SpecialWindowNow() {
+      const { wd, mins } = getHkNow();
+      if (wd === 'Sat' || wd === 'Sun') return false;
+      return mins >= (18 * 60 + 10) && mins <= (19 * 60 + 15);
     }
 
     function annotateStopsForRoute(route, stops) {
@@ -830,7 +889,7 @@
       hydrateSavedStationsEta(token);
     }
 
-    // ---- TRIP TIME & TIMETABLE MODAL (uses full currentLoadedStops for unchanged estimation) ----
+    // ---- TRIP TIME & TIMETABLE MODAL ----
     function openInfoModal() {
       if (!currentDetailRoute) return;
       document.getElementById('info-modal-title').textContent = `${currentDetailRoute.code} · 車程及時間表`;
@@ -880,14 +939,22 @@
         const verifiedHtml = ov?.verified ? `<div class="verified-banner">✓ ${ov.verifiedLabel || '已核實'}</div>` : '';
         let groupsHtml = '';
         if (ov?.timetable?.groups?.length) {
-          groupsHtml = ov.timetable.groups.map(g => `<div class="tt-card"><div class="tt-day-title">${g.days}</div>${g.bands.map(b => `<div class="tt-row"><span>${b.time}</span><span class="tt-freq">${b.freq}</span></div>`).join('')}${ov.timetable.note ? `<div class="tt-note">${ov.timetable.note}</div>` : ''}</div>`).join('');
+          groupsHtml = ov.timetable.groups.map(g => `<div class="tt-card"><div class="tt-day-title">${g.days}</div>${g.bands.map(b => {
+            const nowCls = isCurrentTimetableRow(g.days, b.time) ? 'is-now' : '';
+            return `<div class="tt-row ${nowCls}"><span>${b.time}</span><span class="tt-freq">${b.freq}</span></div>`;
+          }).join('')}${ov.timetable.note ? `<div class="tt-note">${ov.timetable.note}</div>` : ''}</div>`).join('');
         } else if (officialEntry?.groups?.length) {
-          groupsHtml = officialEntry.groups.map(g => `<div class="tt-card"><div class="tt-day-title">${g.days}</div>${g.bands.map(b => `<div class="tt-row"><span>${b.time}</span><span class="tt-freq">${b.freq}</span></div>`).join('')}<div class="tt-note">資料來源：運輸署官方班次資料（更新日期：${officialTimetables.updated || ''}）</div></div>`).join('');
+          groupsHtml = officialEntry.groups.map(g => `<div class="tt-card"><div class="tt-day-title">${g.days}</div>${g.bands.map(b => {
+            const nowCls = isCurrentTimetableRow(g.days, b.time) ? 'is-now' : '';
+            return `<div class="tt-row ${nowCls}"><span>${b.time}</span><span class="tt-freq">${b.freq}</span></div>`;
+          }).join('')}<div class="tt-note">資料來源：運輸署官方班次資料（更新日期：${officialTimetables.updated || ''}）</div></div>`).join('');
         } else if (r.provider === 'gmb' && Array.isArray(r.headways) && r.headways.length) {
           groupsHtml = r.headways.map(h => {
             const days = [h.weekdays ? '星期一至五' : '', h.saturdays ? '星期六' : '', h.sundays_and_public_holidays ? '星期日及公眾假期' : ''].filter(Boolean).join('、') || '每日';
+            const timeRange = `${h.start_time || ''} - ${h.end_time || ''}`;
+            const nowCls = isCurrentTimetableRow(days, timeRange) ? 'is-now' : '';
             const freq = h.frequency === h.frequency_max || !h.frequency_max ? `每 ${h.frequency} 分鐘` : `每 ${h.frequency} - ${h.frequency_max} 分鐘`;
-            return `<div class="tt-card"><div class="tt-day-title">${days}</div><div class="tt-row"><span>${h.start_time || ''} - ${h.end_time || ''}</span><span class="tt-freq">${freq}</span></div></div>`;
+            return `<div class="tt-card"><div class="tt-day-title">${days}</div><div class="tt-row ${nowCls}"><span>${timeRange}</span><span class="tt-freq">${freq}</span></div></div>`;
           }).join('');
         } else {
           groupsHtml = `<div class="tt-card"><div class="tt-day-title">未有已核實時間表</div><div class="tt-note">此路線暫未有已核實時間表，請參考營辦商實時到站或官方網站。</div></div>`;
