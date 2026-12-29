@@ -124,7 +124,9 @@
     .stop-seq { width: 24px; height: 24px; border-radius: 50%; background: #e8eaed; color: #333; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .stop-row.expanded .stop-seq { background: #0b57d0; color: #fff; }
     .stop-name { font-size: 15px; font-weight: 600; color: #222; flex: 1; min-width: 0; }
-    .stop-eta-panel { display: none; }
+    .stop-eta-panel { margin-top: 8px; margin-left: 34px; padding: 8px 12px; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; font-size: 13px; color: #1f2937; display: none; }
+    .stop-row.expanded .stop-eta-panel { display: block; }
+    .stop-eta-meta { font-size: 12px; color: #6b7280; margin-top: 4px; }
 
     #info-modal-backdrop, #passing-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 3000; display: none; align-items: flex-end; justify-content: center; }
     #passing-modal-backdrop { z-index: 3500; }
@@ -369,6 +371,9 @@
         if (document.getElementById('page-stations')?.classList.contains('active') && savedStations.length) {
           hydrateSavedStationsEta(++savedStationsHydrateToken);
         }
+        if (document.getElementById('detail-overlay')?.classList.contains('active') && expandedStopIdx !== null) {
+          onStopClick(expandedStopIdx, { silent: true });
+        }
       }, ETA_AUTO_REFRESH_MS);
     }
 
@@ -383,6 +388,9 @@
       if (document.hidden) return;
       if (document.getElementById('page-stations')?.classList.contains('active') && savedStations.length) {
         hydrateSavedStationsEta(++savedStationsHydrateToken);
+      }
+      if (document.getElementById('detail-overlay')?.classList.contains('active') && expandedStopIdx !== null) {
+        onStopClick(expandedStopIdx, { silent: true });
       }
     });
 
@@ -1005,7 +1013,7 @@
       if (targetIdx >= 0) {
         const row = document.getElementById(`stop-row-${targetIdx}`);
         if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        onStopClick(targetIdx);
+        await onStopClick(targetIdx);
       }
     }
     function closeDetail() { expandedStopIdx = null; document.getElementById('detail-overlay').classList.remove('active'); closeInfoModal(); closePassingModal(); }
@@ -1054,7 +1062,7 @@
             <div class="stop-name">${stop.name}</div>
             <button class="stop-save-btn ${saved ? 'saved' : ''}" data-saved="${saved ? '1' : '0'}" data-station-key="${key}" data-stop-idx="${idx}" onclick="onStopStarClick(event, this)" title="收藏車站">${getStarMarkup(20)}</button>
           </div>
-          <div class="stop-eta-panel" id="eta-panel-${idx}"></div>
+          <div class="stop-eta-panel" id="eta-panel-${idx}">載入中...</div>
         </div>`;
       }).join('');
     }
@@ -1074,20 +1082,53 @@
       }, btn);
     }
 
-    function onStopClick(idx) {
+    async function onStopClick(idx, opts = {}) {
       const stop = currentLoadedStops[idx], route = currentDetailRoute;
       if (!stop || !route) return;
+      const silent = Boolean(opts?.silent);
       tripOriginIdx = idx;
       expandedStopIdx = idx;
       document.querySelectorAll('.stop-row').forEach(r => r.classList.remove('expanded'));
-      const row = document.getElementById(`stop-row-${idx}`);
-      if (!row) return;
+      const row = document.getElementById(`stop-row-${idx}`), panel = document.getElementById(`eta-panel-${idx}`);
+      if (!row || !panel) return;
       row.classList.add('expanded');
-      if (stopMarkers[idx] && routeMap) {
+      if (!silent) panel.innerHTML = '載入中...';
+      if (!silent && stopMarkers[idx] && routeMap) {
         stopMarkers.forEach(m => m.setRadius(5));
         stopMarkers[idx].setRadius(8);
         if (isValidHkCoord(stop.lat, stop.lng)) routeMap.panTo([stop.lat, stop.lng]);
       }
+
+      let slots = [];
+      let subExtra = '';
+      if (route.provider === 'gmb' && route.routeId) {
+        const json = await safeFetchJson(`https://data.etagmb.gov.hk/eta/route-stop/${route.routeId}/${route.routeSeq || 1}/${stop.seq}`);
+        const rows = (json?.data?.eta || []).slice(0, 3);
+        slots = rows.map(e => {
+          const ts = e.timestamp ? new Date(e.timestamp) : null;
+          return { clock: ts ? formatClockHM(ts) : '', diffText: e.diff <= 0 ? '即將到達' : `${e.diff} 分鐘` };
+        });
+        subExtra = rows[0]?.remarks_tc || '';
+      } else {
+        const json = route.provider === 'ctb'
+          ? await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/${stop.id}/${route.code}`)
+          : await safeFetchJson(`https://data.etabus.gov.hk/v1/transport/kmb/eta/${stop.id}/${route.code}/${route.serviceType || '1'}`);
+        const rows = (json?.data || []).filter(i => i.dir === route.boundShort && i.eta).slice(0, 3);
+        slots = rows.map(i => {
+          const d = new Date(i.eta);
+          const mins = Math.round((d - Date.now()) / 60000);
+          return { clock: formatClockHM(d), diffText: mins <= 0 ? '即將到達' : `${mins} 分鐘` };
+        });
+        subExtra = rows[0]?.rmk_tc || '';
+      }
+
+      const nextStop = currentLoadedStops[idx + 1];
+      const distKm = (nextStop && isValidHkCoord(stop.lat, stop.lng) && isValidHkCoord(nextStop.lat, nextStop.lng))
+        ? haversineKm(stop.lat, stop.lng, nextStop.lat, nextStop.lng).toFixed(1)
+        : null;
+      const metaParts = [distKm ? `往下一站約 ${distKm} 公里` : '', subExtra].filter(Boolean).join(' · ');
+
+      panel.innerHTML = `<div class="eta-right-col" style="min-width:0;width:100%;">${renderEtaSlotsHtml(slots)}</div>${metaParts ? `<div class="stop-eta-meta">${metaParts}</div>` : ''}`;
     }
 
     function reverseCurrentRoute() {
