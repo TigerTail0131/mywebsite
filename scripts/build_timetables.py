@@ -7,9 +7,9 @@ from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 
 GTFS_URL = "https://static.data.gov.hk/td/pt-headway-tc/gtfs.zip"
-OUTPUT_PATH = "timetables.json"
+TIMETABLES_OUTPUT = "timetables.json"
+FARES_OUTPUT = "fares.json"
 
-# Map GTFS agency_id / keywords to your app's provider keys
 def detect_provider(agency_id: str, agency_name: str = "") -> str:
     s = f"{agency_id} {agency_name}".upper()
     if "CTB" in s or "NWFB" in s or "CITYBUS" in s or "城巴" in s:
@@ -61,7 +61,7 @@ def fmt_freq(headway_secs: str) -> str:
         return "按班次"
 
 def main():
-    print("Downloading official GTFS headway zip from DATA.GOV.HK...")
+    print("Downloading official GTFS zip from DATA.GOV.HK...")
     req = urllib.request.Request(GTFS_URL, headers={"User-Agent": "HKBusApp/1.0"})
     with urllib.request.urlopen(req, timeout=60) as resp:
         data = resp.read()
@@ -72,8 +72,10 @@ def main():
     trips = read_csv_from_zip(zf, "trips.txt")
     calendars = {r["service_id"]: r for r in read_csv_from_zip(zf, "calendar.txt")}
     frequencies = read_csv_from_zip(zf, "frequencies.txt")
+    stops_map = {r["stop_id"]: r.get("stop_name", r["stop_id"]) for r in read_csv_from_zip(zf, "stops.txt")}
+    fare_attrs = read_csv_from_zip(zf, "fare_attributes.txt")
+    fare_rules = read_csv_from_zip(zf, "fare_rules.txt")
 
-    # route_id -> (provider, route_code)
     route_meta = {}
     for r in routes:
         provider = detect_provider(r.get("agency_id", ""), agencies.get(r.get("agency_id", ""), ""))
@@ -81,7 +83,7 @@ def main():
         if provider in ("kmb", "ctb") and code:
             route_meta[r["route_id"]] = (provider, code)
 
-    # trip_id -> (provider, code, service_id)
+    # --- 1. Build timetables.json ---
     trip_meta = {}
     for t in trips:
         rid = t.get("route_id", "")
@@ -89,7 +91,6 @@ def main():
             p, code = route_meta[rid]
             trip_meta[t["trip_id"]] = (p, code, t.get("service_id", ""))
 
-    # Group unique headway bands: key = "kmb-1A" -> day_label -> set of (start, end, freq)
     grouped = defaultdict(lambda: defaultdict(set))
     for fq in frequencies:
         tid = fq.get("trip_id", "")
@@ -103,7 +104,6 @@ def main():
         if start and end:
             grouped[f"{provider}-{code}"][day_label].add((start, end, freq))
 
-    # Build compact JSON
     day_order = ["星期一至五", "星期一至六", "星期六", "星期日及公眾假期", "每日"]
     output_routes = {}
     for key, days_map in sorted(grouped.items()):
@@ -118,16 +118,53 @@ def main():
         output_routes[key] = {"groups": groups}
 
     hkt = timezone(timedelta(hours=8))
-    payload = {
-        "updated": datetime.now(hkt).strftime("%Y-%m-%d"),
-        "source": "DATA.GOV.HK 運輸署公共交通服務班次資料",
-        "routes": output_routes
-    }
+    today_str = datetime.now(hkt).strftime("%Y-%m-%d")
 
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+    with open(TIMETABLES_OUTPUT, "w", encoding="utf-8") as f:
+        json.dump({
+            "updated": today_str,
+            "source": "DATA.GOV.HK 運輸署公共交通服務班次資料",
+            "routes": output_routes
+        }, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"Saved {len(output_routes)} routes to {TIMETABLES_OUTPUT}")
 
-    print(f"Saved {len(output_routes)} routes to {OUTPUT_PATH}")
+    # --- 2. Build fares.json ---
+    price_by_id = {}
+    for fa in fare_attrs:
+        fid = fa.get("fare_id", "")
+        try:
+            price = round(float(fa.get("price", 0)), 1)
+            price_by_id[fid] = price
+        except Exception:
+            continue
+
+    fare_sections = defaultdict(set)
+    for fr in fare_rules:
+        rid = fr.get("route_id", "")
+        fid = fr.get("fare_id", "")
+        if rid not in route_meta or fid not in price_by_id:
+            continue
+        provider, code = route_meta[rid]
+        origin_id = fr.get("origin_id", "")
+        origin_name = stops_map.get(origin_id, origin_id) if origin_id else "全程"
+        price = price_by_id[fid]
+        fare_sections[f"{provider}-{code}"].add((origin_name, price))
+
+    output_fares = {}
+    for key, items in sorted(fare_sections.items()):
+        # Sort highest (full fare) first, then lower section fares
+        sorted_items = sorted(items, key=lambda x: (-x[1], x[0]))
+        full_fare = sorted_items[0][1] if sorted_items else None
+        sections = [{"from": name, "price": price} for name, price in sorted_items]
+        output_fares[key] = {"full": full_fare, "sections": sections}
+
+    with open(FARES_OUTPUT, "w", encoding="utf-8") as f:
+        json.dump({
+            "updated": today_str,
+            "source": "DATA.GOV.HK 運輸署官方收費資料",
+            "routes": output_fares
+        }, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"Saved {len(output_fares)} routes to {FARES_OUTPUT}")
 
 if __name__ == "__main__":
     main()
