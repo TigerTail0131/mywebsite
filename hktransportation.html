@@ -42,17 +42,24 @@
     .kb-key.action-key { background: #cbd5e1; color: #111; font-size: 20px; }
     .kb-key.clear-key { background: #fee2e2; color: #b91c1c; font-size: 16px; }
 
-    .route-card { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; display: flex; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; }
-    .route-badge { font-weight: 800; font-size: 15px; padding: 6px 10px; border-radius: 8px; color: #fff; min-width: 72px; text-align: center; margin-right: 12px; }
+    /* Unified route badge + small company label */
+    .route-badge-col { width: 70px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .route-badge {
+      font-weight: 800; font-size: 16px; padding: 6px 8px; border-radius: 8px;
+      color: #fff; width: 100%; text-align: center; line-height: 1.1; letter-spacing: -0.2px;
+    }
     .bg-kmb { background: #e60012; }
     .bg-ctb { background: #f4b400; color: #111; }
     .bg-gmb { background: #1e8e3e; }
+    .eta-op-label { font-size: 11px; font-weight: 600; color: #6b7280; margin-top: 4px; text-align: center; white-space: nowrap; }
+
+    .route-card { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; }
     .route-info { flex: 1; min-width: 0; }
-    .company-tag { font-size: 11px; font-weight: 600; color: #666; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .company-tag { font-size: 11px; font-weight: 600; color: #666; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .tag-pill { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
     .pill-special { background: #e0e7ff; color: #3730a3; border: 1px solid #818cf8; }
     .pill-verified { background: #dcfce7; color: #166534; border: 1px solid #4ade80; }
-    .route-dest { font-size: 15px; font-weight: 700; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .route-dest { font-size: 16px; font-weight: 700; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .route-orig { font-size: 12px; color: #777; margin-top: 2px; }
 
     .star-btn, .stop-save-btn {
@@ -74,19 +81,16 @@
     .saved .star-icon-filled, [data-saved="1"] .star-icon-filled { display: inline-flex; }
     .saved .star-icon-empty,  [data-saved="1"] .star-icon-empty  { display: none; }
 
-    .station-card { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; display: flex; align-items: flex-start; gap: 10px; }
+    .station-card { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; display: flex; align-items: center; gap: 10px; }
     .station-card .eta-board-row { flex: 1; min-width: 0; }
     .station-card-star { align-self: center; padding: 4px; flex-shrink: 0; }
 
-    .eta-board-row { display: flex; align-items: flex-start; gap: 12px; }
-    .eta-op-col { width: 58px; flex-shrink: 0; text-align: left; }
-    .eta-route-num { font-size: 24px; font-weight: 500; line-height: 1.05; color: #1f2937; letter-spacing: -0.5px; }
-    .eta-op-label { font-size: 12px; color: #6b7280; margin-top: 3px; }
+    .eta-board-row { display: flex; align-items: center; gap: 12px; }
     .eta-mid-col { flex: 1; min-width: 0; }
-    .eta-dest-line { font-size: 17px; font-weight: 700; color: #111827; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .eta-dest-prefix { font-weight: 500; color: #374151; margin-right: 3px; font-size: 15px; }
+    .eta-dest-line { font-size: 16px; font-weight: 700; color: #111827; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .eta-dest-prefix { font-weight: 500; color: #374151; margin-right: 3px; font-size: 14px; }
     .eta-sub-line { font-size: 13px; color: #6b7280; margin-top: 3px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .eta-right-col { flex-shrink: 0; min-width: 118px; display: flex; flex-direction: column; gap: 3px; text-align: right; }
+    .eta-right-col { flex-shrink: 0; min-width: 112px; display: flex; flex-direction: column; gap: 3px; text-align: right; }
     .eta-list-left { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
     .eta-list-left .eta-slot { justify-content: flex-start; gap: 10px; }
     .eta-list-left .eta-diff { min-width: 0; text-align: left; }
@@ -331,6 +335,12 @@
       finally { clearTimeout(t); }
     }
 
+    function getBadgeClass(provider) {
+      if (provider === 'ctb') return 'bg-ctb';
+      if (provider === 'gmb') return 'bg-gmb';
+      return 'bg-kmb';
+    }
+
     function formatClockHM(dateObj) {
       if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return '';
       const hh = String(dateObj.getHours()).padStart(2, '0');
@@ -354,10 +364,11 @@
       }).join('');
     }
 
-    function renderEtaBoardHtml({ code, company, dest, subLine, etas = [] }) {
+    function renderEtaBoardHtml({ provider, code, company, dest, subLine, etas = [] }) {
+      const badge = getBadgeClass(provider);
       return `<div class="eta-board-row">
-        <div class="eta-op-col">
-          <div class="eta-route-num">${code}</div>
+        <div class="route-badge-col">
+          <div class="route-badge ${badge}">${code}</div>
           <div class="eta-op-label">${company}</div>
         </div>
         <div class="eta-mid-col">
@@ -627,13 +638,17 @@
     }
 
     function buildRouteCardHtml(r) {
-      const badge = r.provider === 'ctb' ? 'bg-ctb' : (r.provider === 'gmb' ? 'bg-gmb' : 'bg-kmb');
+      const badge = getBadgeClass(r.provider);
       const saved = isRouteSaved(r.uid);
       const ov = getTimetableOverride(r.code);
+      const pills = `${ov?.verified ? `<span class="tag-pill pill-verified">已核實</span>` : ''}${r.specialLabel ? `<span class="tag-pill pill-special">${r.specialLabel}</span>` : ''}`;
       return `<div class="route-card" data-uid="${r.uid}" onclick="openRouteByUid(this.dataset.uid)">
-        <div class="route-badge ${badge}">${r.code}</div>
+        <div class="route-badge-col">
+          <div class="route-badge ${badge}">${r.code}</div>
+          <div class="eta-op-label">${r.company}</div>
+        </div>
         <div class="route-info">
-          <div class="company-tag">${r.company} ${ov?.verified ? `<span class="tag-pill pill-verified">已核實</span>` : ''} ${r.specialLabel ? `<span class="tag-pill pill-special">${r.specialLabel}</span>` : ''}</div>
+          ${pills ? `<div class="company-tag">${pills}</div>` : ''}
           <div class="route-dest">往 ${r.dest || '終點'}</div>
           <div class="route-orig">由 ${r.orig || '起點'}</div>
         </div>
@@ -732,6 +747,7 @@
       if (!savedStations.length) { el.innerHTML = `<div class="status-box">未有收藏車站</div>`; return; }
       el.innerHTML = savedStations.map((s, idx) => {
         const boardHtml = renderEtaBoardHtml({
+          provider: s.provider || (s.company === '城巴' ? 'ctb' : (s.company?.includes('小巴') ? 'gmb' : 'kmb')),
           code: s.routeCode,
           company: s.company || '巴士',
           dest: s.routeDest || '終點',
@@ -829,6 +845,7 @@
           : [{ clock: '', diffText: r.mins === null ? '暫無班次' : (r.mins <= 0 ? '即將到達' : `${r.mins} 分鐘`) }];
         return `<div class="passing-row" onclick="openPassingRoute(${idx})">
           ${renderEtaBoardHtml({
+            provider: r.opKey,
             code: r.code,
             company: r.op,
             dest: r.dest || '終點',
