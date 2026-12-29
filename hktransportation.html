@@ -329,6 +329,7 @@
     let toastTimer = null;
     let currentFilter = 'all', searchQuery = '';
     let roadRoutes = [], kmbStopsMap = {}, kmbStopNameToIds = {}, ctbStopsCache = {};
+    let officialTimetables = null;
     let savedRoutes = JSON.parse(localStorage.getItem('hk_saved_routes_v3') || '[]');
     let savedStations = JSON.parse(localStorage.getItem('hk_saved_stations_v4') || '[]');
     let currentDetailRoute = null, currentLoadedStops = [], tripOriginIdx = 0, activeInfoTab = 'trip';
@@ -573,6 +574,9 @@
 
     async function initData() {
       renderSavedRoutes(); renderSavedStations(); renderSmartKeyboard();
+      safeFetchJson('./timetables.json').then(data => {
+        if (data && data.routes) officialTimetables = data;
+      });
       startAutoRefresh();
       const cached = readCache('hk_routes_bundle_v7');
       if (cached && Object.keys(cached.kmbStopsMap || {}).length && (cached.roadRoutes || []).length) {
@@ -871,10 +875,14 @@
       } else {
         hint.style.display = 'none';
         const ov = getTimetableOverride(r.code);
+        const ttKey = `${r.provider}-${r.code}`;
+        const officialEntry = officialTimetables?.routes?.[ttKey];
         const verifiedHtml = ov?.verified ? `<div class="verified-banner">✓ ${ov.verifiedLabel || '已核實'}</div>` : '';
         let groupsHtml = '';
         if (ov?.timetable?.groups?.length) {
           groupsHtml = ov.timetable.groups.map(g => `<div class="tt-card"><div class="tt-day-title">${g.days}</div>${g.bands.map(b => `<div class="tt-row"><span>${b.time}</span><span class="tt-freq">${b.freq}</span></div>`).join('')}${ov.timetable.note ? `<div class="tt-note">${ov.timetable.note}</div>` : ''}</div>`).join('');
+        } else if (officialEntry?.groups?.length) {
+          groupsHtml = officialEntry.groups.map(g => `<div class="tt-card"><div class="tt-day-title">${g.days}</div>${g.bands.map(b => `<div class="tt-row"><span>${b.time}</span><span class="tt-freq">${b.freq}</span></div>`).join('')}<div class="tt-note">資料來源：運輸署官方班次資料（更新日期：${officialTimetables.updated || ''}）</div></div>`).join('');
         } else if (r.provider === 'gmb' && Array.isArray(r.headways) && r.headways.length) {
           groupsHtml = r.headways.map(h => {
             const days = [h.weekdays ? '星期一至五' : '', h.saturdays ? '星期六' : '', h.sundays_and_public_holidays ? '星期日及公眾假期' : ''].filter(Boolean).join('、') || '每日';
@@ -1218,7 +1226,6 @@
       const silent = Boolean(opts?.silent);
       const forceRefresh = Boolean(opts?.forceRefresh);
 
-      // Clicking an already-expanded station contracts it instead of refreshing
       if (!silent && !forceRefresh && expandedStopIdx === idx) {
         expandedStopIdx = null;
         const row = document.getElementById(`stop-row-${idx}`);
