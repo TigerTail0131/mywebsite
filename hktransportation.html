@@ -71,13 +71,6 @@
     .star-btn:active, .stop-save-btn:active, .header-icon-btn:active {
       transform: scale(0.85);
     }
-    .star-icon-filled { display: none; }
-    .star-icon-empty  { display: inline-flex; }
-    .saved .star-icon-filled,
-    [data-saved="1"] .star-icon-filled { display: inline-flex; }
-    .saved .star-icon-empty,
-    [data-saved="1"] .star-icon-empty { display: none; }
-
     .header-icon-btn {
       background: #f1f3f4;
       border: none;
@@ -101,6 +94,12 @@
       display: block;
       pointer-events: none;
     }
+    .star-icon-filled { display: none; }
+    .star-icon-empty  { display: inline-flex; }
+    .saved .star-icon-filled,
+    [data-saved="1"] .star-icon-filled { display: inline-flex; }
+    .saved .star-icon-empty,
+    [data-saved="1"] .star-icon-empty { display: none; }
 
     .station-card { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; }
     .station-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -333,22 +332,22 @@
     }
 
     function getStarMarkup(size = 22) {
-  const emptySvg = `<svg class="star-svg star-icon-empty" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
-  const filledSvg = `<svg class="star-svg star-icon-filled" width="${size}" height="${size}" viewBox="0 0 24 24" fill="#fbbc04" stroke="#fbbc04" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
-  return emptySvg + filledSvg;
-}
+      const emptySvg = `<svg class="star-svg star-icon-empty" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      const filledSvg = `<svg class="star-svg star-icon-filled" width="${size}" height="${size}" viewBox="0 0 24 24" fill="#fbbc04" stroke="#fbbc04" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      return emptySvg + filledSvg;
+    }
 
-function applyStarState(btn, isSaved) {
-  if (!btn) return;
-  const saved = Boolean(isSaved);
-  const size = btn.classList.contains('header-icon-btn') ? 20 : (btn.classList.contains('stop-save-btn') ? 20 : 22);
-  if (!btn.querySelector('.star-icon-filled')) {
-    btn.innerHTML = getStarMarkup(size);
-  }
-  btn.classList.toggle('saved', saved);
-  btn.setAttribute('data-saved', saved ? '1' : '0');
-  void btn.offsetHeight; // force repaint on WebKit
-}
+    function applyStarState(btn, isSaved) {
+      if (!btn) return;
+      const saved = Boolean(isSaved);
+      const size = btn.classList.contains('header-icon-btn') ? 20 : (btn.classList.contains('stop-save-btn') ? 20 : 22);
+      if (!btn.querySelector('.star-icon-filled')) {
+        btn.innerHTML = getStarMarkup(size);
+      }
+      btn.classList.toggle('saved', saved);
+      btn.setAttribute('data-saved', saved ? '1' : '0');
+      void btn.offsetHeight;
+    }
 
     function setStarsForUid(uid, isSaved) {
       document.querySelectorAll('.star-btn[data-uid]').forEach(b => {
@@ -386,7 +385,7 @@ function applyStarState(btn, isSaved) {
       if (idx >= 0) { savedStations.splice(idx, 1); nowSaved = false; }
       else if (payload) { savedStations.push({ ...payload, key }); nowSaved = true; }
       else return;
-      localStorage.setItem('hk_saved_stations_v4', JSON.stringify(savedStations));
+      try { localStorage.setItem('hk_saved_stations_v4', JSON.stringify(savedStations)); } catch {}
       if (sourceBtn) applyStarState(sourceBtn, nowSaved);
       setStarsForStationKey(key, nowSaved);
       renderSavedStations();
@@ -478,7 +477,7 @@ function applyStarState(btn, isSaved) {
       if (!route) return;
       const idx = savedRoutes.findIndex(r => r.uid === uid);
       if (idx >= 0) savedRoutes.splice(idx, 1); else savedRoutes.push(route);
-      localStorage.setItem('hk_saved_routes_v3', JSON.stringify(savedRoutes));
+      try { localStorage.setItem('hk_saved_routes_v3', JSON.stringify(savedRoutes)); } catch {}
       const nowSaved = isRouteSaved(uid);
       setStarsForUid(uid, nowSaved);
       if (document.getElementById('page-routes').classList.contains('active')) renderSavedRoutes();
@@ -496,7 +495,7 @@ function applyStarState(btn, isSaved) {
           <div class="route-dest">往 ${r.dest || '終點'}</div>
           <div class="route-orig">由 ${r.orig || '起點'}</div>
         </div>
-        <button class="star-btn ${saved ? 'saved' : ''}" data-saved="${saved ? '1' : '0'}" data-uid="${r.uid}" onclick="toggleSaveRouteByUid(this.dataset.uid, event)">${getStarSvg(saved, 22)}</button>
+        <button class="star-btn ${saved ? 'saved' : ''}" data-saved="${saved ? '1' : '0'}" data-uid="${r.uid}" onclick="toggleSaveRouteByUid(this.dataset.uid, event)">${getStarMarkup(22)}</button>
       </div>`;
     }
     function renderSavedRoutes() {
@@ -524,7 +523,7 @@ function applyStarState(btn, isSaved) {
               <div class="station-title">${s.stopName}</div>
               <div class="station-sub">${s.routeCode} · 往 ${s.routeDest || '終點'} (${s.company})</div>
             </div>
-            <button class="star-btn saved" data-saved="1" data-key="${s.key}" onclick="event.stopPropagation(); toggleSaveStationByKey(this.dataset.key, null, this)">${getStarSvg(true, 22)}</button>
+            <button class="star-btn saved" data-saved="1" data-key="${s.key}" onclick="event.stopPropagation(); toggleSaveStationByKey(this.dataset.key, null, this)">${getStarMarkup(22)}</button>
           </div>
           <div class="station-eta-box" id="saved-station-eta-${idx}">載入中...</div>
         </div>`).join('');
@@ -801,7 +800,7 @@ function applyStarState(btn, isSaved) {
           <div class="stop-row-top">
             <div class="stop-seq">${stop.seq}</div>
             <div class="stop-name">${stop.name}</div>
-            <button class="stop-save-btn ${saved ? 'saved' : ''}" data-saved="${saved ? '1' : '0'}" data-station-key="${key}" data-stop-idx="${idx}" onclick="onStopStarClick(event, this)" title="收藏車站">${getStarSvg(saved, 20)}</button>
+            <button class="stop-save-btn ${saved ? 'saved' : ''}" data-saved="${saved ? '1' : '0'}" data-station-key="${key}" data-stop-idx="${idx}" onclick="onStopStarClick(event, this)" title="收藏車站">${getStarMarkup(20)}</button>
           </div>
           <div class="stop-eta-panel" id="eta-panel-${idx}">載入中...</div>
         </div>`;
