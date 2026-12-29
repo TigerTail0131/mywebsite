@@ -42,7 +42,6 @@
     .kb-key.action-key { background: #cbd5e1; color: #111; font-size: 20px; }
     .kb-key.clear-key { background: #fee2e2; color: #b91c1c; font-size: 16px; }
 
-    /* Unified route badge + small company label */
     .route-badge-col { width: 70px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
     .route-badge {
       font-weight: 800; font-size: 16px; padding: 6px 8px; border-radius: 8px;
@@ -128,11 +127,12 @@
     .stop-row { border-bottom: 1px solid #f0f0f0; padding: 12px 16px; cursor: pointer; }
     .stop-row.special-detour { background: #fffbeb; }
     .stop-row.expanded { background: #f8fbff; }
-    .stop-row-top { display: flex; align-items: center; gap: 10px; }
+    .stop-row-top { display: flex; align-items: center; gap: 8px; }
     .stop-seq { width: 24px; height: 24px; border-radius: 50%; background: #e8eaed; color: #333; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .stop-row.special-detour .stop-seq { background: #fef3c7; color: #92400e; }
     .stop-row.expanded .stop-seq { background: #0b57d0; color: #fff; }
-    .stop-name { font-size: 15px; font-weight: 600; color: #222; flex: 1; min-width: 0; }
+    .stop-name { font-size: 15px; font-weight: 600; color: #222; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stop-fare-badge { font-size: 12px; font-weight: 700; color: #0b57d0; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 2px 7px; white-space: nowrap; flex-shrink: 0; }
     .detour-pill { font-size: 10px; font-weight: 700; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 4px; padding: 1px 6px; flex-shrink: 0; }
     .detour-toggle-row {
       padding: 10px 16px; background: #f0f4ff; border-top: 1px solid #dbeafe; border-bottom: 1px solid #dbeafe;
@@ -155,9 +155,8 @@
       flex: 1; background: #fff; border: 1px solid #d1d5db; color: #374151;
       border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; text-align: left;
     }
-    .stop-eta-panel { margin-top: 6px; margin-left: 34px; padding: 2px 0; font-size: 13px; color: #1f2937; display: none; }
+    .stop-eta-panel { margin-top: 6px; margin-left: 32px; padding: 2px 0; font-size: 13px; color: #1f2937; display: none; }
     .stop-row.expanded .stop-eta-panel { display: block; }
-    .stop-fare-line { font-size: 13px; font-weight: 700; color: #0b57d0; margin-top: 6px; }
     .stop-eta-meta { font-size: 12px; color: #6b7280; margin-top: 4px; }
     .passing-btn { margin-top: 8px; width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #93c5fd; background: #fff; color: #0b57d0; font-size: 12px; font-weight: 700; cursor: pointer; }
 
@@ -168,6 +167,7 @@
     .info-modal-header { padding: 14px 16px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
     .info-modal-title { font-size: 16px; font-weight: 800; color: #111; }
     .info-modal-close { background: #f1f3f4; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+    .info-hint { padding: 8px 16px; background: #f0f4ff; color: #1e40af; font-size: 12px; font-weight: 600; flex-shrink: 0; }
     .info-body { flex: 1; overflow-y: auto; padding: 12px 16px 24px; }
 
     .verified-banner { background: #dcfce7; border: 1px solid #4ade80; color: #166534; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
@@ -186,7 +186,6 @@
     }
     .tt-freq { font-weight: 700; color: #0b57d0; white-space: nowrap; text-align: right; }
     .tt-note { font-size: 12px; color: #555; line-height: 1.5; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e5e7eb; }
-    .official-link-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; margin-top: 10px; padding: 12px; border-radius: 10px; background: #111827; color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; }
 
     .passing-row { padding: 12px 6px; border-bottom: 1px solid #f1f3f4; cursor: pointer; }
 
@@ -644,8 +643,9 @@
         if (data && data.routes) {
           officialFares = data;
           if (document.getElementById('page-stations')?.classList.contains('active')) renderSavedStations();
-          if (expandedStopIdx !== null && document.getElementById('detail-overlay')?.classList.contains('active')) {
-            onStopClick(expandedStopIdx, { silent: true, forceRefresh: true });
+          if (currentLoadedStops.length && document.getElementById('detail-overlay')?.classList.contains('active')) {
+            renderStopsList(currentLoadedStops);
+            if (expandedStopIdx !== null) onStopClick(expandedStopIdx, { silent: true, forceRefresh: true });
           }
         }
       });
@@ -905,7 +905,6 @@
       hydrateSavedStationsEta(token);
     }
 
-    // ---- TIMETABLE MODAL ----
     function openInfoModal() {
       if (!currentDetailRoute) return;
       document.getElementById('info-modal-title').textContent = `${currentDetailRoute.code} · 時間表`;
@@ -942,14 +941,9 @@
       } else {
         groupsHtml = `<div class="tt-card"><div class="tt-day-title">未有已核實時間表</div><div class="tt-note">此路線暫未有已核實時間表，請參考營辦商實時到站或官方網站。</div></div>`;
       }
-      let officialUrl = 'https://hkbus.fandom.com/wiki/%E9%A6%96%E9%A0%81';
-      if (r.code === '790') officialUrl = 'https://hkbus.fandom.com/wiki/%E5%9F%8E%E5%B7%B4790%E7%B7%9A';
-      else if (r.provider === 'kmb') officialUrl = `https://search.kmb.hk/KMBWebSite/?action=routesearch&lang=tc&route=${encodeURIComponent(r.code)}`;
-      else if (r.provider === 'ctb') officialUrl = 'https://www.citybus.com.hk/tc/';
-      body.innerHTML = `${verifiedHtml}${groupsHtml}<a class="official-link-btn" href="${officialUrl}" target="_blank" rel="noopener noreferrer">香港巴士大典 / 官方資料 ↗</a>`;
+      body.innerHTML = `${verifiedHtml}${groupsHtml}`;
     }
 
-    // ---- PASSING ROUTES MODAL ----
     function setPassingFilter(filter, btn) {
       currentPassingFilter = filter;
       document.querySelectorAll('#passing-filter-row .filter-chip').forEach(c => c.classList.remove('active'));
@@ -1050,7 +1044,6 @@
       renderPassingList();
     }
 
-    // ---- MAP & ROUTE DETAIL ----
     function initRouteMap() {
       if (!routeMap) {
         routeMap = L.map('route-map', { zoomControl: false }).setView([22.33, 114.22], 12);
@@ -1240,10 +1233,12 @@
         const key = buildStationKey(currentDetailRoute, stop);
         const saved = isStationSaved(key, { stopId: stop.id, seq: stop.seq, routeCode: currentDetailRoute.code });
         const isExpanded = expandedStopIdx === idx;
+        const fareLabel = formatFareLabel(currentDetailRoute, stop);
         html += `<div class="stop-row ${stop.isSpecialDetour ? 'special-detour' : ''} ${isExpanded ? 'expanded' : ''}" id="stop-row-${idx}" onclick="onStopClick(${idx})">
           <div class="stop-row-top">
             <div class="stop-seq">${displaySeq}</div>
             <div class="stop-name">${stop.name}</div>
+            ${fareLabel ? `<span class="stop-fare-badge">${fareLabel}</span>` : ''}
             ${stop.isSpecialDetour ? `<span class="detour-pill">工業邨特別班次</span>` : ''}
             <button class="stop-save-btn ${saved ? 'saved' : ''}" data-saved="${saved ? '1' : '0'}" data-station-key="${key}" data-stop-idx="${idx}" onclick="onStopStarClick(event, this)" title="收藏車站">${getStarMarkup(20)}</button>
           </div>
@@ -1322,10 +1317,8 @@
         subExtra = rows[0]?.rmk_tc || '';
       }
 
-      const fareLabel = formatFareLabel(route, stop);
-      const fareHtml = fareLabel ? `<div class="stop-fare-line">${fareLabel}</div>` : '';
       const btn = `<button class="passing-btn" data-stop-idx="${idx}" onclick="event.stopPropagation(); openPassingModal(currentLoadedStops[this.dataset.stopIdx].name, currentLoadedStops[this.dataset.stopIdx].id, currentDetailRoute.code, event)">查看其他途經路線及最近班次</button>`;
-      panel.innerHTML = `<div class="eta-list-left">${renderEtaSlotsHtml(slots)}</div>${fareHtml}${subExtra ? `<div class="stop-eta-meta">${subExtra}</div>` : ''}${btn}`;
+      panel.innerHTML = `<div class="eta-list-left">${renderEtaSlotsHtml(slots)}</div>${subExtra ? `<div class="stop-eta-meta">${subExtra}</div>` : ''}${btn}`;
     }
 
     function reverseCurrentRoute() {
