@@ -125,12 +125,31 @@
     .recenter-btn { position: absolute; bottom: 12px; right: 12px; z-index: 1000; width: 38px; height: 38px; border-radius: 10px; border: 1px solid #d1d5db; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.16); font-size: 18px; font-weight: 700; color: #111; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 
     .stops-half { flex: 1; min-height: 0; overflow-y: auto; background: #fff; padding: 6px 0 32px; }
+    .stops-summary-bar {
+      padding: 8px 16px; font-size: 12px; font-weight: 700; color: #4b5563;
+      background: #f9fafb; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center;
+    }
     .stop-row { border-bottom: 1px solid #f0f0f0; padding: 12px 16px; cursor: pointer; }
+    .stop-row.special-detour { background: #fffbeb; }
     .stop-row.expanded { background: #f8fbff; }
     .stop-row-top { display: flex; align-items: center; gap: 10px; }
     .stop-seq { width: 24px; height: 24px; border-radius: 50%; background: #e8eaed; color: #333; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .stop-row.special-detour .stop-seq { background: #fef3c7; color: #92400e; }
     .stop-row.expanded .stop-seq { background: #0b57d0; color: #fff; }
     .stop-name { font-size: 15px; font-weight: 600; color: #222; flex: 1; min-width: 0; }
+    .detour-pill { font-size: 10px; font-weight: 700; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 4px; padding: 1px 6px; flex-shrink: 0; }
+    .detour-toggle-row {
+      padding: 12px 16px; background: #f0f4ff; border-top: 1px solid #dbeafe; border-bottom: 1px solid #dbeafe;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .detour-toggle-btn {
+      width: 100%; background: #fff; border: 1px solid #93c5fd; color: #0b57d0; border-radius: 8px;
+      padding: 9px 12px; font-size: 13px; font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .detour-collapse-btn {
+      margin: 8px 16px; width: calc(100% - 32px); background: #fff; border: 1px solid #d1d5db; color: #374151;
+      border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
     .stop-eta-panel { margin-top: 6px; margin-left: 34px; padding: 2px 0; font-size: 13px; color: #1f2937; display: none; }
     .stop-row.expanded .stop-eta-panel { display: block; }
     .stop-eta-meta { font-size: 12px; color: #6b7280; margin-top: 4px; }
@@ -289,7 +308,7 @@
               ]
             }
           ],
-          note: '預計全程車程約 60 分鐘。實際班次及開出時間或受交通情況影響。'
+          note: '預計全程車程約 60 分鐘（繞經工業邨約 74 分鐘）。實際班次及開出時間或受交通情況影響。'
         }
       }
     };
@@ -308,10 +327,51 @@
     let savedRoutes = JSON.parse(localStorage.getItem('hk_saved_routes_v3') || '[]');
     let savedStations = JSON.parse(localStorage.getItem('hk_saved_stations_v4') || '[]');
     let currentDetailRoute = null, currentLoadedStops = [], tripOriginIdx = 0, activeInfoTab = 'trip';
+    let show790DetourStops = false;
     let currentPassingList = [], currentPassingFilter = 'all';
     let routeMap = null, routeMapLayer = null, stopMarkers = [], currentBounds = null;
     const NUM_KEYS = ['1','2','3','4','5','6','7','8','9','0'];
     const ALPHA_KEYS = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+
+    const DETOUR_790_KEYWORDS = [
+      '工業邨', '駿日街', '駿宏街', '駿才街', '駿盈街', '駿光街', '駿昌街',
+      '數據技術中心', '先進製造業中心', '大赤沙消防局'
+    ];
+
+    function is790SpecialDetourStop(route, stop) {
+      if (!route || route.provider !== 'ctb' || String(route.code).toUpperCase() !== '790') return false;
+      if (route.boundShort && route.boundShort !== 'O') return false;
+      const name = String(stop?.name || '');
+      return DETOUR_790_KEYWORDS.some(k => name.includes(k));
+    }
+
+    function is790SpecialWindowNow() {
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Hong_Kong',
+          weekday: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).formatToParts(new Date());
+        const wd = parts.find(p => p.type === 'weekday')?.value || '';
+        if (wd === 'Sat' || wd === 'Sun') return false;
+        const hh = Number(parts.find(p => p.type === 'hour')?.value || 0);
+        const mm = Number(parts.find(p => p.type === 'minute')?.value || 0);
+        const mins = hh * 60 + mm;
+        // Weekday 18:10 - 19:15 special trip window (18:15, 18:35, 18:55 departures)
+        return mins >= (18 * 60 + 10) && mins <= (19 * 60 + 15);
+      } catch {
+        return false;
+      }
+    }
+
+    function annotateStopsForRoute(route, stops) {
+      return (stops || []).map(stop => ({
+        ...stop,
+        isSpecialDetour: is790SpecialDetourStop(route, stop)
+      }));
+    }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -762,7 +822,7 @@
       hydrateSavedStationsEta(token);
     }
 
-    // ---- TRIP TIME & TIMETABLE MODAL ----
+    // ---- TRIP TIME & TIMETABLE MODAL (uses full currentLoadedStops for unchanged estimation) ----
     function openInfoModal() {
       if (!currentDetailRoute) return;
       document.getElementById('info-modal-title').textContent = `${currentDetailRoute.code} · 車程及時間表`;
@@ -800,7 +860,7 @@
           const diff = Math.round(cum[i] * scale - originCum);
           const timeLabel = isOrigin ? '起點' : (isBefore ? `-${Math.abs(diff)} 分鐘` : `${diff} 分鐘`);
           return `<div class="trip-stop-row ${isOrigin ? 'is-origin' : (isBefore ? 'before-origin' : '')}" onclick="setTripOrigin(${i})">
-            <div class="trip-stop-left"><div class="trip-seq">${s.seq}</div><div class="trip-stop-name">${s.name}</div></div>
+            <div class="trip-stop-left"><div class="trip-seq">${i + 1}</div><div class="trip-stop-name">${s.name}</div></div>
             <div class="trip-stop-time">${timeLabel}</div>
           </div>`;
         }).join('');
@@ -961,6 +1021,7 @@
     async function openRouteDetail(route, focusStop = null) {
       hideKeyboard();
       currentDetailRoute = route; currentLoadedStops = []; tripOriginIdx = 0; expandedStopIdx = null;
+      show790DetourStops = is790SpecialWindowNow();
 
       const updateDetailHeader = () => {
         document.getElementById('detail-route-title').textContent = `${route.code} 往 ${route.dest || '終點'}`;
@@ -1026,11 +1087,14 @@
         if (stops?.length) writeCache(cacheKey, stops);
       }
       if (!stops?.length) { stopsEl.innerHTML = `<div class="status-box">無車站資料</div>`; return; }
-      currentLoadedStops = stops;
-      await drawRouteOnMap(stops, route);
-      renderStopsList(stops);
+      currentLoadedStops = annotateStopsForRoute(route, stops);
+      if (focusStop && findStopIndex(currentLoadedStops, focusStop) >= 0 && currentLoadedStops[findStopIndex(currentLoadedStops, focusStop)].isSpecialDetour) {
+        show790DetourStops = true;
+      }
+      await drawRouteOnMap(currentLoadedStops, route);
+      renderStopsList(currentLoadedStops);
 
-      const targetIdx = findStopIndex(stops, focusStop);
+      const targetIdx = findStopIndex(currentLoadedStops, focusStop);
       if (targetIdx >= 0) {
         const row = document.getElementById(`stop-row-${targetIdx}`);
         if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1072,20 +1136,69 @@
       routeMap.fitBounds(currentBounds, { padding: [24, 24] });
     }
 
+    function toggle790DetourStops() {
+      show790DetourStops = !show790DetourStops;
+      if (expandedStopIdx !== null && currentLoadedStops[expandedStopIdx]?.isSpecialDetour && !show790DetourStops) {
+        expandedStopIdx = null;
+      }
+      renderStopsList(currentLoadedStops);
+      if (expandedStopIdx !== null) {
+        onStopClick(expandedStopIdx, { silent: true });
+      }
+    }
+
     function renderStopsList(stops) {
       const el = document.getElementById('stops-list');
-      el.innerHTML = stops.map((stop, idx) => {
+      const detourIndices = stops.map((s, i) => s.isSpecialDetour ? i : -1).filter(i => i >= 0);
+      const hasDetour = detourIndices.length > 0;
+      const visibleCount = hasDetour && !show790DetourStops
+        ? stops.filter(s => !s.isSpecialDetour).length
+        : stops.length;
+
+      let html = `<div class="stops-summary-bar">
+        <span>共 ${visibleCount} 個車站${hasDetour && !show790DetourStops ? `（已隱藏 ${detourIndices.length} 個工業邨特別站）` : ''}</span>
+        <span>${hasDetour ? (show790DetourStops ? '特別班次走線' : '一般走線') : ''}</span>
+      </div>`;
+
+      let displaySeq = 0;
+      let insertedExpandBtn = false;
+      let insertedCollapseBtn = false;
+
+      stops.forEach((stop, idx) => {
+        if (stop.isSpecialDetour && !show790DetourStops) {
+          if (!insertedExpandBtn) {
+            insertedExpandBtn = true;
+            html += `<div class="detour-toggle-row">
+              <button class="detour-toggle-btn" onclick="toggle790DetourStops()">展開將軍澳工業邨特別班次車站 (${detourIndices.length} 站) ▾</button>
+            </div>`;
+          }
+          return;
+        }
+
+        displaySeq += 1;
         const key = buildStationKey(currentDetailRoute, stop);
         const saved = isStationSaved(key, { stopId: stop.id, seq: stop.seq, routeCode: currentDetailRoute.code });
-        return `<div class="stop-row" id="stop-row-${idx}" onclick="onStopClick(${idx})">
+        const isExpanded = expandedStopIdx === idx;
+        html += `<div class="stop-row ${stop.isSpecialDetour ? 'special-detour' : ''} ${isExpanded ? 'expanded' : ''}" id="stop-row-${idx}" onclick="onStopClick(${idx})">
           <div class="stop-row-top">
-            <div class="stop-seq">${stop.seq}</div>
+            <div class="stop-seq">${displaySeq}</div>
             <div class="stop-name">${stop.name}</div>
+            ${stop.isSpecialDetour ? `<span class="detour-pill">工業邨特別班次</span>` : ''}
             <button class="stop-save-btn ${saved ? 'saved' : ''}" data-saved="${saved ? '1' : '0'}" data-station-key="${key}" data-stop-idx="${idx}" onclick="onStopStarClick(event, this)" title="收藏車站">${getStarMarkup(20)}</button>
           </div>
           <div class="stop-eta-panel" id="eta-panel-${idx}">載入中...</div>
         </div>`;
-      }).join('');
+
+        if (stop.isSpecialDetour && show790DetourStops) {
+          const isLastDetour = idx === detourIndices[detourIndices.length - 1];
+          if (isLastDetour && !insertedCollapseBtn) {
+            insertedCollapseBtn = true;
+            html += `<button class="detour-collapse-btn" onclick="toggle790DetourStops()">收起將軍澳工業邨特別班次車站 ▴</button>`;
+          }
+        }
+      });
+
+      el.innerHTML = html;
     }
 
     function onStopStarClick(e, btn) {
@@ -1106,6 +1219,10 @@
     async function onStopClick(idx, opts = {}) {
       const stop = currentLoadedStops[idx], route = currentDetailRoute;
       if (!stop || !route) return;
+      if (stop.isSpecialDetour && !show790DetourStops) {
+        show790DetourStops = true;
+        renderStopsList(currentLoadedStops);
+      }
       const silent = Boolean(opts?.silent);
       tripOriginIdx = idx;
       expandedStopIdx = idx;
