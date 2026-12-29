@@ -94,7 +94,7 @@
     .eta-clock.primary { color: #1f2937; font-size: 15px; }
     .eta-diff { font-size: 13px; font-weight: 700; color: #374151; min-width: 50px; text-align: right; white-space: nowrap; }
     .eta-diff.primary { color: #1d6fe8; font-size: 14px; }
-    .eta-diff.empty { color: #1d6fe8; font-weight: 600; }
+    .eta-diff.empty { color: #6b7280; font-weight: 600; }
 
     .status-box { text-align: center; padding: 32px 20px; color: #777; font-size: 14px; line-height: 1.6; }
 
@@ -287,10 +287,13 @@
     };
 
     const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+    const ETA_AUTO_REFRESH_MS = 30000;
     const memoryPolylineCache = {};
     const gmbMetaInflight = new Set();
     let kmbStopsFetchPromise = null;
     let savedStationsHydrateToken = 0;
+    let etaAutoRefreshTimer = null;
+    let expandedStopIdx = null;
     let toastTimer = null;
     let currentFilter = 'all', searchQuery = '';
     let roadRoutes = [], kmbStopsMap = {}, kmbStopNameToIds = {}, ctbStopsCache = {};
@@ -334,7 +337,7 @@
     function renderEtaSlotsHtml(etas = []) {
       const rows = (etas || []).slice(0, 3);
       if (!rows.length) {
-        return `<div class="eta-slot"><span class="eta-diff empty">- 分鐘</span></div>`;
+        return `<div class="eta-slot"><span class="eta-diff empty">no bus</span></div>`;
       }
       return rows.map((e, i) => {
         const isPrimary = i === 0;
@@ -360,6 +363,36 @@
         <div class="eta-right-col">${renderEtaSlotsHtml(etas)}</div>
       </div>`;
     }
+
+    function startAutoRefresh() {
+      stopAutoRefresh();
+      etaAutoRefreshTimer = setInterval(() => {
+        if (document.hidden) return;
+        if (document.getElementById('page-stations')?.classList.contains('active') && savedStations.length) {
+          hydrateSavedStationsEta(++savedStationsHydrateToken);
+        }
+        if (document.getElementById('detail-overlay')?.classList.contains('active') && expandedStopIdx !== null) {
+          onStopClick(expandedStopIdx, { silent: true });
+        }
+      }, ETA_AUTO_REFRESH_MS);
+    }
+
+    function stopAutoRefresh() {
+      if (etaAutoRefreshTimer) {
+        clearInterval(etaAutoRefreshTimer);
+        etaAutoRefreshTimer = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (document.getElementById('page-stations')?.classList.contains('active') && savedStations.length) {
+        hydrateSavedStationsEta(++savedStationsHydrateToken);
+      }
+      if (document.getElementById('detail-overlay')?.classList.contains('active') && expandedStopIdx !== null) {
+        onStopClick(expandedStopIdx, { silent: true });
+      }
+    });
 
     function applyKmbStopsList(list) {
       if (!Array.isArray(list) || !list.length) return;
@@ -461,6 +494,7 @@
 
     async function initData() {
       renderSavedRoutes(); renderSavedStations(); renderSmartKeyboard();
+      startAutoRefresh();
       const cached = readCache('hk_routes_bundle_v7');
       if (cached && Object.keys(cached.kmbStopsMap || {}).length && (cached.roadRoutes || []).length) {
         kmbStopsMap = cached.kmbStopsMap || {}; kmbStopNameToIds = cached.kmbStopNameToIds || {}; roadRoutes = cached.roadRoutes || [];
@@ -788,7 +822,7 @@
       body.innerHTML = filtered.map((r, idx) => {
         const etas = r.etas?.length
           ? r.etas
-          : [{ clock: '', diffText: r.mins === null ? '- 分鐘' : (r.mins <= 0 ? '即將到達' : `${r.mins} 分鐘`) }];
+          : [{ clock: '', diffText: r.mins === null ? 'no bus' : (r.mins <= 0 ? '即將到達' : `${r.mins} 分鐘`) }];
         return `<div class="passing-row" onclick="openPassingRoute(${idx})">
           ${renderEtaBoardHtml({
             code: r.code,
@@ -887,7 +921,7 @@
 
     async function openRouteDetail(route) {
       hideKeyboard();
-      currentDetailRoute = route; currentLoadedStops = []; tripOriginIdx = 0;
+      currentDetailRoute = route; currentLoadedStops = []; tripOriginIdx = 0; expandedStopIdx = null;
 
       const updateDetailHeader = () => {
         document.getElementById('detail-route-title').textContent = `${route.code} 往 ${route.dest || '終點'}`;
@@ -957,7 +991,7 @@
       await drawRouteOnMap(stops, route);
       renderStopsList(stops);
     }
-    function closeDetail() { document.getElementById('detail-overlay').classList.remove('active'); closeInfoModal(); closePassingModal(); }
+    function closeDetail() { expandedStopIdx = null; document.getElementById('detail-overlay').classList.remove('active'); closeInfoModal(); closePassingModal(); }
 
     async function drawRouteOnMap(stops, route) {
       routeMapLayer.clearLayers(); stopMarkers = [];
@@ -1023,15 +1057,18 @@
       }, btn);
     }
 
-    async function onStopClick(idx) {
+    async function onStopClick(idx, opts = {}) {
       const stop = currentLoadedStops[idx], route = currentDetailRoute;
       if (!stop || !route) return;
+      const silent = Boolean(opts?.silent);
       tripOriginIdx = idx;
+      expandedStopIdx = idx;
       document.querySelectorAll('.stop-row').forEach(r => r.classList.remove('expanded'));
       const row = document.getElementById(`stop-row-${idx}`), panel = document.getElementById(`eta-panel-${idx}`);
       if (!row || !panel) return;
-      row.classList.add('expanded'); panel.innerHTML = '載入中...';
-      if (stopMarkers[idx] && routeMap) { stopMarkers.forEach(m => m.setRadius(5)); stopMarkers[idx].setRadius(8); routeMap.panTo([stop.lat, stop.lng]); }
+      row.classList.add('expanded');
+      if (!silent) panel.innerHTML = '載入中...';
+      if (!silent && stopMarkers[idx] && routeMap) { stopMarkers.forEach(m => m.setRadius(5)); stopMarkers[idx].setRadius(8); routeMap.panTo([stop.lat, stop.lng]); }
 
       let slots = [];
       let subExtra = '';
