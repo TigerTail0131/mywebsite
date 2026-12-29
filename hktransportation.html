@@ -297,6 +297,7 @@
     const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
     const memoryPolylineCache = {};
     const gmbMetaInflight = new Set();
+    let kmbStopsFetchPromise = null;
     let currentFilter = 'all', searchQuery = '';
     let roadRoutes = [], kmbStopsMap = {}, kmbStopNameToIds = {}, ctbStopsCache = {};
     let savedRoutes = JSON.parse(localStorage.getItem('hk_saved_routes_v3') || '[]');
@@ -318,6 +319,34 @@
       try { const r = await fetch(url, { signal: c.signal }); return r.ok ? await r.json() : null; }
       catch { return null; }
       finally { clearTimeout(t); }
+    }
+
+    function applyKmbStopsList(list) {
+      if (!Array.isArray(list) || !list.length) return;
+      const map = {}, nameToIds = {};
+      list.forEach(s => {
+        if (!s?.stop) return;
+        map[s.stop] = { name: s.name_tc, lat: parseFloat(s.lat), lng: parseFloat(s.long) };
+        (nameToIds[s.name_tc] ||= []).push(s.stop);
+      });
+      if (Object.keys(map).length) {
+        kmbStopsMap = map;
+        kmbStopNameToIds = nameToIds;
+      }
+    }
+
+    async function ensureKmbStopsLoaded() {
+      if (Object.keys(kmbStopsMap).length) return;
+      if (!kmbStopsFetchPromise) {
+        kmbStopsFetchPromise = (async () => {
+          const json = await safeFetchJson('https://data.etabus.gov.hk/v1/transport/kmb/stop', 15000);
+          applyKmbStopsList(json?.data || []);
+          if (Object.keys(kmbStopsMap).length && roadRoutes.length) {
+            writeCache('hk_routes_bundle_v7', { kmbStopsMap, kmbStopNameToIds, roadRoutes });
+          }
+        })().finally(() => { kmbStopsFetchPromise = null; });
+      }
+      await kmbStopsFetchPromise;
     }
 
     function getTimetableOverride(code) { return TIMETABLE_OVERRIDES[String(code || '').toUpperCase()] || null; }
@@ -394,22 +423,18 @@
 
     async function initData() {
       renderSavedRoutes(); renderSavedStations(); renderSmartKeyboard();
-      const cached = readCache('hk_routes_bundle_v6');
-      if (cached) {
+      const cached = readCache('hk_routes_bundle_v7');
+      if (cached && Object.keys(cached.kmbStopsMap || {}).length && (cached.roadRoutes || []).length) {
         kmbStopsMap = cached.kmbStopsMap || {}; kmbStopNameToIds = cached.kmbStopNameToIds || {}; roadRoutes = cached.roadRoutes || [];
         renderSearchResults(); renderSmartKeyboard(); return;
       }
       const [kmbRoutesJson, kmbStopsJson, ctbRoutesJson, gmbListJson] = await Promise.all([
         safeFetchJson('https://data.etabus.gov.hk/v1/transport/kmb/route/'),
-        safeFetchJson('https://data.etabus.gov.hk/v1/transport/kmb/stop'),
+        safeFetchJson('https://data.etabus.gov.hk/v1/transport/kmb/stop', 15000),
         safeFetchJson('https://rt.data.gov.hk/v2/transport/citybus/route/CTB'),
         safeFetchJson('https://data.etagmb.gov.hk/route/')
       ]);
-      kmbStopNameToIds = {};
-      (kmbStopsJson?.data || []).forEach(s => {
-        kmbStopsMap[s.stop] = { name: s.name_tc, lat: parseFloat(s.lat), lng: parseFloat(s.long) };
-        (kmbStopNameToIds[s.name_tc] ||= []).push(s.stop);
-      });
+      applyKmbStopsList(kmbStopsJson?.data || []);
       const kmbList = (kmbRoutesJson?.data || []).map(r => ({
         uid: `kmb-${r.route}-${r.bound}-${r.service_type || '1'}`, category: 'bus', provider: 'kmb', company: '九巴',
         specialLabel: String(r.service_type || '1') !== '1' ? `特別線 ${r.service_type}` : '',
@@ -433,7 +458,9 @@
         });
       });
       roadRoutes = [...kmbList, ...ctbList, ...gmbList];
-      if (roadRoutes.length) writeCache('hk_routes_bundle_v6', { kmbStopsMap, kmbStopNameToIds, roadRoutes });
+      if (roadRoutes.length && Object.keys(kmbStopsMap).length) {
+        writeCache('hk_routes_bundle_v7', { kmbStopsMap, kmbStopNameToIds, roadRoutes });
+      }
       renderSearchResults(); renderSmartKeyboard();
     }
 
@@ -738,7 +765,7 @@
       }
       const ctbMatches = Object.entries(ctbStopsCache).filter(([, info]) => normalizeDest(info.name) === normStopName).map(([id]) => id);
       const ctbTasks = roadRoutes.filter(r => r.provider === 'ctb' && r.code !== currentCode).map(async r => {
-        const stops = readCache(`hk_stops_v6_${r.uid}`); if (!stops) return;
+        const stops = readCache(`hk_stops_v7_${r.uid}`); if (!stops) return;
         const hit = stops.find(s => ctbMatches.includes(s.id) || normalizeDest(s.name) === normStopName); if (!hit) return;
         const etaJson = await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/${hit.id}/${r.code}`);
         const first = (etaJson?.data || []).find(i => i.eta && i.dir === r.boundShort);
@@ -747,7 +774,7 @@
         if (!dedup.has(key)) dedup.set(key, { opKey: 'ctb', op: '城巴', code: r.code, dir: r.boundShort, dest: r.dest || '終點', mins });
       });
       const gmbTasks = roadRoutes.filter(r => r.provider === 'gmb' && r.code !== currentCode).map(async r => {
-        const stops = readCache(`hk_stops_v6_${r.uid}`); if (!stops) return;
+        const stops = readCache(`hk_stops_v7_${r.uid}`); if (!stops) return;
         const hit = stops.find(s => normalizeDest(s.name) === normStopName); if (!hit) return;
         let mins = null;
         if (r.routeId) {
@@ -824,9 +851,14 @@
         }
       }
 
-      const cacheKey = `hk_stops_v6_${route.uid}`;
+      if (route.provider === 'kmb') {
+        await ensureKmbStopsLoaded();
+      }
+
+      const cacheKey = `hk_stops_v7_${route.uid}`;
       let stops = readCache(cacheKey);
-      if (!stops) {
+      const hasHexNames = Array.isArray(stops) && stops.some(s => /^[0-9A-F]{16}$/i.test(String(s?.name || '')));
+      if (!stops || (route.provider === 'kmb' && hasHexNames && Object.keys(kmbStopsMap).length)) {
         if (route.provider === 'kmb') {
           const json = await safeFetchJson(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route.code}/${route.bound}/${route.serviceType}`);
           stops = (json?.data || []).map(item => {
