@@ -87,6 +87,9 @@
     .eta-dest-prefix { font-weight: 500; color: #374151; margin-right: 3px; font-size: 15px; }
     .eta-sub-line { font-size: 13px; color: #6b7280; margin-top: 3px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .eta-right-col { flex-shrink: 0; min-width: 118px; display: flex; flex-direction: column; gap: 3px; text-align: right; }
+    .eta-list-left { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+    .eta-list-left .eta-slot { justify-content: flex-start; gap: 10px; }
+    .eta-list-left .eta-diff { min-width: 0; text-align: left; }
     .eta-slot { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; line-height: 1.25; }
     .eta-clock { font-size: 14px; color: #4b5563; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .eta-clock::before { content: "◷ "; font-size: 11px; color: #9ca3af; }
@@ -124,7 +127,7 @@
     .stop-seq { width: 24px; height: 24px; border-radius: 50%; background: #e8eaed; color: #333; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .stop-row.expanded .stop-seq { background: #0b57d0; color: #fff; }
     .stop-name { font-size: 15px; font-weight: 600; color: #222; flex: 1; min-width: 0; }
-    .stop-eta-panel { margin-top: 8px; margin-left: 34px; padding: 8px 12px; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; font-size: 13px; color: #1f2937; display: none; }
+    .stop-eta-panel { margin-top: 6px; margin-left: 34px; padding: 2px 0; font-size: 13px; color: #1f2937; display: none; }
     .stop-row.expanded .stop-eta-panel { display: block; }
     .stop-eta-meta { font-size: 12px; color: #6b7280; margin-top: 4px; }
     .passing-btn { margin-top: 8px; width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #93c5fd; background: #fff; color: #0b57d0; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -1124,7 +1127,7 @@
       }
 
       const btn = `<button class="passing-btn" data-stop-idx="${idx}" onclick="event.stopPropagation(); openPassingModal(currentLoadedStops[this.dataset.stopIdx].name, currentLoadedStops[this.dataset.stopIdx].id, currentDetailRoute.code, event)">查看其他途經路線及最近班次</button>`;
-      panel.innerHTML = `<div class="eta-right-col" style="min-width:0;width:100%;">${renderEtaSlotsHtml(slots)}</div>${subExtra ? `<div class="stop-eta-meta">${subExtra}</div>` : ''}${btn}`;
+      panel.innerHTML = `<div class="eta-list-left">${renderEtaSlotsHtml(slots)}</div>${subExtra ? `<div class="stop-eta-meta">${subExtra}</div>` : ''}${btn}`;
     }
 
     function reverseCurrentRoute() {
