@@ -59,12 +59,18 @@
       background: transparent;
       border: none;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 4px 6px;
       color: #cbd5e1;
-      -webkit-text-fill-color: #cbd5e1;
-      transform: translateZ(0);
+      transition: transform 0.12s ease, color 0.12s ease;
     }
-    .star-btn { font-size: 22px; padding: 4px 6px; }
-    .stop-save-btn { font-size: 20px; padding: 2px 6px; flex-shrink: 0; }
+    .stop-save-btn { padding: 2px 6px; }
+    .star-btn:active, .stop-save-btn:active, .header-icon-btn:active {
+      transform: scale(0.85);
+    }
     .header-icon-btn {
       background: #f1f3f4;
       border: none;
@@ -76,16 +82,17 @@
       align-items: center;
       justify-content: center;
       color: #222;
-      -webkit-text-fill-color: #222;
       flex-shrink: 0;
       cursor: pointer;
-      transform: translateZ(0);
     }
     .star-btn.saved, .star-btn[data-saved="1"],
     .header-icon-btn.saved, .header-icon-btn[data-saved="1"],
     .stop-save-btn.saved, .stop-save-btn[data-saved="1"] {
-      color: #fbbc04 !important;
-      -webkit-text-fill-color: #fbbc04 !important;
+      color: #fbbc04;
+    }
+    .star-svg {
+      display: block;
+      pointer-events: none;
     }
 
     .station-card { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; }
@@ -211,7 +218,7 @@
       </div>
       <button class="header-icon-btn" onclick="reverseCurrentRoute()" title="反方向">⇄</button>
       <button class="header-icon-btn" onclick="openInfoModal()" title="車程及時間表">⏱</button>
-      <button class="header-icon-btn" id="detail-star-btn" onclick="toggleCurrentRouteSave()" title="收藏路線">☆</button>
+      <button class="header-icon-btn" id="detail-star-btn" onclick="toggleCurrentRouteSave()" title="收藏路線"></button>
     </div>
     <div class="map-half">
       <div id="route-map"></div>
@@ -318,23 +325,33 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    function getStarSvg(isSaved, size = 22) {
+      const fill = isSaved ? '#fbbc04' : 'none';
+      const stroke = isSaved ? '#fbbc04' : '#9ca3af';
+      return `<svg class="star-svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+    }
+
     function applyStarState(btn, isSaved) {
       if (!btn) return;
-      btn.classList.toggle('saved', isSaved);
-      btn.dataset.saved = isSaved ? '1' : '0';
-      btn.textContent = isSaved ? '★' : '☆';
+      const saved = Boolean(isSaved);
+      const size = btn.classList.contains('header-icon-btn') ? 20 : (btn.classList.contains('stop-save-btn') ? 20 : 22);
+      btn.classList.toggle('saved', saved);
+      btn.setAttribute('data-saved', saved ? '1' : '0');
+      btn.innerHTML = getStarSvg(saved, size);
     }
 
     function setStarsForUid(uid, isSaved) {
       document.querySelectorAll('.star-btn[data-uid]').forEach(b => {
-        if (b.dataset.uid === uid) applyStarState(b, isSaved);
+        if (b.getAttribute('data-uid') === uid) applyStarState(b, isSaved);
       });
-      if (currentDetailRoute?.uid === uid) applyStarState(document.getElementById('detail-star-btn'), isSaved);
+      if (currentDetailRoute?.uid === uid) {
+        applyStarState(document.getElementById('detail-star-btn'), isSaved);
+      }
     }
 
     function setStarsForStationKey(key, isSaved) {
       document.querySelectorAll('.stop-save-btn[data-station-key], .star-btn[data-key]').forEach(b => {
-        const k = b.dataset.stationKey || b.dataset.key;
+        const k = b.getAttribute('data-station-key') || b.getAttribute('data-key');
         if (k === key) applyStarState(b, isSaved);
       });
     }
@@ -469,7 +486,7 @@
           <div class="route-dest">往 ${r.dest || '終點'}</div>
           <div class="route-orig">由 ${r.orig || '起點'}</div>
         </div>
-        <button class="star-btn ${saved ? 'saved' : ''}" data-saved="${saved ? '1' : '0'}" data-uid="${r.uid}" onclick="toggleSaveRouteByUid(this.dataset.uid, event)">${saved ? '★' : '☆'}</button>
+        <button class="star-btn ${saved ? 'saved' : ''}" data-saved="${saved ? '1' : '0'}" data-uid="${r.uid}" onclick="toggleSaveRouteByUid(this.dataset.uid, event)">${getStarSvg(saved, 22)}</button>
       </div>`;
     }
     function renderSavedRoutes() {
@@ -497,7 +514,7 @@
               <div class="station-title">${s.stopName}</div>
               <div class="station-sub">${s.routeCode} · 往 ${s.routeDest || '終點'} (${s.company})</div>
             </div>
-            <button class="star-btn saved" data-saved="1" data-key="${s.key}" onclick="event.stopPropagation(); toggleSaveStationByKey(this.dataset.key, null, this)">★</button>
+            <button class="star-btn saved" data-saved="1" data-key="${s.key}" onclick="event.stopPropagation(); toggleSaveStationByKey(this.dataset.key, null, this)">${getStarSvg(true, 22)}</button>
           </div>
           <div class="station-eta-box" id="saved-station-eta-${idx}">載入中...</div>
         </div>`).join('');
@@ -774,7 +791,7 @@
           <div class="stop-row-top">
             <div class="stop-seq">${stop.seq}</div>
             <div class="stop-name">${stop.name}</div>
-            <button class="stop-save-btn ${saved ? 'saved' : ''}" data-saved="${saved ? '1' : '0'}" data-station-key="${key}" data-stop-idx="${idx}" onclick="onStopStarClick(event, this)" title="收藏車站">${saved ? '★' : '☆'}</button>
+            <button class="stop-save-btn ${saved ? 'saved' : ''}" data-saved="${saved ? '1' : '0'}" data-station-key="${key}" data-stop-idx="${idx}" onclick="onStopStarClick(event, this)" title="收藏車站">${getStarSvg(saved, 20)}</button>
           </div>
           <div class="stop-eta-panel" id="eta-panel-${idx}">載入中...</div>
         </div>`;
