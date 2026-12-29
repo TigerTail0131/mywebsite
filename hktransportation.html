@@ -10,7 +10,1386 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; -webkit-tap-highlight-color: transparent; }
     body, html { height: 100%; width: 100%; overflow: hidden; background: #f5f6f8; color: #222; }
 
+    .app-container { display: flex; flex-directiona<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>香港實時交通</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; -webkit-tap-highlight-color: transparent; }
+    body, html { height: 100%; width: 100%; overflow: hidden; background: #f5f6f8; color: #222; }
+
     .app-container { display: flex; flex-direction: column; height: 100vh; height: 100dvh; width: 100vw; position: relative; overflow: hidden; }
+    .pages-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+    .page { flex: 1; min-height: 0; display: none; flex-direction: column; overflow: hidden; }
+    .page.active { display: flex; }
+
+    .header { background: #fff; padding: 14px 16px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 10; }
+    .header h1 { font-size: 18px; font-weight: 700; color: #111; }
+    .list-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px 24px; -webkit-overflow-scrolling: touch; }
+
+    .search-section { background: #fff; padding: 12px 14px; border-bottom: 1px solid #e5e7eb; flex-shrink: 0; }
+    .search-input-wrap { display: flex; align-items: center; background: #f1f3f4; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; cursor: pointer; }
+    .search-input-wrap input { border: none; background: transparent; width: 100%; font-size: 17px; font-weight: 700; outline: none; margin-left: 8px; color: #111; cursor: pointer; text-transform: uppercase; }
+    .clear-search-btn { background: #c5c9d0; border: none; border-radius: 50%; width: 24px; height: 24px; font-size: 13px; color: #fff; cursor: pointer; display: none; align-items: center; justify-content: center; flex-shrink: 0; }
+    .filter-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .filter-chip { padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; border: 1px solid #ddd; background: #fff; color: #555; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+    .filter-chip.active { background: #0b57d0; color: #fff; border-color: #0b57d0; }
+
+    .smart-keyboard { background: #d8dde3; padding: 10px 8px 12px; border-top: 1px solid #bfc6cf; box-shadow: 0 -4px 16px rgba(0,0,0,0.12); display: none; flex-direction: column; gap: 8px; flex-shrink: 0; z-index: 1400; }
+    .smart-keyboard.visible { display: flex; }
+    .kb-header { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; font-size: 12px; color: #333; font-weight: 700; }
+    .kb-hide-btn { background: #fff; border: 1px solid #aaa; border-radius: 6px; padding: 4px 12px; font-size: 12px; font-weight: 700; color: #222; cursor: pointer; }
+    .kb-split { display: flex; gap: 10px; height: 240px; align-items: stretch; }
+    .kb-numpad { width: 66%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); gap: 6px; }
+    .kb-alpha { width: 34%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; overflow-y: auto; padding-right: 2px; align-content: start; }
+    .kb-alpha-empty { grid-column: 1 / -1; text-align: center; color: #666; font-size: 12px; padding: 18px 6px; }
+    .kb-key { background: #fff; border: none; border-radius: 10px; font-size: 24px; font-weight: 800; color: #111; box-shadow: 0 2px 3px rgba(0,0,0,0.16); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .kb-alpha .kb-key { height: 50px; font-size: 20px; }
+    .kb-key:active:not(:disabled) { background: #dbeafe; color: #0b57d0; }
+    .kb-key:disabled { background: #eceef2; color: #c2c6cd; box-shadow: none; cursor: not-allowed; }
+    .kb-key.action-key { background: #cbd5e1; color: #111; font-size: 20px; }
+    .kb-key.clear-key { background: #fee2e2; color: #b91c1c; font-size: 16px; }
+
+    /* Unified route badge + small company label */
+    .route-badge-col { width: 70px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .route-badge {
+      font-weight: 800; font-size: 16px; padding: 6px 8px; border-radius: 8px;
+      color: #fff; width: 100%; text-align: center; line-height: 1.1; letter-spacing: -0.2px;
+    }
+    .bg-kmb { background: #e60012; }
+    .bg-ctb { background: #f4b400; color: #111; }
+    .bg-gmb { background: #1e8e3e; }
+    .eta-op-label { font-size: 11px; font-weight: 600; color: #6b7280; margin-top: 4px; text-align: center; white-space: nowrap; }
+
+    .route-card { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; }
+    .route-info { flex: 1; min-width: 0; }
+    .company-tag { font-size: 11px; font-weight: 600; color: #666; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tag-pill { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+    .pill-special { background: #e0e7ff; color: #3730a3; border: 1px solid #818cf8; }
+    .pill-verified { background: #dcfce7; color: #166534; border: 1px solid #4ade80; }
+    .route-dest { font-size: 16px; font-weight: 700; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .route-orig { font-size: 12px; color: #777; margin-top: 2px; }
+
+    .star-btn, .stop-save-btn {
+      background: transparent; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; padding: 4px 6px; color: #cbd5e1; transition: transform 0.12s ease, color 0.12s ease;
+    }
+    .stop-save-btn { padding: 2px 6px; }
+    .star-btn:active, .stop-save-btn:active, .header-icon-btn:active { transform: scale(0.85); }
+    .header-icon-btn {
+      background: #f1f3f4; border: none; width: 36px; height: 36px; border-radius: 50%; font-size: 17px;
+      display: flex; align-items: center; justify-content: center; color: #222; flex-shrink: 0; cursor: pointer;
+    }
+    .star-btn.saved, .star-btn[data-saved="1"],
+    .header-icon-btn.saved, .header-icon-btn[data-saved="1"],
+    .stop-save-btn.saved, .stop-save-btn[data-saved="1"] { color: #fbbc04; }
+    .star-svg { display: block; pointer-events: none; }
+    .star-icon-filled { display: none; }
+    .star-icon-empty  { display: inline-flex; }
+    .saved .star-icon-filled, [data-saved="1"] .star-icon-filled { display: inline-flex; }
+    .saved .star-icon-empty,  [data-saved="1"] .star-icon-empty  { display: none; }
+
+    .station-card { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; display: flex; align-items: center; gap: 10px; }
+    .station-card .eta-board-row { flex: 1; min-width: 0; }
+    .station-card-star { align-self: center; padding: 4px; flex-shrink: 0; }
+
+    .eta-board-row { display: flex; align-items: center; gap: 12px; }
+    .eta-mid-col { flex: 1; min-width: 0; }
+    .eta-dest-line { font-size: 16px; font-weight: 700; color: #111827; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .eta-dest-prefix { font-weight: 500; color: #374151; margin-right: 3px; font-size: 14px; }
+    .eta-sub-line { font-size: 13px; color: #6b7280; margin-top: 3px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .eta-right-col { flex-shrink: 0; min-width: 112px; display: flex; flex-direction: column; gap: 3px; text-align: right; }
+    .eta-list-left { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+    .eta-list-left .eta-slot { justify-content: flex-start; gap: 10px; }
+    .eta-list-left .eta-diff { min-width: 0; text-align: left; }
+    .eta-slot { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; line-height: 1.25; }
+    .eta-clock { font-size: 14px; color: #4b5563; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .eta-clock::before { content: "◷ "; font-size: 11px; color: #9ca3af; }
+    .eta-clock.primary::before { content: none; }
+    .eta-clock.primary { color: #1f2937; font-size: 15px; }
+    .eta-diff { font-size: 13px; font-weight: 700; color: #374151; min-width: 50px; text-align: right; white-space: nowrap; }
+    .eta-diff.primary { color: #1d6fe8; font-size: 14px; }
+    .eta-diff.empty { color: #6b7280; font-weight: 600; font-size: 12px; }
+
+    .status-box { text-align: center; padding: 32px 20px; color: #777; font-size: 14px; line-height: 1.6; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 82px; transform: translateX(-50%) translateY(10px);
+      background: rgba(17, 24, 39, 0.92); color: #fff; padding: 9px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 4000; white-space: nowrap;
+    }
+    .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #detail-overlay { position: fixed; inset: 0; background: #fff; z-index: 2000; display: none; flex-direction: column; }
+    #detail-overlay.active { display: flex; }
+    .detail-header { background: #fff; padding: 10px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; gap: 6px; flex-shrink: 0; z-index: 10; }
+    .detail-title-wrap { flex: 1; min-width: 0; padding: 0 4px; }
+    .detail-title { font-size: 15px; font-weight: 800; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .detail-sub { font-size: 11px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .map-half { height: 42vh; width: 100%; position: relative; border-bottom: 2px solid #e5e7eb; flex-shrink: 0; }
+    #route-map { height: 100%; width: 100%; }
+    .recenter-btn { position: absolute; bottom: 12px; right: 12px; z-index: 1000; width: 38px; height: 38px; border-radius: 10px; border: 1px solid #d1d5db; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.16); font-size: 18px; font-weight: 700; color: #111; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+    .stops-half { flex: 1; min-height: 0; overflow-y: auto; background: #fff; padding: 6px 0 32px; }
+    .stop-row { border-bottom: 1px solid #f0f0f0; padding: 12px 16px; cursor: pointer; }
+    .stop-row.special-detour { background: #fffbeb; }
+    .stop-row.expanded { background: #f8fbff; }
+    .stop-row-top { display: flex; align-items: center; gap: 10px; }
+    .stop-seq { width: 24px; height: 24px; border-radius: 50%; background: #e8eaed; color: #333; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .stop-row.special-detour .stop-seq { background: #fef3c7; color: #92400e; }
+    .stop-row.expanded .stop-seq { background: #0b57d0; color: #fff; }
+    .stop-name { font-size: 15px; font-weight: 600; color: #222; flex: 1; min-width: 0; }
+    .detour-pill { font-size: 10px; font-weight: 700; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 4px; padding: 1px 6px; flex-shrink: 0; }
+    .detour-toggle-row {
+      padding: 10px 16px; background: #f0f4ff; border-top: 1px solid #dbeafe; border-bottom: 1px solid #dbeafe;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .detour-toggle-btn {
+      flex: 1; min-width: 0; background: #fff; border: 1px solid #93c5fd; color: #0b57d0; border-radius: 8px;
+      padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer; text-align: left;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .detour-times {
+      font-size: 12px; font-weight: 700; color: #1e40af; font-variant-numeric: tabular-nums;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .detour-collapse-row {
+      padding: 8px 16px; background: #fffbeb; border-top: 1px solid #fde68a; border-bottom: 1px solid #fde68a;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .detour-collapse-btn {
+      flex: 1; background: #fff; border: 1px solid #d1d5db; color: #374151;
+      border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; text-align: left;
+    }
+    .stop-eta-panel { margin-top: 6px; margin-left: 34px; padding: 2px 0; font-size: 13px; color: #1f2937; display: none; }
+    .stop-row.expanded .stop-eta-panel { display: block; }
+    .stop-eta-meta { font-size: 12px; color: #6b7280; margin-top: 4px; }
+    .passing-btn { margin-top: 8px; width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #93c5fd; background: #fff; color: #0b57d0; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+    #info-modal-backdrop, #passing-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 3000; display: none; align-items: flex-end; justify-content: center; }
+    #passing-modal-backdrop { z-index: 3500; }
+    #info-modal-backdrop.active, #passing-modal-backdrop.active { display: flex; }
+    .info-modal { width: 100%; max-width: 640px; height: 82vh; background: #fff; border-radius: 18px 18px 0 0; display: flex; flex-direction: column; overflow: hidden; }
+    .info-modal-header { padding: 14px 16px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+    .info-modal-title { font-size: 16px; font-weight: 800; color: #111; }
+    .info-modal-close { background: #f1f3f4; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+    .info-tabs { display: flex; border-bottom: 1px solid #e5e7eb; background: #fafafa; flex-shrink: 0; }
+    .info-tab { flex: 1; padding: 12px; border: none; background: transparent; font-size: 14px; font-weight: 700; color: #666; border-bottom: 3px solid transparent; cursor: pointer; }
+    .info-tab.active { color: #0b57d0; border-bottom-color: #0b57d0; background: #fff; }
+    .info-hint { padding: 8px 16px; background: #f0f4ff; color: #1e40af; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+    .info-body { flex: 1; overflow-y: auto; padding: 10px 16px 24px; }
+
+    .trip-stop-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 10px; border-bottom: 1px solid #f1f3f4; border-radius: 8px; cursor: pointer; gap: 10px; }
+    .trip-stop-row.before-origin { opacity: 0.35; }
+    .trip-stop-row.is-origin { background: #e8f0fe; border: 1px solid #93c5fd; opacity: 1; }
+    .trip-stop-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .trip-seq { width: 24px; height: 24px; border-radius: 50%; background: #e5e7eb; color: #333; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .trip-stop-row.is-origin .trip-seq { background: #0b57d0; color: #fff; }
+    .trip-stop-name { font-size: 14px; font-weight: 600; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .trip-stop-time { font-size: 13px; font-weight: 700; color: #0b57d0; white-space: nowrap; }
+    .verified-banner { background: #dcfce7; border: 1px solid #4ade80; color: #166534; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+    .tt-card { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+    .tt-day-title { font-size: 14px; font-weight: 800; color: #111; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 2px solid #0b57d0; display: inline-block; }
+    .tt-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e5e7eb; font-size: 13px; gap: 8px; }
+    .tt-row:last-child { border-bottom: none; }
+    .tt-row.is-now {
+      background: #eff6ff;
+      border-radius: 6px;
+      padding: 8px 6px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 2px;
+      text-decoration-color: #0b57d0;
+    }
+    .tt-freq { font-weight: 700; color: #0b57d0; white-space: nowrap; text-align: right; }
+    .tt-note { font-size: 12px; color: #555; line-height: 1.5; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e5e7eb; }
+    .official-link-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; margin-top: 10px; padding: 12px; border-radius: 10px; background: #111827; color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; }
+
+    .passing-row { padding: 12px 6px; border-bottom: 1px solid #f1f3f4; cursor: pointer; }
+
+    .bottom-nav { height: 64px; background: #fff; border-top: 1px solid #e5e7eb; display: flex; flex-shrink: 0; z-index: 1500; }
+    .nav-item { flex: 1; border: none; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #777; cursor: pointer; gap: 4px; }
+    .nav-item.active { color: #0b57d0; }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="pages-wrap">
+      <div id="page-routes" class="page active">
+        <div class="header"><h1>路線</h1></div>
+        <div class="list-scroll" id="saved-routes-list"></div>
+      </div>
+      <div id="page-stations" class="page">
+        <div class="header"><h1>車站</h1></div>
+        <div class="list-scroll" id="saved-stations-list"></div>
+      </div>
+      <div id="page-search" class="page">
+        <div class="search-section">
+          <div class="search-input-wrap" onclick="showKeyboard()">
+            <span>🔍</span>
+            <input type="text" id="search-input" readonly placeholder="搜尋路線" />
+            <button class="clear-search-btn" id="clear-search-btn" onclick="clearSearch(event)">✕</button>
+          </div>
+          <div class="filter-row">
+            <button class="filter-chip active" data-filter="all" onclick="setFilter('all', this)">全部</button>
+            <button class="filter-chip" data-filter="bus" onclick="setFilter('bus', this)">巴士</button>
+            <button class="filter-chip" data-filter="minibus" onclick="setFilter('minibus', this)">小巴</button>
+          </div>
+        </div>
+        <div class="list-scroll" id="search-results"><div class="status-box">載入中...</div></div>
+      </div>
+    </div>
+
+    <div class="smart-keyboard" id="smart-keyboard">
+      <div class="kb-header"><span>數字 / 字母</span><button class="kb-hide-btn" onclick="hideKeyboard()">收起 ⌄</button></div>
+      <div class="kb-split"><div class="kb-numpad" id="kb-numpad"></div><div class="kb-alpha" id="kb-alpha"></div></div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" onclick="switchTab('routes', this)"><span class="nav-icon">🚌</span><span>路線</span></button>
+      <button class="nav-item" onclick="switchTab('stations', this)"><span class="nav-icon">🚏</span><span>車站</span></button>
+      <button class="nav-item" onclick="switchTab('search', this)"><span class="nav-icon">🔍</span><span>搜尋</span></button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div id="detail-overlay">
+    <div class="detail-header">
+      <button class="header-icon-btn" onclick="closeDetail()">←</button>
+      <div class="detail-title-wrap">
+        <div class="detail-title" id="detail-route-title">路線</div>
+        <div class="detail-sub" id="detail-route-sub">公司</div>
+      </div>
+      <button class="header-icon-btn" onclick="reverseCurrentRoute()" title="反方向">⇄</button>
+      <button class="header-icon-btn" onclick="openInfoModal()" title="車程及時間表">⏱</button>
+      <button class="header-icon-btn" id="detail-star-btn" onclick="toggleCurrentRouteSave()" title="收藏路線"></button>
+    </div>
+    <div class="map-half">
+      <div id="route-map"></div>
+      <button class="recenter-btn" onclick="recenterRouteMap()">⌖</button>
+    </div>
+    <div class="stops-half" id="stops-list"></div>
+  </div>
+
+  <div id="info-modal-backdrop" onclick="closeInfoModal()">
+    <div class="info-modal" onclick="event.stopPropagation()">
+      <div class="info-modal-header">
+        <div class="info-modal-title" id="info-modal-title">車程及時間表</div>
+        <button class="info-modal-close" onclick="closeInfoModal()">✕</button>
+      </div>
+      <div class="info-tabs">
+        <button class="info-tab active" id="tab-btn-trip" onclick="switchInfoTab('trip')">車程</button>
+        <button class="info-tab" id="tab-btn-tt" onclick="switchInfoTab('tt')">時間表</button>
+        <button class="info-tab" id="tab-btn-fare" onclick="switchInfoTab('fare')">車費</button>
+      </div>
+      <div class="info-hint" id="info-hint">點擊車站更改起點；起點前會變暗</div>
+      <div class="info-body" id="info-body"></div>
+    </div>
+  </div>
+
+  <div id="passing-modal-backdrop" onclick="closePassingModal()">
+    <div class="info-modal" onclick="event.stopPropagation()">
+      <div class="info-modal-header">
+        <div class="info-modal-title" id="passing-modal-title">其他途經路線</div>
+        <button class="info-modal-close" onclick="closePassingModal()">✕</button>
+      </div>
+      <div class="info-hint">點擊路線直接跳轉至該路線頁面</div>
+      <div class="filter-row" id="passing-filter-row" style="padding:8px 16px 6px; border-bottom:1px solid #f1f3f4; background:#fff; flex-shrink:0;">
+        <button class="filter-chip active" data-pfilter="all" onclick="setPassingFilter('all', this)">全部</button>
+        <button class="filter-chip" data-pfilter="kmb" onclick="setPassingFilter('kmb', this)">九巴</button>
+        <button class="filter-chip" data-pfilter="ctb" onclick="setPassingFilter('ctb', this)">城巴</button>
+        <button class="filter-chip" data-pfilter="gmb" onclick="setPassingFilter('gmb', this)">小巴</button>
+      </div>
+      <div class="info-body" id="passing-modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    const TIMETABLE_OVERRIDES = {
+      '790': {
+        verified: true,
+        verifiedLabel: '已核實 (生效日期：2026年8月2日)',
+        journeyMinutes: 60,
+        timetable: {
+          groups: [
+            {
+              days: '星期一至五 (往尖沙咀麼地道)',
+              bands: [
+                { time: '06:40 - 18:00', freq: '每 20 分鐘' },
+                { time: '18:15, 18:35, 18:55', freq: '特別班次 (繞經工業邨)' },
+                { time: '19:30 - 20:00', freq: '每 30 分鐘' }
+              ]
+            },
+            {
+              days: '星期六、日及公眾假期 (往尖沙咀麼地道)',
+              bands: [
+                { time: '06:40 - 18:00', freq: '每 20 分鐘' },
+                { time: '18:00 - 20:00', freq: '每 30 分鐘' }
+              ]
+            }
+          ],
+          note: '預計全程車程約 60 分鐘（繞經工業邨約 74 分鐘）。實際班次及開出時間或受交通情況影響。'
+        }
+      }
+    };
+
+    const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+    const ETA_AUTO_REFRESH_MS = 30000;
+    const memoryPolylineCache = {};
+    const gmbMetaInflight = new Set();
+    let kmbStopsFetchPromise = null;
+    let savedStationsHydrateToken = 0;
+    let etaAutoRefreshTimer = null;
+    let expandedStopIdx = null;
+    let toastTimer = null;
+    let currentFilter = 'all', searchQuery = '';
+    let roadRoutes = [], kmbStopsMap = {}, kmbStopNameToIds = {}, ctbStopsCache = {};
+    let officialTimetables = null;
+    let officialFares = null;
+    let savedRoutes = JSON.parse(localStorage.getItem('hk_saved_routes_v3') || '[]');
+    let savedStations = JSON.parse(localStorage.getItem('hk_saved_stations_v4') || '[]');
+    let currentDetailRoute = null, currentLoadedStops = [], tripOriginIdx = 0, activeInfoTab = 'trip';
+    let show790DetourStops = false;
+    let currentPassingList = [], currentPassingFilter = 'all';
+    let routeMap = null, routeMapLayer = null, stopMarkers = [], currentBounds = null;
+    const NUM_KEYS = ['1','2','3','4','5','6','7','8','9','0'];
+    const ALPHA_KEYS = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+
+    const DETOUR_790_KEYWORDS = [
+      '工業邨', '駿日街', '駿宏街', '駿才街', '駿盈街', '駿光街', '駿昌街',
+      '數據技術中心', '先進製造業中心', '大赤沙消防局'
+    ];
+
+    function is790SpecialDetourStop(route, stop) {
+      if (!route || route.provider !== 'ctb' || String(route.code).toUpperCase() !== '790') return false;
+      if (route.boundShort && route.boundShort !== 'O') return false;
+      const name = String(stop?.name || '');
+      return DETOUR_790_KEYWORDS.some(k => name.includes(k));
+    }
+
+    function getHkNow() {
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Hong_Kong',
+          weekday: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).formatToParts(new Date());
+        const wd = parts.find(p => p.type === 'weekday')?.value || '';
+        const hh = Number(parts.find(p => p.type === 'hour')?.value || 0);
+        const mm = Number(parts.find(p => p.type === 'minute')?.value || 0);
+        return { wd, mins: hh * 60 + mm };
+      } catch {
+        const d = new Date();
+        const wdMap = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        return { wd: wdMap[d.getDay()], mins: d.getHours() * 60 + d.getMinutes() };
+      }
+    }
+
+    function dayLabelMatchesHk(dayLabel, wd) {
+      const s = String(dayLabel || '');
+      if (!s || s.includes('每日')) return true;
+      const isWeekday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(wd);
+      const isSat = wd === 'Sat';
+      const isSun = wd === 'Sun';
+      if (s.includes('星期一至六') && (isWeekday || isSat)) return true;
+      if (s.includes('星期一至五') && isWeekday) return true;
+      if (s.includes('星期六') && isSat) return true;
+      if ((s.includes('星期日') || s.includes('公眾假期')) && isSun) return true;
+      const singleMap = { Mon: '一', Tue: '二', Wed: '三', Thu: '四', Fri: '五', Sat: '六', Sun: '日' };
+      return singleMap[wd] ? s.includes(`星期${singleMap[wd]}`) : false;
+    }
+
+    function parseHHMM(str) {
+      const m = String(str || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return null;
+      return Number(m[1]) * 60 + Number(m[2]);
+    }
+
+    function isCurrentTimetableRow(dayLabel, timeStr) {
+      const { wd, mins } = getHkNow();
+      if (!dayLabelMatchesHk(dayLabel, wd)) return false;
+      const raw = String(timeStr || '').trim();
+      if (!raw) return false;
+
+      if (raw.includes('-')) {
+        const [startRaw, endRaw] = raw.split('-');
+        const start = parseHHMM(startRaw);
+        const end = parseHHMM(endRaw);
+        if (start === null || end === null) return false;
+        if (end >= start) return mins >= start && mins <= end;
+        return mins >= start || mins <= end;
+      }
+
+      const times = raw.split(',').map(parseHHMM).filter(v => v !== null);
+      if (times.length) {
+        return times.some(t => Math.abs(mins - t) <= 10);
+      }
+      return false;
+    }
+
+    function is790SpecialWindowNow() {
+      const { wd, mins } = getHkNow();
+      if (wd === 'Sat' || wd === 'Sun') return false;
+      return mins >= (18 * 60 + 10) && mins <= (19 * 60 + 15);
+    }
+
+    function annotateStopsForRoute(route, stops) {
+      return (stops || []).map(stop => ({
+        ...stop,
+        isSpecialDetour: is790SpecialDetourStop(route, stop)
+      }));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('visible'), 2000);
+    }
+
+    function readCache(k) {
+      try { const p = JSON.parse(localStorage.getItem(k)); return (!p || Date.now() - p.ts > CACHE_TTL_MS) ? null : p.data; } catch { return null; }
+    }
+    function writeCache(k, d) { try { localStorage.setItem(k, JSON.stringify({ ts: Date.now(), data: d })); } catch {} }
+
+    async function safeFetchJson(url, timeoutMs = 10000) {
+      const c = new AbortController();
+      const t = setTimeout(() => c.abort(), timeoutMs);
+      try { const r = await fetch(url, { signal: c.signal }); return r.ok ? await r.json() : null; }
+      catch { return null; }
+      finally { clearTimeout(t); }
+    }
+
+    function getBadgeClass(provider) {
+      if (provider === 'ctb') return 'bg-ctb';
+      if (provider === 'gmb') return 'bg-gmb';
+      return 'bg-kmb';
+    }
+
+    function formatClockHM(dateObj) {
+      if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return '';
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const mm = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function renderEtaSlotsHtml(etas = []) {
+      const rows = (etas || []).slice(0, 3);
+      if (!rows.length) {
+        return `<div class="eta-slot"><span class="eta-diff empty">暫無班次</span></div>`;
+      }
+      return rows.map((e, i) => {
+        const isPrimary = i === 0;
+        const clockText = e.clock || '';
+        const diffText = e.diffText || '';
+        return `<div class="eta-slot">
+          <span class="eta-clock ${isPrimary ? 'primary' : ''}">${clockText}</span>
+          <span class="eta-diff ${isPrimary ? 'primary' : ''}">${diffText}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function renderEtaBoardHtml({ provider, code, company, dest, subLine, etas = [] }) {
+      const badge = getBadgeClass(provider);
+      return `<div class="eta-board-row">
+        <div class="route-badge-col">
+          <div class="route-badge ${badge}">${code}</div>
+          <div class="eta-op-label">${company}</div>
+        </div>
+        <div class="eta-mid-col">
+          <div class="eta-dest-line"><span class="eta-dest-prefix">往</span>${dest || '終點'}</div>
+          <div class="eta-sub-line">${subLine || ''}</div>
+        </div>
+        <div class="eta-right-col">${renderEtaSlotsHtml(etas)}</div>
+      </div>`;
+    }
+
+    function startAutoRefresh() {
+      stopAutoRefresh();
+      etaAutoRefreshTimer = setInterval(() => {
+        if (document.hidden) return;
+        if (document.getElementById('page-stations')?.classList.contains('active') && savedStations.length) {
+          hydrateSavedStationsEta(++savedStationsHydrateToken);
+        }
+        if (document.getElementById('detail-overlay')?.classList.contains('active') && expandedStopIdx !== null) {
+          onStopClick(expandedStopIdx, { silent: true, forceRefresh: true });
+        }
+      }, ETA_AUTO_REFRESH_MS);
+    }
+
+    function stopAutoRefresh() {
+      if (etaAutoRefreshTimer) {
+        clearInterval(etaAutoRefreshTimer);
+        etaAutoRefreshTimer = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (document.getElementById('page-stations')?.classList.contains('active') && savedStations.length) {
+        hydrateSavedStationsEta(++savedStationsHydrateToken);
+      }
+      if (document.getElementById('detail-overlay')?.classList.contains('active') && expandedStopIdx !== null) {
+        onStopClick(expandedStopIdx, { silent: true, forceRefresh: true });
+      }
+    });
+
+    function applyKmbStopsList(list) {
+      if (!Array.isArray(list) || !list.length) return;
+      const map = {}, nameToIds = {};
+      list.forEach(s => {
+        if (!s?.stop) return;
+        map[s.stop] = { name: s.name_tc, lat: parseFloat(s.lat), lng: parseFloat(s.long) };
+        (nameToIds[s.name_tc] ||= []).push(s.stop);
+      });
+      if (Object.keys(map).length) {
+        kmbStopsMap = map;
+        kmbStopNameToIds = nameToIds;
+      }
+    }
+
+    async function ensureKmbStopsLoaded() {
+      if (Object.keys(kmbStopsMap).length) return;
+      if (!kmbStopsFetchPromise) {
+        kmbStopsFetchPromise = (async () => {
+          const json = await safeFetchJson('https://data.etabus.gov.hk/v1/transport/kmb/stop', 15000);
+          applyKmbStopsList(json?.data || []);
+          if (Object.keys(kmbStopsMap).length && roadRoutes.length) {
+            writeCache('hk_routes_bundle_v7', { kmbStopsMap, kmbStopNameToIds, roadRoutes });
+          }
+        })().finally(() => { kmbStopsFetchPromise = null; });
+      }
+      await kmbStopsFetchPromise;
+    }
+
+    function getTimetableOverride(code) { return TIMETABLE_OVERRIDES[String(code || '').toUpperCase()] || null; }
+    function normalizeDest(s) { return String(s || '').replace(/[（）()]/g, '').replace(/\s+/g, '').trim(); }
+    function isValidHkCoord(lat, lng) {
+      return typeof lat === 'number' && typeof lng === 'number' && !Number.isNaN(lat) && !Number.isNaN(lng)
+        && lat >= 22.15 && lat <= 22.58 && lng >= 113.82 && lng <= 114.45;
+    }
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function getStarMarkup(size = 22) {
+      const emptySvg = `<svg class="star-svg star-icon-empty" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      const filledSvg = `<svg class="star-svg star-icon-filled" width="${size}" height="${size}" viewBox="0 0 24 24" fill="#fbbc04" stroke="#fbbc04" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      return emptySvg + filledSvg;
+    }
+
+    function applyStarState(btn, isSaved) {
+      if (!btn) return;
+      const saved = Boolean(isSaved);
+      const size = btn.classList.contains('header-icon-btn') ? 20 : (btn.classList.contains('stop-save-btn') ? 20 : 22);
+      if (!btn.querySelector('.star-icon-filled')) btn.innerHTML = getStarMarkup(size);
+      btn.classList.toggle('saved', saved);
+      btn.setAttribute('data-saved', saved ? '1' : '0');
+      void btn.offsetHeight;
+    }
+
+    function setStarsForUid(uid, isSaved) {
+      document.querySelectorAll('.star-btn[data-uid]').forEach(b => {
+        if (b.getAttribute('data-uid') === uid) applyStarState(b, isSaved);
+      });
+      if (currentDetailRoute?.uid === uid) applyStarState(document.getElementById('detail-star-btn'), isSaved);
+    }
+
+    function setStarsForStationKey(key, isSaved) {
+      document.querySelectorAll('.stop-save-btn[data-station-key], .star-btn[data-key]').forEach(b => {
+        const k = b.getAttribute('data-station-key') || b.getAttribute('data-key');
+        if (k === key) applyStarState(b, isSaved);
+      });
+    }
+
+    function buildStationKey(route, stop) {
+      const op = route?.provider || route?.category || 'bus';
+      const idPart = stop?.id ? String(stop.id).trim() : normalizeDest(stop?.name);
+      return `${op}__${idPart}__${stop?.seq ?? ''}`;
+    }
+    function findSavedStationIndex(key, payload = null) {
+      let idx = savedStations.findIndex(s => s.key === key);
+      if (idx >= 0) return idx;
+      if (payload?.stopId && payload?.routeCode) {
+        idx = savedStations.findIndex(s => s.stopId === payload.stopId && s.routeCode === payload.routeCode && String(s.seq) === String(payload.seq));
+      }
+      return idx;
+    }
+    function isStationSaved(key, payload = null) { return findSavedStationIndex(key, payload) >= 0; }
+    function toggleSaveStationByKey(key, payload = null, sourceBtn = null) {
+      const idx = findSavedStationIndex(key, payload);
+      let nowSaved;
+      if (idx >= 0) { savedStations.splice(idx, 1); nowSaved = false; }
+      else if (payload) { savedStations.push({ ...payload, key }); nowSaved = true; }
+      else return;
+      try { localStorage.setItem('hk_saved_stations_v4', JSON.stringify(savedStations)); } catch {}
+      if (sourceBtn) applyStarState(sourceBtn, nowSaved);
+      setStarsForStationKey(key, nowSaved);
+      if (document.getElementById('page-stations').classList.contains('active')) {
+        renderSavedStations();
+      }
+    }
+
+    async function initData() {
+      renderSavedRoutes(); renderSavedStations(); renderSmartKeyboard();
+      safeFetchJson('./timetables.json').then(data => {
+        if (data && data.routes) officialTimetables = data;
+      });
+      safeFetchJson('./fares.json').then(data => {
+        if (data && data.routes) officialFares = data;
+      });
+      startAutoRefresh();
+      const cached = readCache('hk_routes_bundle_v7');
+      if (cached && Object.keys(cached.kmbStopsMap || {}).length && (cached.roadRoutes || []).length) {
+        kmbStopsMap = cached.kmbStopsMap || {}; kmbStopNameToIds = cached.kmbStopNameToIds || {}; roadRoutes = cached.roadRoutes || [];
+        renderSearchResults(); renderSmartKeyboard(); return;
+      }
+      const [kmbRoutesJson, kmbStopsJson, ctbRoutesJson, gmbListJson] = await Promise.all([
+        safeFetchJson('https://data.etabus.gov.hk/v1/transport/kmb/route/'),
+        safeFetchJson('https://data.etabus.gov.hk/v1/transport/kmb/stop', 15000),
+        safeFetchJson('https://rt.data.gov.hk/v2/transport/citybus/route/CTB'),
+        safeFetchJson('https://data.etagmb.gov.hk/route/')
+      ]);
+      applyKmbStopsList(kmbStopsJson?.data || []);
+      const kmbList = (kmbRoutesJson?.data || []).map(r => ({
+        uid: `kmb-${r.route}-${r.bound}-${r.service_type || '1'}`, category: 'bus', provider: 'kmb', company: '九巴',
+        specialLabel: String(r.service_type || '1') !== '1' ? `特別線 ${r.service_type}` : '',
+        code: String(r.route || '').toUpperCase(), bound: r.bound === 'O' ? 'outbound' : 'inbound', boundShort: r.bound,
+        serviceType: String(r.service_type || '1'), orig: r.orig_tc, dest: r.dest_tc
+      }));
+      const ctbList = (ctbRoutesJson?.data || []).flatMap(r => {
+        const code = String(r.route || '').toUpperCase();
+        return [
+          { uid: `ctb-${code}-O-1`, category: 'bus', provider: 'ctb', company: '城巴', code, bound: 'outbound', boundShort: 'O', serviceType: '1', orig: r.orig_tc, dest: r.dest_tc },
+          { uid: `ctb-${code}-I-1`, category: 'bus', provider: 'ctb', company: '城巴', code, bound: 'inbound', boundShort: 'I', serviceType: '1', orig: r.dest_tc, dest: r.orig_tc }
+        ];
+      });
+      const gmbList = [];
+      const regions = gmbListJson?.data?.routes || {};
+      const regNames = { HKI: '港島小巴', KLN: '九龍小巴', NT: '新界小巴' };
+      Object.keys(regions).forEach(reg => {
+        (regions[reg] || []).forEach(code => {
+          const upper = String(code || '').toUpperCase();
+          gmbList.push({ uid: `gmb-${reg}-${upper}-1`, category: 'minibus', provider: 'gmb', region: reg, routeSeq: 1, company: regNames[reg] || '小巴', code: upper, orig: '', dest: '' });
+        });
+      });
+      roadRoutes = [...kmbList, ...ctbList, ...gmbList];
+      if (roadRoutes.length && Object.keys(kmbStopsMap).length) {
+        writeCache('hk_routes_bundle_v7', { kmbStopsMap, kmbStopNameToIds, roadRoutes });
+      }
+      renderSearchResults(); renderSmartKeyboard();
+    }
+
+    function showKeyboard() { document.getElementById('smart-keyboard').classList.add('visible'); renderSmartKeyboard(); }
+    function hideKeyboard() { document.getElementById('smart-keyboard').classList.remove('visible'); }
+    function pressKey(ch) { searchQuery += ch; updateSearchUI(); }
+    function pressBackspace() { searchQuery = searchQuery.slice(0, -1); updateSearchUI(); }
+    function clearSearch(e) { if (e) e.stopPropagation(); searchQuery = ''; updateSearchUI(); }
+    function updateSearchUI() {
+      document.getElementById('search-input').value = searchQuery;
+      document.getElementById('clear-search-btn').style.display = searchQuery ? 'flex' : 'none';
+      renderSearchResults(); renderSmartKeyboard();
+    }
+    function getFilteredPool() { return roadRoutes.filter(r => currentFilter === 'all' || r.category === currentFilter); }
+    function renderSmartKeyboard() {
+      const pool = getFilteredPool(), allowed = new Set();
+      pool.forEach(r => { if (r.code.startsWith(searchQuery) && r.code[searchQuery.length]) allowed.add(r.code[searchQuery.length].toUpperCase()); });
+      let html = '';
+      NUM_KEYS.slice(0, 9).forEach(ch => { html += `<button class="kb-key" ${!allowed.has(ch) ? 'disabled' : ''} onclick="pressKey('${ch}')">${ch}</button>`; });
+      html += `<button class="kb-key clear-key" onclick="clearSearch()">清除</button><button class="kb-key" ${!allowed.has('0') ? 'disabled' : ''} onclick="pressKey('0')">0</button><button class="kb-key action-key" onclick="pressBackspace()">⌫</button>`;
+      document.getElementById('kb-numpad').innerHTML = html;
+      const vis = ALPHA_KEYS.filter(ch => allowed.has(ch));
+      document.getElementById('kb-alpha').innerHTML = vis.length ? vis.map(ch => `<button class="kb-key" onclick="pressKey('${ch}')">${ch}</button>`).join('') : `<div class="kb-alpha-empty">無</div>`;
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById(`page-${tab}`).classList.add('active');
+      btn.classList.add('active');
+      if (tab !== 'search') hideKeyboard();
+      if (tab === 'routes') renderSavedRoutes();
+      if (tab === 'stations') renderSavedStations();
+      if (tab === 'search') { renderSearchResults(); renderSmartKeyboard(); }
+    }
+    function setFilter(f, btn) { currentFilter = f; document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active')); btn.classList.add('active'); searchQuery = ''; updateSearchUI(); }
+
+    function isRouteSaved(uid) { return savedRoutes.some(r => r.uid === uid); }
+    function toggleSaveRouteByUid(uid, e) {
+      if (e) e.stopPropagation();
+      const route = roadRoutes.find(r => r.uid === uid) || savedRoutes.find(r => r.uid === uid);
+      if (!route) return;
+      const idx = savedRoutes.findIndex(r => r.uid === uid);
+      if (idx >= 0) savedRoutes.splice(idx, 1); else savedRoutes.push(route);
+      try { localStorage.setItem('hk_saved_routes_v3', JSON.stringify(savedRoutes)); } catch {}
+      const nowSaved = isRouteSaved(uid);
+      setStarsForUid(uid, nowSaved);
+      if (document.getElementById('page-routes').classList.contains('active')) renderSavedRoutes();
+    }
+    function toggleCurrentRouteSave() { if (currentDetailRoute) toggleSaveRouteByUid(currentDetailRoute.uid); }
+
+    function updateRouteCardText(r) {
+      document.querySelectorAll(`.route-card[data-uid="${r.uid}"]`).forEach(card => {
+        const destEl = card.querySelector('.route-dest');
+        const origEl = card.querySelector('.route-orig');
+        if (destEl && r.dest) destEl.textContent = `往 ${r.dest}`;
+        if (origEl && r.orig) origEl.textContent = `由 ${r.orig}`;
+      });
+    }
+
+    async function hydrateVisibleGmbCards(list) {
+      const targets = list.filter(r => r.provider === 'gmb' && (!r.orig || !r.dest || !r.routeId));
+      if (!targets.length) return;
+      const batchSize = 6;
+      for (let i = 0; i < targets.length; i += batchSize) {
+        const batch = targets.slice(i, i + batchSize);
+        await Promise.all(batch.map(async r => {
+          const cacheKey = `hk_gmb_meta_${r.region}_${r.code}`;
+          const cached = readCache(cacheKey);
+          if (cached) {
+            r.orig = cached.orig; r.dest = cached.dest; r.routeId = cached.routeId; r.headways = cached.headways;
+            updateRouteCardText(r); return;
+          }
+          if (gmbMetaInflight.has(r.uid)) return;
+          gmbMetaInflight.add(r.uid);
+          try {
+            const infoJson = await safeFetchJson(`https://data.etagmb.gov.hk/route/${r.region}/${r.code}`);
+            const detail = infoJson?.data?.[0];
+            const dir = detail?.directions?.find(d => d.route_seq === (r.routeSeq || 1)) || detail?.directions?.[0];
+            if (dir) {
+              r.routeId = detail.route_id; r.orig = dir.orig_tc || ''; r.dest = dir.dest_tc || ''; r.headways = dir.headways || [];
+              writeCache(cacheKey, { routeId: r.routeId, orig: r.orig, dest: r.dest, headways: r.headways });
+              updateRouteCardText(r);
+            }
+          } finally { gmbMetaInflight.delete(r.uid); }
+        }));
+      }
+    }
+
+    function buildRouteCardHtml(r) {
+      const badge = getBadgeClass(r.provider);
+      const saved = isRouteSaved(r.uid);
+      const ov = getTimetableOverride(r.code);
+      const pills = `${ov?.verified ? `<span class="tag-pill pill-verified">已核實</span>` : ''}${r.specialLabel ? `<span class="tag-pill pill-special">${r.specialLabel}</span>` : ''}`;
+      return `<div class="route-card" data-uid="${r.uid}" onclick="openRouteByUid(this.dataset.uid)">
+        <div class="route-badge-col">
+          <div class="route-badge ${badge}">${r.code}</div>
+          <div class="eta-op-label">${r.company}</div>
+        </div>
+        <div class="route-info">
+          ${pills ? `<div class="company-tag">${pills}</div>` : ''}
+          <div class="route-dest">往 ${r.dest || '終點'}</div>
+          <div class="route-orig">由 ${r.orig || '起點'}</div>
+        </div>
+        <button class="star-btn ${saved ? 'saved' : ''}" data-saved="${saved ? '1' : '0'}" data-uid="${r.uid}" onclick="toggleSaveRouteByUid(this.dataset.uid, event)">${getStarMarkup(22)}</button>
+      </div>`;
+    }
+    function renderSavedRoutes() {
+      const el = document.getElementById('saved-routes-list');
+      el.innerHTML = savedRoutes.length ? savedRoutes.map(buildRouteCardHtml).join('') : `<div class="status-box">未有收藏路線</div>`;
+      hydrateVisibleGmbCards(savedRoutes);
+    }
+    function renderSearchResults() {
+      const el = document.getElementById('search-results');
+      if (!roadRoutes.length) { el.innerHTML = `<div class="status-box">載入中...</div>`; return; }
+      const shown = getFilteredPool().filter(r => r.code.startsWith(searchQuery)).slice(0, 80);
+      el.innerHTML = shown.length ? shown.map(buildRouteCardHtml).join('') : `<div class="status-box">無結果</div>`;
+      hydrateVisibleGmbCards(shown);
+    }
+    function openRouteByUid(uid) {
+      const r = roadRoutes.find(x => x.uid === uid) || savedRoutes.find(x => x.uid === uid);
+      if (r) openRouteDetail(r);
+      else showToast('暫時未有此路線資料');
+    }
+
+    function findRouteForSavedStation(s) {
+      if (!s) return null;
+      const code = String(s.routeCode || '').toUpperCase();
+      if (s.routeUid) {
+        const byUid = roadRoutes.find(r => r.uid === s.routeUid) || savedRoutes.find(r => r.uid === s.routeUid);
+        if (byUid) return byUid;
+      }
+      if (!code) return null;
+      if (s.provider === 'gmb') {
+        return roadRoutes.find(r => r.provider === 'gmb' && r.code === code && (!s.routeSeq || r.routeSeq === s.routeSeq))
+          || roadRoutes.find(r => r.provider === 'gmb' && r.code === code)
+          || null;
+      }
+      return roadRoutes.find(r => r.provider === s.provider && r.code === code && (!s.boundShort || r.boundShort === s.boundShort))
+        || roadRoutes.find(r => r.provider === s.provider && r.code === code)
+        || null;
+    }
+
+    function openSavedStationRoute(idx) {
+      const s = savedStations[idx];
+      if (!s) { showToast('暫時未有此路線資料'); return; }
+      const target = findRouteForSavedStation(s);
+      if (!target) { showToast('暫時未有此路線資料'); return; }
+      openRouteDetail(target, { stopId: s.stopId, seq: s.seq, stopName: s.stopName });
+    }
+
+    function updateSavedStationCardEtas(idx, slots) {
+      const card = document.getElementById(`saved-station-${idx}`);
+      if (!card) return;
+      const rightCol = card.querySelector('.eta-right-col');
+      if (!rightCol) return;
+      rightCol.innerHTML = renderEtaSlotsHtml(slots);
+    }
+
+    async function fetchSavedStationSlots(s) {
+      if (s.provider === 'gmb' && s.routeId) {
+        const json = await safeFetchJson(`https://data.etagmb.gov.hk/eta/route-stop/${s.routeId}/${s.routeSeq || 1}/${s.seq}`);
+        return (json?.data?.eta || []).slice(0, 3).map(e => {
+          const ts = e.timestamp ? new Date(e.timestamp) : null;
+          return { clock: ts ? formatClockHM(ts) : '', diffText: e.diff <= 0 ? '即將到達' : `${e.diff} 分鐘` };
+        });
+      }
+      const json = s.provider === 'ctb'
+        ? await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/${s.stopId}/${s.routeCode}`)
+        : await safeFetchJson(`https://data.etabus.gov.hk/v1/transport/kmb/eta/${s.stopId}/${s.routeCode}/${s.serviceType || '1'}`);
+      const filtered = (json?.data || []).filter(i => i.eta && (!s.boundShort || i.dir === s.boundShort));
+      const rows = filtered.length ? filtered : (json?.data || []).filter(i => i.eta);
+      return rows.slice(0, 3).map(i => {
+        const d = new Date(i.eta);
+        const mins = Math.round((d - Date.now()) / 60000);
+        return { clock: formatClockHM(d), diffText: mins <= 0 ? '即將到達' : `${mins} 分鐘` };
+      });
+    }
+
+    async function hydrateSavedStationsEta(token) {
+      const batchSize = 4;
+      for (let i = 0; i < savedStations.length; i += batchSize) {
+        if (token !== savedStationsHydrateToken) return;
+        const batch = savedStations.slice(i, i + batchSize);
+        await Promise.all(batch.map(async (s, offset) => {
+          const idx = i + offset;
+          const slots = await fetchSavedStationSlots(s);
+          if (token !== savedStationsHydrateToken) return;
+          updateSavedStationCardEtas(idx, slots);
+        }));
+      }
+    }
+
+    function renderSavedStations() {
+      const el = document.getElementById('saved-stations-list');
+      const token = ++savedStationsHydrateToken;
+      if (!savedStations.length) { el.innerHTML = `<div class="status-box">未有收藏車站</div>`; return; }
+      el.innerHTML = savedStations.map((s, idx) => {
+        const boardHtml = renderEtaBoardHtml({
+          provider: s.provider || (s.company === '城巴' ? 'ctb' : (s.company?.includes('小巴') ? 'gmb' : 'kmb')),
+          code: s.routeCode,
+          company: s.company || '巴士',
+          dest: s.routeDest || '終點',
+          subLine: s.stopName,
+          etas: []
+        });
+        return `<div class="station-card" id="saved-station-${idx}" onclick="openSavedStationRoute(${idx})">
+          ${boardHtml}
+          <button class="star-btn saved station-card-star" data-saved="1" data-key="${s.key}" onclick="event.stopPropagation(); toggleSaveStationByKey(this.dataset.key, null, this)">${getStarMarkup(22)}</button>
+        </div>`;
+      }).join('');
+      hydrateSavedStationsEta(token);
+    }
+
+    // ---- TRIP TIME, TIMETABLE & FARE MODAL ----
+    function openInfoModal() {
+      if (!currentDetailRoute) return;
+      document.getElementById('info-modal-title').textContent = `${currentDetailRoute.code} · 車程及時間表`;
+      document.getElementById('info-modal-backdrop').classList.add('active');
+      renderInfoModalContent();
+    }
+    function closeInfoModal() { document.getElementById('info-modal-backdrop').classList.remove('active'); }
+    function switchInfoTab(tab) {
+      activeInfoTab = tab;
+      document.getElementById('tab-btn-trip').classList.toggle('active', tab === 'trip');
+      document.getElementById('tab-btn-tt').classList.toggle('active', tab === 'tt');
+      document.getElementById('tab-btn-fare').classList.toggle('active', tab === 'fare');
+      renderInfoModalContent();
+    }
+    function setTripOrigin(idx) { tripOriginIdx = idx; renderInfoModalContent(); }
+    function renderInfoModalContent() {
+      const r = currentDetailRoute, body = document.getElementById('info-body'), hint = document.getElementById('info-hint');
+      if (!r) return;
+      if (activeInfoTab === 'trip') {
+        hint.style.display = 'block';
+        const stops = currentLoadedStops;
+        if (!stops.length) { body.innerHTML = `<div class="status-box">無車站資料</div>`; return; }
+        const originIdx = Math.min(Math.max(tripOriginIdx, 0), stops.length - 1);
+        const speedPerKm = r.category === 'minibus' ? 2.6 : 3.2;
+        const cum = [0];
+        for (let i = 1; i < stops.length; i++) {
+          const dist = isValidHkCoord(stops[i - 1].lat, stops[i - 1].lng) && isValidHkCoord(stops[i].lat, stops[i].lng)
+            ? haversineKm(stops[i - 1].lat, stops[i - 1].lng, stops[i].lat, stops[i].lng) : null;
+          cum.push(cum[i - 1] + (dist !== null ? Math.max(1.2, dist * speedPerKm + 0.8) : 2.3));
+        }
+        const ov = getTimetableOverride(r.code);
+        const scale = (ov?.journeyMinutes && cum[cum.length - 1] > 0 && originIdx === 0) ? ov.journeyMinutes / cum[cum.length - 1] : 1;
+        const originCum = cum[originIdx] * scale;
+        body.innerHTML = stops.map((s, i) => {
+          const isBefore = i < originIdx, isOrigin = i === originIdx;
+          const diff = Math.round(cum[i] * scale - originCum);
+          const timeLabel = isOrigin ? '起點' : (isBefore ? `-${Math.abs(diff)} 分鐘` : `${diff} 分鐘`);
+          return `<div class="trip-stop-row ${isOrigin ? 'is-origin' : (isBefore ? 'before-origin' : '')}" onclick="setTripOrigin(${i})">
+            <div class="trip-stop-left"><div class="trip-seq">${i + 1}</div><div class="trip-stop-name">${s.name}</div></div>
+            <div class="trip-stop-time">${timeLabel}</div>
+          </div>`;
+        }).join('');
+      } else if (activeInfoTab === 'tt') {
+        hint.style.display = 'none';
+        const ov = getTimetableOverride(r.code);
+        const ttKey = `${r.provider}-${r.code}`;
+        const officialEntry = officialTimetables?.routes?.[ttKey];
+        const verifiedHtml = ov?.verified ? `<div class="verified-banner">✓ ${ov.verifiedLabel || '已核實'}</div>` : '';
+        let groupsHtml = '';
+        if (ov?.timetable?.groups?.length) {
+          groupsHtml = ov.timetable.groups.map(g => `<div class="tt-card"><div class="tt-day-title">${g.days}</div>${g.bands.map(b => {
+            const nowCls = isCurrentTimetableRow(g.days, b.time) ? 'is-now' : '';
+            return `<div class="tt-row ${nowCls}"><span>${b.time}</span><span class="tt-freq">${b.freq}</span></div>`;
+          }).join('')}${ov.timetable.note ? `<div class="tt-note">${ov.timetable.note}</div>` : ''}</div>`).join('');
+        } else if (officialEntry?.groups?.length) {
+          groupsHtml = officialEntry.groups.map(g => `<div class="tt-card"><div class="tt-day-title">${g.days}</div>${g.bands.map(b => {
+            const nowCls = isCurrentTimetableRow(g.days, b.time) ? 'is-now' : '';
+            return `<div class="tt-row ${nowCls}"><span>${b.time}</span><span class="tt-freq">${b.freq}</span></div>`;
+          }).join('')}<div class="tt-note">資料來源：運輸署官方班次資料（更新日期：${officialTimetables.updated || ''}）</div></div>`).join('');
+        } else if (r.provider === 'gmb' && Array.isArray(r.headways) && r.headways.length) {
+          groupsHtml = r.headways.map(h => {
+            const days = [h.weekdays ? '星期一至五' : '', h.saturdays ? '星期六' : '', h.sundays_and_public_holidays ? '星期日及公眾假期' : ''].filter(Boolean).join('、') || '每日';
+            const timeRange = `${h.start_time || ''} - ${h.end_time || ''}`;
+            const nowCls = isCurrentTimetableRow(days, timeRange) ? 'is-now' : '';
+            const freq = h.frequency === h.frequency_max || !h.frequency_max ? `每 ${h.frequency} 分鐘` : `每 ${h.frequency} - ${h.frequency_max} 分鐘`;
+            return `<div class="tt-card"><div class="tt-day-title">${days}</div><div class="tt-row ${nowCls}"><span>${timeRange}</span><span class="tt-freq">${freq}</span></div></div>`;
+          }).join('');
+        } else {
+          groupsHtml = `<div class="tt-card"><div class="tt-day-title">未有已核實時間表</div><div class="tt-note">此路線暫未有已核實時間表，請參考營辦商實時到站或官方網站。</div></div>`;
+        }
+        let officialUrl = 'https://hkbus.fandom.com/wiki/%E9%A6%96%E9%A0%81';
+        if (r.code === '790') officialUrl = 'https://hkbus.fandom.com/wiki/%E5%9F%8E%E5%B7%B4790%E7%B7%9A';
+        else if (r.provider === 'kmb') officialUrl = `https://search.kmb.hk/KMBWebSite/?action=routesearch&lang=tc&route=${encodeURIComponent(r.code)}`;
+        else if (r.provider === 'ctb') officialUrl = 'https://www.citybus.com.hk/tc/';
+        body.innerHTML = `${verifiedHtml}${groupsHtml}<a class="official-link-btn" href="${officialUrl}" target="_blank" rel="noopener noreferrer">香港巴士大典 / 官方資料 ↗</a>`;
+      } else {
+        hint.style.display = 'none';
+        const fareKey = `${r.provider}-${r.code}`;
+        const entry = officialFares?.routes?.[fareKey];
+        if (entry?.sections?.length) {
+          const rowsHtml = entry.sections.map((s, idx) =>
+            `<div class="tt-row"><span>${idx === 0 ? '全程收費' : `${s.from} 起`}</span><span class="tt-freq">$${Number(s.price).toFixed(1)}</span></div>`
+          ).join('');
+          body.innerHTML = `<div class="tt-card"><div class="tt-day-title">車費及分段收費</div>${rowsHtml}<div class="tt-note">資料來源：運輸署官方收費資料（更新日期：${officialFares.updated || ''}）</div></div>`;
+        } else {
+          body.innerHTML = `<div class="tt-card"><div class="tt-day-title">未有已核實車費資料</div><div class="tt-note">此路線暫未有已核實收費表，請參考營辦商官方網站。</div></div>`;
+        }
+      }
+    }
+
+    // ---- PASSING ROUTES MODAL ----
+    function setPassingFilter(filter, btn) {
+      currentPassingFilter = filter;
+      document.querySelectorAll('#passing-filter-row .filter-chip').forEach(c => c.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderPassingList();
+    }
+    function renderPassingList() {
+      const body = document.getElementById('passing-modal-body');
+      const filtered = currentPassingList.filter(r => currentPassingFilter === 'all' || r.opKey === currentPassingFilter);
+      if (!filtered.length) { body.innerHTML = `<div class="status-box">此篩選下暫無其他途經路線</div>`; return; }
+      body.innerHTML = filtered.map((r, idx) => {
+        const etas = r.etas?.length
+          ? r.etas
+          : [{ clock: '', diffText: r.mins === null ? '暫無班次' : (r.mins <= 0 ? '即將到達' : `${r.mins} 分鐘`) }];
+        return `<div class="passing-row" onclick="openPassingRoute(${idx})">
+          ${renderEtaBoardHtml({
+            provider: r.opKey,
+            code: r.code,
+            company: r.op,
+            dest: r.dest || '終點',
+            subLine: r.subLine || '',
+            etas
+          })}
+        </div>`;
+      }).join('');
+    }
+    function openPassingRoute(filteredIdx) {
+      const filtered = currentPassingList.filter(r => currentPassingFilter === 'all' || r.opKey === currentPassingFilter);
+      const item = filtered[filteredIdx]; if (!item) return;
+      const target = roadRoutes.find(r => r.code === item.code && r.provider === item.opKey && (!item.dir || r.boundShort === item.dir))
+        || roadRoutes.find(r => r.code === item.code && r.provider === item.opKey);
+      if (target) { closePassingModal(); openRouteDetail(target); }
+      else showToast('暫時未有此路線資料');
+    }
+    function openPassingModal(stopName, stopId, currentRouteCode, e) {
+      if (e) e.stopPropagation();
+      currentPassingList = []; currentPassingFilter = 'all';
+      document.querySelectorAll('#passing-filter-row .filter-chip').forEach(c => c.classList.toggle('active', c.dataset.pfilter === 'all'));
+      document.getElementById('passing-modal-title').textContent = `${stopName} · 其他途經路線`;
+      document.getElementById('passing-modal-body').innerHTML = `<div class="status-box">查詢其他途經巴士及小巴中...</div>`;
+      document.getElementById('passing-modal-backdrop').classList.add('active');
+      loadOtherPassingRoutes(stopName, stopId, currentRouteCode);
+    }
+    function closePassingModal() { document.getElementById('passing-modal-backdrop').classList.remove('active'); }
+
+    async function loadOtherPassingRoutes(stopName, stopId, currentRouteCode) {
+      const dedup = new Map(), currentCode = String(currentRouteCode || '').toUpperCase(), normStopName = normalizeDest(stopName);
+      const kmbIds = new Set(kmbStopNameToIds[stopName] || []);
+      if (stopId && /^[0-9A-F]{16}$/i.test(stopId)) kmbIds.add(stopId);
+      for (const id of kmbIds) {
+        const json = await safeFetchJson(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${id}`);
+        for (const item of (json?.data || [])) {
+          if (!item.eta || !item.route) continue;
+          const code = String(item.route).toUpperCase();
+          if (code === currentCode) continue;
+          const d = new Date(item.eta);
+          const mins = Math.round((d - Date.now()) / 60000);
+          const key = `kmb-${code}-${item.dir || ''}-${normalizeDest(item.dest_tc)}`;
+          const entry = dedup.get(key) || { opKey: 'kmb', op: '九巴', code, dir: item.dir || '', dest: item.dest_tc || '終點', mins, etas: [] };
+          entry.etas.push({ clock: formatClockHM(d), diffText: mins <= 0 ? '即將到達' : `${mins} 分鐘`, mins });
+          entry.etas.sort((a, b) => a.mins - b.mins);
+          entry.etas = entry.etas.slice(0, 3);
+          entry.mins = entry.etas[0]?.mins ?? mins;
+          dedup.set(key, entry);
+        }
+      }
+      const ctbMatches = Object.entries(ctbStopsCache).filter(([, info]) => normalizeDest(info.name) === normStopName).map(([id]) => id);
+      const ctbTasks = roadRoutes.filter(r => r.provider === 'ctb' && r.code !== currentCode).map(async r => {
+        const stops = readCache(`hk_stops_v7_${r.uid}`); if (!stops) return;
+        const hit = stops.find(s => ctbMatches.includes(s.id) || normalizeDest(s.name) === normStopName); if (!hit) return;
+        const etaJson = await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/${hit.id}/${r.code}`);
+        const rows = (etaJson?.data || []).filter(i => i.eta && i.dir === r.boundShort).slice(0, 3).map(i => {
+          const d = new Date(i.eta);
+          const mins = Math.round((d - Date.now()) / 60000);
+          return { clock: formatClockHM(d), diffText: mins <= 0 ? '即將到達' : `${mins} 分鐘`, mins };
+        });
+        const mins = rows[0]?.mins ?? null;
+        const key = `ctb-${r.code}-${r.boundShort}-${normalizeDest(r.dest)}`;
+        if (!dedup.has(key)) dedup.set(key, { opKey: 'ctb', op: '城巴', code: r.code, dir: r.boundShort, dest: r.dest || '終點', mins, etas: rows });
+      });
+      const gmbTasks = roadRoutes.filter(r => r.provider === 'gmb' && r.code !== currentCode).map(async r => {
+        const stops = readCache(`hk_stops_v7_${r.uid}`); if (!stops) return;
+        const hit = stops.find(s => normalizeDest(s.name) === normStopName); if (!hit) return;
+        let rows = [], mins = null;
+        if (r.routeId) {
+          const etaJson = await safeFetchJson(`https://data.etagmb.gov.hk/eta/route-stop/${r.routeId}/${r.routeSeq || 1}/${hit.seq}`);
+          rows = (etaJson?.data?.eta || []).slice(0, 3).map(e => {
+            const ts = e.timestamp ? new Date(e.timestamp) : null;
+            return { clock: ts ? formatClockHM(ts) : '', diffText: e.diff <= 0 ? '即將到達' : `${e.diff} 分鐘`, mins: e.diff };
+          });
+          mins = rows[0]?.mins ?? null;
+        }
+        const key = `gmb-${r.code}-${r.routeSeq || 1}-${normalizeDest(r.dest)}`;
+        if (!dedup.has(key)) dedup.set(key, { opKey: 'gmb', op: r.company || '小巴', code: r.code, dir: '', dest: r.dest || '終點', mins, etas: rows });
+      });
+      await Promise.all([...ctbTasks, ...gmbTasks]);
+      currentPassingList = Array.from(dedup.values()).sort((a, b) => (a.mins ?? 9999) - (b.mins ?? 9999));
+      renderPassingList();
+    }
+
+    // ---- MAP & ROUTE DETAIL ----
+    function initRouteMap() {
+      if (!routeMap) {
+        routeMap = L.map('route-map', { zoomControl: false }).setView([22.33, 114.22], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(routeMap);
+        routeMapLayer = L.layerGroup().addTo(routeMap);
+      }
+      setTimeout(() => routeMap.invalidateSize(), 150);
+    }
+    function recenterRouteMap() { if (routeMap && currentBounds) routeMap.fitBounds(currentBounds, { padding: [24, 24] }); }
+
+    function findStopIndex(stops, focusStop) {
+      if (!focusStop || !Array.isArray(stops) || !stops.length) return -1;
+      if (focusStop.stopId) {
+        const byId = stops.findIndex(s => String(s.id) === String(focusStop.stopId) && (!focusStop.seq || String(s.seq) === String(focusStop.seq)));
+        if (byId >= 0) return byId;
+      }
+      if (focusStop.seq !== undefined && focusStop.seq !== null) {
+        const bySeq = stops.findIndex(s => String(s.seq) === String(focusStop.seq));
+        if (bySeq >= 0) return bySeq;
+      }
+      if (focusStop.stopName) {
+        const target = normalizeDest(focusStop.stopName);
+        const byName = stops.findIndex(s => normalizeDest(s.name) === target);
+        if (byName >= 0) return byName;
+      }
+      return -1;
+    }
+
+    async function openRouteDetail(route, focusStop = null) {
+      hideKeyboard();
+      currentDetailRoute = route; currentLoadedStops = []; tripOriginIdx = 0; expandedStopIdx = null;
+      show790DetourStops = is790SpecialWindowNow();
+
+      const updateDetailHeader = () => {
+        document.getElementById('detail-route-title').textContent = `${route.code} 往 ${route.dest || '終點'}`;
+        document.getElementById('detail-route-sub').textContent = `${route.company} · 由 ${route.orig || '起點'}`;
+      };
+
+      updateDetailHeader();
+      applyStarState(document.getElementById('detail-star-btn'), isRouteSaved(route.uid));
+      document.getElementById('detail-overlay').classList.add('active');
+      initRouteMap(); routeMapLayer.clearLayers();
+      const stopsEl = document.getElementById('stops-list');
+      stopsEl.innerHTML = `<div class="status-box">載入中...</div>`;
+
+      if (route.provider === 'gmb' && (!route.orig || !route.dest || !route.routeId || !route.headways)) {
+        const cacheKeyMeta = `hk_gmb_meta_${route.region}_${route.code}`;
+        const cachedMeta = readCache(cacheKeyMeta);
+        if (cachedMeta) {
+          route.routeId = cachedMeta.routeId; route.orig = cachedMeta.orig || ''; route.dest = cachedMeta.dest || ''; route.headways = cachedMeta.headways || [];
+          updateDetailHeader(); updateRouteCardText(route);
+        } else {
+          const infoJson = await safeFetchJson(`https://data.etagmb.gov.hk/route/${route.region}/${route.code}`);
+          const detail = infoJson?.data?.[0];
+          if (detail) {
+            route.routeId = detail.route_id;
+            const dir = (detail.directions || []).find(d => d.route_seq === (route.routeSeq || 1)) || detail.directions?.[0];
+            if (dir) { route.routeSeq = dir.route_seq; route.orig = dir.orig_tc || ''; route.dest = dir.dest_tc || ''; route.headways = dir.headways || []; }
+            writeCache(cacheKeyMeta, { routeId: route.routeId, orig: route.orig, dest: route.dest, headways: route.headways });
+            updateDetailHeader(); updateRouteCardText(route);
+          }
+        }
+      }
+
+      if (route.provider === 'kmb') await ensureKmbStopsLoaded();
+
+      const cacheKey = `hk_stops_v7_${route.uid}`;
+      let stops = readCache(cacheKey);
+      const hasHexNames = Array.isArray(stops) && stops.some(s => /^[0-9A-F]{16}$/i.test(String(s?.name || '')));
+      if (!stops || (route.provider === 'kmb' && hasHexNames && Object.keys(kmbStopsMap).length)) {
+        if (route.provider === 'kmb') {
+          const json = await safeFetchJson(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route.code}/${route.bound}/${route.serviceType}`);
+          stops = (json?.data || []).map(item => {
+            const info = kmbStopsMap[item.stop] || {};
+            return { seq: item.seq, id: item.stop, name: info.name || item.stop, lat: info.lat, lng: info.lng };
+          });
+        } else if (route.provider === 'ctb') {
+          const json = await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/route-stop/CTB/${route.code}/${route.bound}`);
+          stops = await Promise.all((json?.data || []).map(async item => {
+            if (!ctbStopsCache[item.stop]) {
+              const s = await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/stop/${item.stop}`);
+              ctbStopsCache[item.stop] = { name: s?.data?.name_tc || item.stop, lat: parseFloat(s?.data?.lat), lng: parseFloat(s?.data?.long) };
+            }
+            const info = ctbStopsCache[item.stop];
+            return { seq: item.seq, id: item.stop, name: info.name, lat: info.lat, lng: info.lng };
+          }));
+        } else if (route.provider === 'gmb' && route.routeId) {
+          const rsJson = await safeFetchJson(`https://data.etagmb.gov.hk/route-stop/${route.routeId}/${route.routeSeq || 1}`);
+          stops = await Promise.all((rsJson?.data?.route_stops || []).map(async item => {
+            const sJson = await safeFetchJson(`https://data.etagmb.gov.hk/stop/${item.stop_id}`);
+            const coord = sJson?.data?.coordinates?.wgs84 || {};
+            return { seq: item.stop_seq, id: item.stop_id, name: item.name_tc, lat: coord.latitude, lng: coord.longitude };
+          }));
+        }
+        if (stops?.length) writeCache(cacheKey, stops);
+      }
+      if (!stops?.length) { stopsEl.innerHTML = `<div class="status-box">無車站資料</div>`; return; }
+      currentLoadedStops = annotateStopsForRoute(route, stops);
+      if (focusStop && findStopIndex(currentLoadedStops, focusStop) >= 0 && currentLoadedStops[findStopIndex(currentLoadedStops, focusStop)].isSpecialDetour) {
+        show790DetourStops = true;
+      }
+      await drawRouteOnMap(currentLoadedStops, route);
+      renderStopsList(currentLoadedStops);
+
+      const targetIdx = findStopIndex(currentLoadedStops, focusStop);
+      if (targetIdx >= 0) {
+        const row = document.getElementById(`stop-row-${targetIdx}`);
+        if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        await onStopClick(targetIdx);
+      }
+    }
+    function closeDetail() { expandedStopIdx = null; document.getElementById('detail-overlay').classList.remove('active'); closeInfoModal(); closePassingModal(); }
+
+    async function drawRouteOnMap(stops, route) {
+      routeMapLayer.clearLayers(); stopMarkers = [];
+      const color = route.provider === 'ctb' ? '#d49b00' : (route.provider === 'gmb' ? '#1e8e3e' : '#e60012');
+      const valid = stops.filter(s => isValidHkCoord(s.lat, s.lng));
+      if (!valid.length) return;
+      valid.forEach((stop, idx) => {
+        const m = L.circleMarker([stop.lat, stop.lng], { radius: 5, fillColor: '#fff', color, weight: 2.5, fillOpacity: 1 }).addTo(routeMapLayer);
+        m.on('click', () => {
+          const row = document.getElementById(`stop-row-${idx}`);
+          if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); onStopClick(idx); }
+        });
+        stopMarkers.push(m);
+      });
+      const polyKey = `poly_v2_${route.uid}`;
+      let coords = memoryPolylineCache[polyKey] || readCache(polyKey);
+      if (!coords && valid.length >= 2) {
+        const allPts = [], chunkSize = 22;
+        for (let i = 0; i < valid.length - 1; i += chunkSize - 1) {
+          const slice = valid.slice(i, Math.min(valid.length, i + chunkSize));
+          const straightKm = haversineKm(slice[0].lat, slice[0].lng, slice[slice.length - 1].lat, slice[slice.length - 1].lng);
+          const osrm = await safeFetchJson(`https://router.project-osrm.org/route/v1/driving/${slice.map(s => `${s.lng},${s.lat}`).join(';')}?overview=full&geometries=geojson&continue_straight=true`);
+          const seg = osrm?.routes?.[0]?.geometry?.coordinates?.map(c => [c[1], c[0]]);
+          const dist = osrm?.routes?.[0]?.distance ? osrm.routes[0].distance / 1000 : Infinity;
+          if (seg && seg.length > 1 && dist < Math.max(straightKm * 2.8, 4)) allPts.push(...(i === 0 ? seg : seg.slice(1)));
+          else allPts.push(...slice.map(s => [s.lat, s.lng]));
+        }
+        coords = allPts; memoryPolylineCache[polyKey] = coords; writeCache(polyKey, coords);
+      }
+      const line = L.polyline(coords || valid.map(s => [s.lat, s.lng]), { color, weight: 4, opacity: 0.85 }).addTo(routeMapLayer);
+      currentBounds = line.getBounds();
+      routeMap.fitBounds(currentBounds, { padding: [24, 24] });
+    }
+
+    function toggle790DetourStops() {
+      show790DetourStops = !show790DetourStops;
+      if (expandedStopIdx !== null && currentLoadedStops[expandedStopIdx]?.isSpecialDetour && !show790DetourStops) {
+        expandedStopIdx = null;
+      }
+      renderStopsList(currentLoadedStops);
+      if (expandedStopIdx !== null) {
+        onStopClick(expandedStopIdx, { silent: true, forceRefresh: true });
+      }
+    }
+
+    function renderStopsList(stops) {
+      const el = document.getElementById('stops-list');
+      const detourIndices = stops.map((s, i) => s.isSpecialDetour ? i : -1).filter(i => i >= 0);
+      const firstDetourIdx = detourIndices[0] ?? -1;
+
+      let html = '';
+      let displaySeq = 0;
+      let insertedExpandBtn = false;
+
+      stops.forEach((stop, idx) => {
+        if (stop.isSpecialDetour && !show790DetourStops) {
+          if (!insertedExpandBtn) {
+            insertedExpandBtn = true;
+            html += `<div class="detour-toggle-row">
+              <button class="detour-toggle-btn" onclick="toggle790DetourStops()">展開工業邨特別班次 (${detourIndices.length} 站) ▾</button>
+              <span class="detour-times">18:15, 18:35, 18:55</span>
+            </div>`;
+          }
+          return;
+        }
+
+        if (stop.isSpecialDetour && show790DetourStops && idx === firstDetourIdx) {
+          html += `<div class="detour-collapse-row">
+            <button class="detour-collapse-btn" onclick="toggle790DetourStops()">收起工業邨特別班次 (${detourIndices.length} 站) ▴</button>
+            <span class="detour-times">18:15, 18:35, 18:55</span>
+          </div>`;
+        }
+
+        displaySeq += 1;
+        const key = buildStationKey(currentDetailRoute, stop);
+        const saved = isStationSaved(key, { stopId: stop.id, seq: stop.seq, routeCode: currentDetailRoute.code });
+        const isExpanded = expandedStopIdx === idx;
+        html += `<div class="stop-row ${stop.isSpecialDetour ? 'special-detour' : ''} ${isExpanded ? 'expanded' : ''}" id="stop-row-${idx}" onclick="onStopClick(${idx})">
+          <div class="stop-row-top">
+            <div class="stop-seq">${displaySeq}</div>
+            <div class="stop-name">${stop.name}</div>
+            ${stop.isSpecialDetour ? `<span class="detour-pill">工業邨特別班次</span>` : ''}
+            <button class="stop-save-btn ${saved ? 'saved' : ''}" data-saved="${saved ? '1' : '0'}" data-station-key="${key}" data-stop-idx="${idx}" onclick="onStopStarClick(event, this)" title="收藏車站">${getStarMarkup(20)}</button>
+          </div>
+          <div class="stop-eta-panel" id="eta-panel-${idx}">載入中...</div>
+        </div>`;
+      });
+
+      el.innerHTML = html;
+    }
+
+    function onStopStarClick(e, btn) {
+      e.stopPropagation();
+      const idx = Number(btn.getAttribute('data-stop-idx'));
+      const stop = currentLoadedStops[idx];
+      if (!stop || !currentDetailRoute) return;
+      const key = buildStationKey(currentDetailRoute, stop);
+      toggleSaveStationByKey(key, {
+        stopName: stop.name, stopId: stop.id, seq: stop.seq,
+        routeUid: currentDetailRoute.uid, routeCode: currentDetailRoute.code, routeDest: currentDetailRoute.dest,
+        company: currentDetailRoute.company, category: currentDetailRoute.category, provider: currentDetailRoute.provider,
+        routeId: currentDetailRoute.routeId, routeSeq: currentDetailRoute.routeSeq,
+        boundShort: currentDetailRoute.boundShort, serviceType: currentDetailRoute.serviceType
+      }, btn);
+    }
+
+    async function onStopClick(idx, opts = {}) {
+      const stop = currentLoadedStops[idx], route = currentDetailRoute;
+      if (!stop || !route) return;
+      const silent = Boolean(opts?.silent);
+      const forceRefresh = Boolean(opts?.forceRefresh);
+
+      if (!silent && !forceRefresh && expandedStopIdx === idx) {
+        expandedStopIdx = null;
+        const row = document.getElementById(`stop-row-${idx}`);
+        if (row) row.classList.remove('expanded');
+        if (stopMarkers[idx]) stopMarkers[idx].setRadius(5);
+        return;
+      }
+
+      if (stop.isSpecialDetour && !show790DetourStops) {
+        show790DetourStops = true;
+        renderStopsList(currentLoadedStops);
+      }
+      tripOriginIdx = idx;
+      expandedStopIdx = idx;
+      document.querySelectorAll('.stop-row').forEach(r => r.classList.remove('expanded'));
+      const row = document.getElementById(`stop-row-${idx}`), panel = document.getElementById(`eta-panel-${idx}`);
+      if (!row || !panel) return;
+      row.classList.add('expanded');
+      if (!silent) panel.innerHTML = '載入中...';
+      if (!silent && stopMarkers[idx] && routeMap) {
+        stopMarkers.forEach(m => m.setRadius(5));
+        stopMarkers[idx].setRadius(8);
+        if (isValidHkCoord(stop.lat, stop.lng)) routeMap.panTo([stop.lat, stop.lng]);
+      }
+
+      let slots = [];
+      let subExtra = '';
+      if (route.provider === 'gmb' && route.routeId) {
+        const json = await safeFetchJson(`https://data.etagmb.gov.hk/eta/route-stop/${route.routeId}/${route.routeSeq || 1}/${stop.seq}`);
+        const rows = (json?.data?.eta || []).slice(0, 3);
+        slots = rows.map(e => {
+          const ts = e.timestamp ? new Date(e.timestamp) : null;
+          return { clock: ts ? formatClockHM(ts) : '', diffText: e.diff <= 0 ? '即將到達' : `${e.diff} 分鐘` };
+        });
+        subExtra = rows[0]?.remarks_tc || '';
+      } else {
+        const json = route.provider === 'ctb'
+          ? await safeFetchJson(`https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/${stop.id}/${route.code}`)
+          : await safeFetchJson(`https://data.etabus.gov.hk/v1/transport/kmb/eta/${stop.id}/${route.code}/${route.serviceType || '1'}`);
+        const rows = (json?.data || []).filter(i => i.dir === route.boundShort && i.eta).slice(0, 3);
+        slots = rows.map(i => {
+          const d = new Date(i.eta);
+          const mins = Math.round((d - Date.now()) / 60000);
+          return { clock: formatClockHM(d), diffText: mins <= 0 ? '即將到達' : `${mins} 分鐘` };
+        });
+        subExtra = rows[0]?.rmk_tc || '';
+      }
+
+      const btn = `<button class="passing-btn" data-stop-idx="${idx}" onclick="event.stopPropagation(); openPassingModal(currentLoadedStops[this.dataset.stopIdx].name, currentLoadedStops[this.dataset.stopIdx].id, currentDetailRoute.code, event)">查看其他途經路線及最近班次</button>`;
+      panel.innerHTML = `<div class="eta-list-left">${renderEtaSlotsHtml(slots)}</div>${subExtra ? `<div class="stop-eta-meta">${subExtra}</div>` : ''}${btn}`;
+    }
+
+    function reverseCurrentRoute() {
+      const r = currentDetailRoute; if (!r) return;
+      if (r.provider === 'gmb') {
+        const nextSeq = (r.routeSeq || 1) === 1 ? 2 : 1;
+        openRouteDetail({ ...r, routeSeq: nextSeq, uid: `gmb-${r.region}-${r.code}-${nextSeq}`, orig: '', dest: '', headways: null });
+        return;
+      }
+      const opp = roadRoutes.find(x => x.provider === r.provider && x.code === r.code && x.serviceType === r.serviceType && x.boundShort !== r.boundShort);
+      if (opp) openRouteDetail(opp);
+      else showToast('暫時未有此路線資料');
+    }
+
+    initData();
+  </script>
+</body>
+</html>
+: column; height: 100vh; height: 100dvh; width: 100vw; position: relative; overflow: hidden; }
     .pages-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
     .page { flex: 1; min-height: 0; display: none; flex-direction: column; overflow: hidden; }
     .page.active { display: flex; }
