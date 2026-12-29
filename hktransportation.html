@@ -275,6 +275,7 @@
       <div class="info-tabs">
         <button class="info-tab active" id="tab-btn-trip" onclick="switchInfoTab('trip')">車程</button>
         <button class="info-tab" id="tab-btn-tt" onclick="switchInfoTab('tt')">時間表</button>
+        <button class="info-tab" id="tab-btn-fare" onclick="switchInfoTab('fare')">車費</button>
       </div>
       <div class="info-hint" id="info-hint">點擊車站更改起點；起點前會變暗</div>
       <div class="info-body" id="info-body"></div>
@@ -339,6 +340,7 @@
     let currentFilter = 'all', searchQuery = '';
     let roadRoutes = [], kmbStopsMap = {}, kmbStopNameToIds = {}, ctbStopsCache = {};
     let officialTimetables = null;
+    let officialFares = null;
     let savedRoutes = JSON.parse(localStorage.getItem('hk_saved_routes_v3') || '[]');
     let savedStations = JSON.parse(localStorage.getItem('hk_saved_stations_v4') || '[]');
     let currentDetailRoute = null, currentLoadedStops = [], tripOriginIdx = 0, activeInfoTab = 'trip';
@@ -406,17 +408,15 @@
       const raw = String(timeStr || '').trim();
       if (!raw) return false;
 
-      // Range format: "06:40 - 18:00"
       if (raw.includes('-')) {
         const [startRaw, endRaw] = raw.split('-');
         const start = parseHHMM(startRaw);
         const end = parseHHMM(endRaw);
         if (start === null || end === null) return false;
         if (end >= start) return mins >= start && mins <= end;
-        return mins >= start || mins <= end; // Overnight wrap
+        return mins >= start || mins <= end;
       }
 
-      // Discrete departure times: "18:15, 18:35, 18:55"
       const times = raw.split(',').map(parseHHMM).filter(v => v !== null);
       if (times.length) {
         return times.some(t => Math.abs(mins - t) <= 10);
@@ -635,6 +635,9 @@
       renderSavedRoutes(); renderSavedStations(); renderSmartKeyboard();
       safeFetchJson('./timetables.json').then(data => {
         if (data && data.routes) officialTimetables = data;
+      });
+      safeFetchJson('./fares.json').then(data => {
+        if (data && data.routes) officialFares = data;
       });
       startAutoRefresh();
       const cached = readCache('hk_routes_bundle_v7');
@@ -889,7 +892,7 @@
       hydrateSavedStationsEta(token);
     }
 
-    // ---- TRIP TIME & TIMETABLE MODAL ----
+    // ---- TRIP TIME, TIMETABLE & FARE MODAL ----
     function openInfoModal() {
       if (!currentDetailRoute) return;
       document.getElementById('info-modal-title').textContent = `${currentDetailRoute.code} · 車程及時間表`;
@@ -901,6 +904,7 @@
       activeInfoTab = tab;
       document.getElementById('tab-btn-trip').classList.toggle('active', tab === 'trip');
       document.getElementById('tab-btn-tt').classList.toggle('active', tab === 'tt');
+      document.getElementById('tab-btn-fare').classList.toggle('active', tab === 'fare');
       renderInfoModalContent();
     }
     function setTripOrigin(idx) { tripOriginIdx = idx; renderInfoModalContent(); }
@@ -931,7 +935,7 @@
             <div class="trip-stop-time">${timeLabel}</div>
           </div>`;
         }).join('');
-      } else {
+      } else if (activeInfoTab === 'tt') {
         hint.style.display = 'none';
         const ov = getTimetableOverride(r.code);
         const ttKey = `${r.provider}-${r.code}`;
@@ -964,6 +968,18 @@
         else if (r.provider === 'kmb') officialUrl = `https://search.kmb.hk/KMBWebSite/?action=routesearch&lang=tc&route=${encodeURIComponent(r.code)}`;
         else if (r.provider === 'ctb') officialUrl = 'https://www.citybus.com.hk/tc/';
         body.innerHTML = `${verifiedHtml}${groupsHtml}<a class="official-link-btn" href="${officialUrl}" target="_blank" rel="noopener noreferrer">香港巴士大典 / 官方資料 ↗</a>`;
+      } else {
+        hint.style.display = 'none';
+        const fareKey = `${r.provider}-${r.code}`;
+        const entry = officialFares?.routes?.[fareKey];
+        if (entry?.sections?.length) {
+          const rowsHtml = entry.sections.map((s, idx) =>
+            `<div class="tt-row"><span>${idx === 0 ? '全程收費' : `${s.from} 起`}</span><span class="tt-freq">$${Number(s.price).toFixed(1)}</span></div>`
+          ).join('');
+          body.innerHTML = `<div class="tt-card"><div class="tt-day-title">車費及分段收費</div>${rowsHtml}<div class="tt-note">資料來源：運輸署官方收費資料（更新日期：${officialFares.updated || ''}）</div></div>`;
+        } else {
+          body.innerHTML = `<div class="tt-card"><div class="tt-day-title">未有已核實車費資料</div><div class="tt-note">此路線暫未有已核實收費表，請參考營辦商官方網站。</div></div>`;
+        }
       }
     }
 
