@@ -130,7 +130,16 @@ def main():
     trips = read_csv_from_zip(zf, "trips.txt")
     calendars = {r["service_id"]: r for r in read_csv_from_zip(zf, "calendar.txt")}
     frequencies = read_csv_from_zip(zf, "frequencies.txt")
-    stops_map = {r["stop_id"]: r.get("stop_name", r["stop_id"]) for r in read_csv_from_zip(zf, "stops.txt")}
+
+    stops_rows = read_csv_from_zip(zf, "stops.txt")
+    stops_map = {r["stop_id"]: r.get("stop_name", r["stop_id"]) for r in stops_rows}
+    stops_coords = {}
+    for r in stops_rows:
+        try:
+            stops_coords[r["stop_id"]] = (float(r["stop_lat"]), float(r["stop_lon"]))
+        except Exception:
+            continue
+
     fare_attrs = read_csv_from_zip(zf, "fare_attributes.txt")
     fare_rules = read_csv_from_zip(zf, "fare_rules.txt")
 
@@ -347,7 +356,7 @@ def main():
         f"(O: {len(outbound_routes)}, I: {len(inbound_routes)})"
     )
 
-    # --- 2. Build fares.json (accurate GTFS fares without synthetic clamping) ---
+    # --- 2. Build fares.json (keep lowest sectional fare per origin + coords) ---
     price_by_id = {}
     for fa in fare_attrs:
         fid = fa.get("fare_id", "")
@@ -375,9 +384,8 @@ def main():
             max_fare_by_route[route_key] = price
 
         if origin_id:
-            # Keep the highest fare for an origin_id so full/standard fares aren't replaced by promo fares
             prev = fare_by_origin[route_key].get(origin_id)
-            if prev is None or price > prev:
+            if prev is None or price < prev:
                 fare_by_origin[route_key][origin_id] = price
 
     output_fares = {}
@@ -391,17 +399,20 @@ def main():
             key=lambda kv: (seq_map.get(kv[0], 10**9), stops_map.get(kv[0], kv[0])),
         )
 
-        sections = [
-            {
+        sections = []
+        for origin_id, price in ordered_origins:
+            coord = stops_coords.get(origin_id)
+            item = {
                 "stop_id": origin_id,
                 "from": stops_map.get(origin_id, origin_id),
                 "price": price,
             }
-            for origin_id, price in ordered_origins
-        ]
+            if coord:
+                item["lat"] = round(coord[0], 5)
+                item["lng"] = round(coord[1], 5)
+            sections.append(item)
 
-        full_fare = max_fare_by_route.get(key)
-        output_fares[key] = {"full": full_fare, "sections": sections}
+        output_fares[key] = {"full": max_fare_by_route.get(key), "sections": sections}
 
     with open(FARES_OUTPUT, "w", encoding="utf-8") as f:
         json.dump(
