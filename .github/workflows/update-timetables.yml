@@ -22,14 +22,14 @@ jobs:
           python-version: '3.11'
 
       - name: Build timetables and fares
-        run: python scripts/build_timetables.py
+        run: python scripts/build-timetables.py
 
       - name: Commit updated timetable files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add timetables.json timetables_outbound.json timetables_inbound.json fares.json
+          git add data/timetables.json data/timetables_outbound.json data/timetables_inbound.json data/fares.json
           if git diff --staged --quiet; then
             echo "No changes to commit"
           else
