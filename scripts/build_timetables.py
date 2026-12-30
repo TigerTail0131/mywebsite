@@ -7,10 +7,16 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 GTFS_URL = "https://static.data.gov.hk/td/pt-headway-tc/gtfs.zip"
+KMB_ROUTE_API = "https://data.etabus.gov.hk/v1/transport/kmb/route/"
+CTB_ROUTE_API = "https://rt.data.gov.hk/v2/transport/citybus/route/CTB"
+
 TIMETABLES_OUTPUT = "timetables.json"
 OUTBOUND_OUTPUT = "timetables_outbound.json"
 INBOUND_OUTPUT = "timetables_inbound.json"
 FARES_OUTPUT = "fares.json"
+
+# Add any stubborn route keys (e.g. "kmb-1A", "ctb-790") if a route still shows swapped
+FORCE_FLIP_ROUTES = set()
 
 
 def detect_provider(agency_id: str, agency_name: str = "") -> str:
@@ -72,6 +78,46 @@ def fmt_freq(headway_secs: str) -> str:
         return "按班次"
 
 
+def norm_place(s: str) -> str:
+    return "".join(ch for ch in (s or "").strip() if ch not in "（）() ")
+
+
+def fetch_json_optional(url: str, timeout: int = 20):
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "HKBusApp/1.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        print(f"Optional fetch skipped ({url}): {e}")
+        return None
+
+
+def fetch_api_dests():
+    """Return api_dests[(provider, code)] = {'O': dest_tc, 'I': dest_tc} when reachable."""
+    api_dests = defaultdict(dict)
+
+    kmb_json = fetch_json_optional(KMB_ROUTE_API)
+    for r in (kmb_json or {}).get("data", []):
+        code = str(r.get("route", "")).strip().upper()
+        bound = str(r.get("bound", "")).strip().upper()
+        dest = str(r.get("dest_tc", "")).strip()
+        if code and bound in ("O", "I") and dest:
+            api_dests[("kmb", code)].setdefault(bound, dest)
+
+    ctb_json = fetch_json_optional(CTB_ROUTE_API)
+    for r in (ctb_json or {}).get("data", []):
+        code = str(r.get("route", "")).strip().upper()
+        orig = str(r.get("orig_tc", "")).strip()
+        dest = str(r.get("dest_tc", "")).strip()
+        if code:
+            if dest:
+                api_dests[("ctb", code)].setdefault("O", dest)
+            if orig:
+                api_dests[("ctb", code)].setdefault("I", orig)
+
+    return api_dests
+
+
 def main():
     print("Downloading official GTFS zip from DATA.GOV.HK...")
     req = urllib.request.Request(GTFS_URL, headers={"User-Agent": "HKBusApp/1.0"})
@@ -87,6 +133,8 @@ def main():
     stops_map = {r["stop_id"]: r.get("stop_name", r["stop_id"]) for r in read_csv_from_zip(zf, "stops.txt")}
     fare_attrs = read_csv_from_zip(zf, "fare_attributes.txt")
     fare_rules = read_csv_from_zip(zf, "fare_rules.txt")
+
+    api_dests = fetch_api_dests()
 
     route_meta = {}
     for r in routes:
@@ -120,33 +168,24 @@ def main():
         p, code = route_meta[rid]
         trips_by_route[(p, code)].append(t)
 
-    sample_1 = trips_by_route.get(("kmb", "1"), [])[:8]
-    print(
-        "Sample KMB 1 trips:",
-        [
-            (
-                t.get("trip_id"),
-                t.get("direction_id"),
-                t.get("trip_headsign"),
-                trip_endpoints.get(t.get("trip_id")),
-            )
-            for t in sample_1
-        ],
-    )
-
     trip_meta = {}
     trip_endpoint_map = {}
     for (p, code), r_trips in trips_by_route.items():
         ep_counts = defaultdict(int)
         ep_dir_votes = defaultdict(lambda: {"0": 0, "1": 0})
+        ep_headsigns = defaultdict(set)
 
         for t in r_trips:
             ep = trip_endpoints.get(t["trip_id"])
             d = str(t.get("direction_id", "")).strip()
+            hs = str(t.get("trip_headsign", "")).strip()
             if ep:
                 ep_counts[ep] += 1
                 if d in ("0", "1"):
                     ep_dir_votes[ep][d] += 1
+                dest_cand = hs or stops_map.get(ep[1], "")
+                if dest_cand:
+                    ep_headsigns[ep].add(dest_cand)
 
         ranked_eps = [ep for ep, _ in sorted(ep_counts.items(), key=lambda x: -x[1])]
         o_ep = ranked_eps[0] if ranked_eps else None
@@ -170,6 +209,30 @@ def main():
         o_bound = pair_bound(o_ep, "O") if o_ep else "O"
         i_bound = "I" if o_bound == "O" else "O"
 
+        # Align O/I against live KMB/CTB API destinations when both directions exist
+        route_key = f"{p}-{code}"
+        api_pair = api_dests.get((p, code), {})
+        if o_ep and i_ep and api_pair.get("O") and api_pair.get("I"):
+            api_o = norm_place(api_pair["O"])
+            api_i = norm_place(api_pair["I"])
+            o_labels = [norm_place(x) for x in ep_headsigns.get(o_ep, ())]
+            i_labels = [norm_place(x) for x in ep_headsigns.get(i_ep, ())]
+
+            direct_score = sum(
+                (api_o in lbl or lbl in api_o) for lbl in o_labels
+            ) + sum(
+                (api_i in lbl or lbl in api_i) for lbl in i_labels
+            )
+            swapped_score = sum(
+                (api_i in lbl or lbl in api_i) for lbl in o_labels
+            ) + sum(
+                (api_o in lbl or lbl in api_o) for lbl in i_labels
+            )
+            if swapped_score > direct_score:
+                o_bound, i_bound = i_bound, o_bound
+
+        force_flip = route_key in FORCE_FLIP_ROUTES
+
         for t in r_trips:
             tid = t["trip_id"]
             ep = trip_endpoints.get(tid)
@@ -187,10 +250,10 @@ def main():
             else:
                 bound = o_bound
 
-            # Flip O <-> I globally for this feed
-            flipped_bound = "I" if bound == "O" else "O"
+            if force_flip:
+                bound = "I" if bound == "O" else "O"
 
-            trip_meta[tid] = (p, code, t.get("service_id", ""), flipped_bound, hs)
+            trip_meta[tid] = (p, code, t.get("service_id", ""), bound, hs)
             trip_endpoint_map[tid] = ep
 
     grouped = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
@@ -211,7 +274,8 @@ def main():
             if bound not in dest_map[route_key]:
                 ep = trip_endpoint_map.get(tid)
                 ep_dest = stops_map.get(ep[1], "") if ep else ""
-                dest_label = headsign or ep_dest
+                api_dest = api_dests.get((provider, code), {}).get(bound, "")
+                dest_label = api_dest or headsign or ep_dest
                 if dest_label:
                     dest_map[route_key][bound] = dest_label
 
@@ -253,13 +317,6 @@ def main():
 
     both_count = sum(1 for k in output_routes if k in outbound_routes and k in inbound_routes)
     print(f"Routes with both O & I: {both_count} / {len(output_routes)}")
-
-    for debug_key in ("kmb-1", "ctb-790"):
-        print(
-            f"DEBUG {debug_key}:",
-            "O_dest=", outbound_routes.get(debug_key, {}).get("dest"),
-            "I_dest=", inbound_routes.get(debug_key, {}).get("dest"),
-        )
 
     hkt = timezone(timedelta(hours=8))
     today_str = datetime.now(hkt).strftime("%Y-%m-%d")
