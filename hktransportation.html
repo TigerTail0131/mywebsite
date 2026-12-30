@@ -426,7 +426,7 @@
       }));
     }
 
-        function getFareForStop(route, stop) {
+            function getFareForStop(route, stop) {
       if (!route || !officialFares?.routes) return null;
       const entry = officialFares.routes[`${route.provider}-${route.code}`];
       if (!entry) return null;
@@ -441,6 +441,21 @@
       if (normStop) {
         const exact = sections.find(s => s.from && s.from !== '全程' && normalizeDest(s.from) === normStop);
         if (exact && typeof exact.price === 'number') return exact.price;
+      }
+
+      // Match by GPS proximity (handles mismatched GTFS vs KMB/CTB stop IDs & names)
+      if (isValidHkCoord(stop?.lat, stop?.lng)) {
+        let best = null;
+        let bestKm = 0.15; // 150 m
+        for (const s of sections) {
+          if (typeof s.lat !== 'number' || typeof s.lng !== 'number' || typeof s.price !== 'number') continue;
+          const d = haversineKm(stop.lat, stop.lng, s.lat, s.lng);
+          if (d < bestKm) {
+            bestKm = d;
+            best = s;
+          }
+        }
+        if (best) return best.price;
       }
 
       if (typeof entry.full === 'number') return entry.full;
