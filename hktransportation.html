@@ -317,6 +317,7 @@
     let kmbStopsFetchPromise = null;
     let savedStationsHydrateToken = 0;
     let etaAutoRefreshTimer = null;
+    let timetableModalTimer = null;
     let expandedStopIdx = null;
     let toastTimer = null;
     let currentFilter = 'all', searchQuery = '';
@@ -526,14 +527,40 @@
       }
     }
 
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) return;
+    function startTimetableRefresh() {
+      stopTimetableRefresh();
+      timetableModalTimer = setInterval(() => {
+        if (document.hidden) return;
+        if (document.getElementById('info-modal-backdrop')?.classList.contains('active')) {
+          renderInfoModalContent();
+        }
+      }, 15000);
+    }
+
+    function stopTimetableRefresh() {
+      if (timetableModalTimer) {
+        clearInterval(timetableModalTimer);
+        timetableModalTimer = null;
+      }
+    }
+
+    function refreshVisibleLiveViews() {
       if (document.getElementById('page-stations')?.classList.contains('active') && savedStations.length) {
         hydrateSavedStationsEta(++savedStationsHydrateToken);
       }
       if (document.getElementById('detail-overlay')?.classList.contains('active') && expandedStopIdx !== null) {
         onStopClick(expandedStopIdx, { silent: true, forceRefresh: true });
       }
+      if (document.getElementById('info-modal-backdrop')?.classList.contains('active')) {
+        renderInfoModalContent();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshVisibleLiveViews();
+    });
+    window.addEventListener('pageshow', () => {
+      refreshVisibleLiveViews();
     });
 
     function applyKmbStopsList(list) {
@@ -905,19 +932,49 @@
       hydrateSavedStationsEta(token);
     }
 
+    function getOfficialTimetableEntry(r) {
+      if (!officialTimetables?.routes || !r) return null;
+      const dirKey = r.provider === 'gmb'
+        ? `${r.provider}-${r.region}-${r.code}-${r.routeSeq || 1}`
+        : `${r.provider}-${r.code}-${r.boundShort || 'O'}`;
+
+      if (officialTimetables.routes[dirKey]) {
+        return officialTimetables.routes[dirKey];
+      }
+
+      const combined = officialTimetables.routes[`${r.provider}-${r.code}`];
+      if (!combined?.groups?.length) return null;
+
+      const normDest = normalizeDest(r.dest);
+      const filtered = combined.groups.filter(g => {
+        const label = normalizeDest(g.days || '');
+        if (normDest && label.includes(normDest)) return true;
+        if (r.boundShort === 'O' && (label.includes('去程') || label.includes('outbound'))) return true;
+        if (r.boundShort === 'I' && (label.includes('回程') || label.includes('inbound'))) return true;
+        return false;
+      });
+
+      return filtered.length ? { ...combined, groups: filtered } : combined;
+    }
+
     function openInfoModal() {
       if (!currentDetailRoute) return;
-      document.getElementById('info-modal-title').textContent = `${currentDetailRoute.code} · 時間表`;
+      const r = currentDetailRoute;
+      const dirText = r.dest ? `往 ${r.dest}` : (r.boundShort === 'I' ? '回程' : '去程');
+      document.getElementById('info-modal-title').textContent = `${r.code} · 時間表 (${dirText})`;
       document.getElementById('info-modal-backdrop').classList.add('active');
       renderInfoModalContent();
+      startTimetableRefresh();
     }
-    function closeInfoModal() { document.getElementById('info-modal-backdrop').classList.remove('active'); }
+    function closeInfoModal() {
+      stopTimetableRefresh();
+      document.getElementById('info-modal-backdrop').classList.remove('active');
+    }
     function renderInfoModalContent() {
       const r = currentDetailRoute, body = document.getElementById('info-body');
       if (!r) return;
       const ov = getTimetableOverride(r.code);
-      const ttKey = `${r.provider}-${r.code}`;
-      const officialEntry = officialTimetables?.routes?.[ttKey];
+      const officialEntry = getOfficialTimetableEntry(r);
       const verifiedHtml = ov?.verified ? `<div class="verified-banner">✓ ${ov.verifiedLabel || '已核實'}</div>` : '';
       let groupsHtml = '';
       if (ov?.timetable?.groups?.length) {
