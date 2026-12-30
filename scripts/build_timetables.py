@@ -8,7 +8,10 @@ from datetime import datetime, timezone, timedelta
 
 GTFS_URL = "https://static.data.gov.hk/td/pt-headway-tc/gtfs.zip"
 TIMETABLES_OUTPUT = "timetables.json"
+OUTBOUND_OUTPUT = "timetables_outbound.json"
+INBOUND_OUTPUT = "timetables_inbound.json"
 FARES_OUTPUT = "fares.json"
+
 
 def detect_provider(agency_id: str, agency_name: str = "") -> str:
     s = f"{agency_id} {agency_name}".upper()
@@ -20,6 +23,7 @@ def detect_provider(agency_id: str, agency_name: str = "") -> str:
         return "gmb"
     return ""
 
+
 def read_csv_from_zip(zf: zipfile.ZipFile, filename: str):
     if filename not in zf.namelist():
         return []
@@ -27,11 +31,14 @@ def read_csv_from_zip(zf: zipfile.ZipFile, filename: str):
         text = io.TextIOWrapper(f, encoding="utf-8-sig", newline="")
         return list(csv.DictReader(text))
 
+
 def format_day_label(cal_row: dict) -> str:
     if not cal_row:
         return "每日"
-    days = [int(cal_row.get(d, 0) or 0) for d in
-            ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]]
+    days = [
+        int(cal_row.get(d, 0) or 0)
+        for d in ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    ]
     if days == [1, 1, 1, 1, 1, 1, 1]:
         return "每日"
     if days == [1, 1, 1, 1, 1, 0, 0]:
@@ -46,6 +53,7 @@ def format_day_label(cal_row: dict) -> str:
     active = [f"星期{names[i]}" for i, v in enumerate(days) if v == 1]
     return "、".join(active) if active else "特定日子"
 
+
 def fmt_hhmm(t: str) -> str:
     parts = (t or "").split(":")
     if len(parts) < 2:
@@ -54,6 +62,7 @@ def fmt_hhmm(t: str) -> str:
     mm = int(parts[1])
     return f"{hh:02d}:{mm:02d}"
 
+
 def fmt_freq(headway_secs: str) -> str:
     try:
         secs = int(float(headway_secs))
@@ -61,6 +70,23 @@ def fmt_freq(headway_secs: str) -> str:
         return f"每 {mins} 分鐘"
     except Exception:
         return "按班次"
+
+
+def normalize_bound(trip_row: dict, route_dest_fallback: dict) -> str:
+    raw_dir = str(trip_row.get("direction_id", "")).strip()
+    if raw_dir == "1":
+        return "I"
+    if raw_dir == "0":
+        return "O"
+
+    # Fallback if direction_id is missing in a feed
+    headsign = str(trip_row.get("trip_headsign", "")).strip()
+    rid = trip_row.get("route_id", "")
+    seen = route_dest_fallback.setdefault(rid, [])
+    if headsign and headsign not in seen:
+        seen.append(headsign)
+    return "I" if len(seen) > 1 and headsign == seen[1] else "O"
+
 
 def main():
     print("Downloading official GTFS zip from DATA.GOV.HK...")
@@ -85,18 +111,17 @@ def main():
         if provider in ("kmb", "ctb") and code:
             route_meta[r["route_id"]] = (provider, code)
 
-    # --- 1. Build timetables.json (separated by O / I direction) ---
+    # --- 1. Build timetables (separated by O = outbound, I = inbound) ---
+    route_dest_fallback = {}
     trip_meta = {}
     for t in trips:
         rid = t.get("route_id", "")
         if rid in route_meta:
             p, code = route_meta[rid]
-            dir_id = str(t.get("direction_id", "0")).strip()
-            bound = "I" if dir_id == "1" else "O"
+            bound = normalize_bound(t, route_dest_fallback)
             headsign = str(t.get("trip_headsign", "")).strip()
             trip_meta[t["trip_id"]] = (p, code, t.get("service_id", ""), bound, headsign)
 
-    # grouped[route_key][bound][day_label] = set((start, end, freq))
     grouped = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
     dest_map = defaultdict(dict)
 
@@ -117,6 +142,9 @@ def main():
 
     day_order = ["星期一至五", "星期一至六", "星期六", "星期日及公眾假期", "每日"]
     output_routes = {}
+    outbound_routes = {}
+    inbound_routes = {}
+
     for key, bounds_map in sorted(grouped.items()):
         directions = {}
         for bound in ("O", "I"):
@@ -134,24 +162,43 @@ def main():
                     "days": day_label,
                     "bands": [{"time": f"{s} - {e}", "freq": f} for s, e, f in bands],
                 })
-            directions[bound] = {
+            direction_obj = {
                 "dest": dest_map[key].get(bound, ""),
                 "groups": groups,
             }
-            if directions:
-               output_routes[key] = {"directions": directions}
+            directions[bound] = direction_obj
 
+            if bound == "O":
+                outbound_routes[key] = direction_obj
+            else:
+                inbound_routes[key] = direction_obj
+
+        if directions:
+            output_routes[key] = {"directions": directions}
 
     hkt = timezone(timedelta(hours=8))
     today_str = datetime.now(hkt).strftime("%Y-%m-%d")
 
-    with open(TIMETABLES_OUTPUT, "w", encoding="utf-8") as f:
-        json.dump({
-            "updated": today_str,
-            "source": "DATA.GOV.HK 運輸署公共交通服務班次資料",
-            "routes": output_routes,
-        }, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"Saved {len(output_routes)} routes to {TIMETABLES_OUTPUT}")
+    def write_json(path: str, routes_payload: dict, label: str):
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(
+                {
+                    "updated": today_str,
+                    "source": f"DATA.GOV.HK 運輸署公共交通服務班次資料 ({label})",
+                    "routes": routes_payload,
+                },
+                f,
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+
+    write_json(TIMETABLES_OUTPUT, output_routes, "雙向")
+    write_json(OUTBOUND_OUTPUT, outbound_routes, "去程 O")
+    write_json(INBOUND_OUTPUT, inbound_routes, "回程 I")
+    print(
+        f"Saved {len(output_routes)} routes to {TIMETABLES_OUTPUT} "
+        f"(O: {len(outbound_routes)}, I: {len(inbound_routes)})"
+    )
 
     # --- 2. Build fares.json ---
     price_by_id = {}
@@ -183,12 +230,18 @@ def main():
         output_fares[key] = {"full": full_fare, "sections": sections}
 
     with open(FARES_OUTPUT, "w", encoding="utf-8") as f:
-        json.dump({
-            "updated": today_str,
-            "source": "DATA.GOV.HK 運輸署官方收費資料",
-            "routes": output_fares,
-        }, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(
+            {
+                "updated": today_str,
+                "source": "DATA.GOV.HK 運輸署官方收費資料",
+                "routes": output_fares,
+            },
+            f,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
     print(f"Saved {len(output_fares)} routes to {FARES_OUTPUT}")
+
 
 if __name__ == "__main__":
     main()
