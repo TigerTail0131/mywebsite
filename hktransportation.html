@@ -10,6 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="香港實時交通" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230b57d0'/%3E%3Crect x='116' y='106' width='280' height='272' rx='44' fill='%23ffffff'/%3E%3Crect x='150' y='142' width='212' height='52' rx='14' fill='%230b57d0'/%3E%3Ccircle cx='192' cy='168' r='10' fill='%23ffffff'/%3E%3Ccircle cx='256' cy='168' r='10' fill='%23ffffff'/%3E%3Ccircle cx='320' cy='168' r='10' fill='%23ffffff'/%3E%3Cline x1='192' y1='168' x2='320' y2='168' stroke='%23ffffff' stroke-width='8' stroke-linecap='round'/%3E%3Crect x='146' y='218' width='220' height='96' rx='22' fill='%23dbeafe'/%3E%3Ccircle cx='182' cy='342' r='16' fill='%23f4b400'/%3E%3Ccircle cx='330' cy='342' r='16' fill='%23f4b400'/%3E%3Crect x='148' y='392' width='54' height='26' rx='10' fill='%231e293b'/%3E%3Crect x='310' y='392' width='54' height='26' rx='10' fill='%231e293b'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -23,6 +24,8 @@
     .page.active { display: flex; }
 
     .header { background: #fff; padding: 14px 16px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 10; }
+    .header-brand { display: flex; align-items: center; gap: 10px; }
+    .app-brand-icon { width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0; display: block; }
     .header h1 { font-size: 18px; font-weight: 700; color: #111; }
     .list-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px 24px; -webkit-overflow-scrolling: touch; }
 
@@ -203,14 +206,47 @@
   </style>
 </head>
 <body>
+  <svg id="app-icon-defs" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" style="display:none" aria-hidden="true">
+    <defs>
+      <g id="hk-bus-icon">
+        <rect width="512" height="512" rx="112" fill="#0b57d0" />
+        <rect x="116" y="106" width="280" height="272" rx="44" fill="#ffffff" />
+        <rect x="150" y="142" width="212" height="52" rx="14" fill="#0b57d0" />
+        <circle cx="192" cy="168" r="10" fill="#ffffff" />
+        <circle cx="256" cy="168" r="10" fill="#ffffff" />
+        <circle cx="320" cy="168" r="10" fill="#ffffff" />
+        <line x1="192" y1="168" x2="320" y2="168" stroke="#ffffff" stroke-width="8" stroke-linecap="round" />
+        <rect x="146" y="218" width="220" height="96" rx="22" fill="#dbeafe" />
+        <circle cx="182" cy="342" r="16" fill="#f4b400" />
+        <circle cx="330" cy="342" r="16" fill="#f4b400" />
+        <rect x="148" y="392" width="54" height="26" rx="10" fill="#1e293b" />
+        <rect x="310" y="392" width="54" height="26" rx="10" fill="#1e293b" />
+      </g>
+    </defs>
+  </svg>
+
   <div class="app-container">
     <div class="pages-wrap">
       <div id="page-routes" class="page active">
-        <div class="header"><h1>路線</h1></div>
+        <div class="header">
+          <div class="header-brand">
+            <svg class="app-brand-icon" viewBox="0 0 512 512" role="img" aria-label="香港實時交通">
+              <use href="#hk-bus-icon"></use>
+            </svg>
+            <h1>路線</h1>
+          </div>
+        </div>
         <div class="list-scroll" id="saved-routes-list"></div>
       </div>
       <div id="page-stations" class="page">
-        <div class="header"><h1>車站</h1></div>
+        <div class="header">
+          <div class="header-brand">
+            <svg class="app-brand-icon" viewBox="0 0 512 512" role="img" aria-label="香港實時交通">
+              <use href="#hk-bus-icon"></use>
+            </svg>
+            <h1>車站</h1>
+          </div>
+        </div>
         <div class="list-scroll" id="saved-stations-list"></div>
       </div>
       <div id="page-search" class="page">
@@ -247,6 +283,9 @@
   <div id="detail-overlay">
     <div class="detail-header">
       <button class="header-icon-btn" onclick="closeDetail()">←</button>
+      <svg class="app-brand-icon" viewBox="0 0 512 512" aria-hidden="true">
+        <use href="#hk-bus-icon"></use>
+      </svg>
       <div class="detail-title-wrap">
         <div class="detail-title" id="detail-route-title">路線</div>
         <div class="detail-sub" id="detail-route-sub">公司</div>
