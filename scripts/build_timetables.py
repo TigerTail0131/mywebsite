@@ -170,7 +170,10 @@ def main():
 
     trip_meta = {}
     trip_endpoint_map = {}
+    route_stop_seq = defaultdict(dict)  # route_key -> {stop_id: min_seq}
+
     for (p, code), r_trips in trips_by_route.items():
+        route_key = f"{p}-{code}"
         ep_counts = defaultdict(int)
         ep_dir_votes = defaultdict(lambda: {"0": 0, "1": 0})
         ep_headsigns = defaultdict(set)
@@ -186,6 +189,10 @@ def main():
                 dest_cand = hs or stops_map.get(ep[1], "")
                 if dest_cand:
                     ep_headsigns[ep].add(dest_cand)
+
+            for seq, sid in trip_stops.get(t["trip_id"], []):
+                if sid not in route_stop_seq[route_key] or seq < route_stop_seq[route_key][sid]:
+                    route_stop_seq[route_key][sid] = seq
 
         ranked_eps = [ep for ep, _ in sorted(ep_counts.items(), key=lambda x: -x[1])]
         o_ep = ranked_eps[0] if ranked_eps else None
@@ -209,8 +216,6 @@ def main():
         o_bound = pair_bound(o_ep, "O") if o_ep else "O"
         i_bound = "I" if o_bound == "O" else "O"
 
-        # Align O/I against live KMB/CTB API destinations when both directions exist
-        route_key = f"{p}-{code}"
         api_pair = api_dests.get((p, code), {})
         if o_ep and i_ep and api_pair.get("O") and api_pair.get("I"):
             api_o = norm_place(api_pair["O"])
@@ -342,7 +347,7 @@ def main():
         f"(O: {len(outbound_routes)}, I: {len(inbound_routes)})"
     )
 
-    # --- 2. Build fares.json ---
+    # --- 2. Build fares.json (ordered & monotonically non-increasing along route) ---
     price_by_id = {}
     for fa in fare_attrs:
         fid = fa.get("fare_id", "")
@@ -352,23 +357,61 @@ def main():
         except Exception:
             continue
 
-    fare_sections = defaultdict(set)
+    # Collect min price per origin_id (ignoring multi-fare/promo duplicates)
+    fare_by_origin = defaultdict(dict)  # route_key -> {origin_id: min_price}
+    full_fare_by_route = {}
     for fr in fare_rules:
         rid = fr.get("route_id", "")
         fid = fr.get("fare_id", "")
         if rid not in route_meta or fid not in price_by_id:
             continue
         provider, code = route_meta[rid]
-        origin_id = fr.get("origin_id", "")
-        origin_name = stops_map.get(origin_id, origin_id) if origin_id else "全程"
+        route_key = f"{provider}-{code}"
         price = price_by_id[fid]
-        fare_sections[f"{provider}-{code}"].add((origin_name, price))
+        origin_id = (fr.get("origin_id") or "").strip()
+
+        if not origin_id:
+            if route_key not in full_fare_by_route or price > full_fare_by_route[route_key]:
+                full_fare_by_route[route_key] = price
+            continue
+
+        prev = fare_by_origin[route_key].get(origin_id)
+        if prev is None or price < prev:
+            fare_by_origin[route_key][origin_id] = price
 
     output_fares = {}
-    for key, items in sorted(fare_sections.items()):
-        sorted_items = sorted(items, key=lambda x: (-x[1], x[0]))
-        full_fare = sorted_items[0][1] if sorted_items else None
-        sections = [{"from": name, "price": price} for name, price in sorted_items]
+    all_fare_keys = sorted(set(fare_by_origin.keys()) | set(full_fare_by_route.keys()))
+    for key in all_fare_keys:
+        seq_map = route_stop_seq.get(key, {})
+        origin_prices = fare_by_origin.get(key, {})
+
+        # Sort origins by stop_sequence along the route (unknown stops at end)
+        ordered_origins = sorted(
+            origin_prices.items(),
+            key=lambda kv: (seq_map.get(kv[0], 10**9), stops_map.get(kv[0], kv[0])),
+        )
+
+        # Enforce non-increasing sectional fares from start to end of route
+        running_max = full_fare_by_route.get(key)
+        if running_max is None and ordered_origins:
+            running_max = max(p for _, p in ordered_origins)
+
+        sections = []
+        capped_prices = []
+        for origin_id, raw_price in ordered_origins:
+            price = raw_price if running_max is None else min(raw_price, running_max)
+            running_max = price
+            capped_prices.append(price)
+            sections.append({
+                "stop_id": origin_id,
+                "from": stops_map.get(origin_id, origin_id),
+                "price": price,
+            })
+
+        full_fare = full_fare_by_route.get(key)
+        if full_fare is None and capped_prices:
+            full_fare = max(capped_prices)
+
         output_fares[key] = {"full": full_fare, "sections": sections}
 
     with open(FARES_OUTPUT, "w", encoding="utf-8") as f:
