@@ -426,7 +426,7 @@
       }));
     }
 
-    function getFareForStop(route, stop) {
+        function getFareForStop(route, stop) {
       if (!route || !officialFares?.routes) return null;
       const entry = officialFares.routes[`${route.provider}-${route.code}`];
       if (!entry) return null;
@@ -439,13 +439,14 @@
 
       const normStop = normalizeDest(stop?.name);
       if (normStop) {
-        const hit = sections.find(s => s.from && s.from !== '全程' && normalizeDest(s.from) === normStop);
-        if (hit && typeof hit.price === 'number') return hit.price;
+        const exact = sections.find(s => s.from && s.from !== '全程' && normalizeDest(s.from) === normStop);
+        if (exact && typeof exact.price === 'number') return exact.price;
       }
 
-      if (!sections.length && typeof entry.full === 'number') return entry.full;
+      if (typeof entry.full === 'number') return entry.full;
       return null;
     }
+
 
     function formatFareLabel(route, stop) {
       const price = getFareForStop(route, stop);
