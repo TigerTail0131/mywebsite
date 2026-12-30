@@ -777,16 +777,16 @@
       startLocationWatch();
 
       const cacheBust = Date.now();
-      safeFetchJson(`./timetables.json?v=${cacheBust}`).then(data => {
+      safeFetchJson(`./data/timetables.json?v=${cacheBust}`).then(data => {
         if (data && data.routes) officialTimetables = data;
       });
-      safeFetchJson(`./timetables_outbound.json?v=${cacheBust}`).then(data => {
+      safeFetchJson(`./data/timetables_outbound.json?v=${cacheBust}`).then(data => {
         if (data && data.routes) officialOutboundTimetables = data;
       });
-      safeFetchJson(`./timetables_inbound.json?v=${cacheBust}`).then(data => {
+      safeFetchJson(`./data/timetables_inbound.json?v=${cacheBust}`).then(data => {
         if (data && data.routes) officialInboundTimetables = data;
       });
-      safeFetchJson(`./fares.json?v=${cacheBust}`).then(data => {
+      safeFetchJson(`./data/fares.json?v=${cacheBust}`).then(data => {
         if (data && data.routes) {
           officialFares = data;
           if (document.getElementById('page-stations')?.classList.contains('active')) renderSavedStations();
