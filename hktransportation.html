@@ -54,10 +54,6 @@
 
     .route-card { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; }
     .route-info { flex: 1; min-width: 0; }
-    .company-tag { font-size: 11px; font-weight: 600; color: #666; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .tag-pill { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
-    .pill-special { background: #e0e7ff; color: #3730a3; border: 1px solid #818cf8; }
-    .pill-verified { background: #dcfce7; color: #166534; border: 1px solid #4ade80; }
     .route-dest { font-size: 16px; font-weight: 700; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .route-orig { font-size: 12px; color: #777; margin-top: 2px; }
 
@@ -125,36 +121,12 @@
 
     .stops-half { flex: 1; min-height: 0; overflow-y: auto; background: #fff; padding: 6px 0 32px; }
     .stop-row { border-bottom: 1px solid #f0f0f0; padding: 12px 16px; cursor: pointer; }
-    .stop-row.special-detour { background: #fffbeb; }
     .stop-row.expanded { background: #f8fbff; }
     .stop-row-top { display: flex; align-items: center; gap: 8px; }
     .stop-seq { width: 24px; height: 24px; border-radius: 50%; background: #e8eaed; color: #333; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .stop-row.special-detour .stop-seq { background: #fef3c7; color: #92400e; }
     .stop-row.expanded .stop-seq { background: #0b57d0; color: #fff; }
     .stop-name { font-size: 15px; font-weight: 600; color: #222; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .stop-fare-badge { font-size: 12px; font-weight: 700; color: #0b57d0; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 2px 7px; white-space: nowrap; flex-shrink: 0; }
-    .detour-pill { font-size: 10px; font-weight: 700; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 4px; padding: 1px 6px; flex-shrink: 0; }
-    .detour-toggle-row {
-      padding: 10px 16px; background: #f0f4ff; border-top: 1px solid #dbeafe; border-bottom: 1px solid #dbeafe;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .detour-toggle-btn {
-      flex: 1; min-width: 0; background: #fff; border: 1px solid #93c5fd; color: #0b57d0; border-radius: 8px;
-      padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer; text-align: left;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .detour-times {
-      font-size: 12px; font-weight: 700; color: #1e40af; font-variant-numeric: tabular-nums;
-      white-space: nowrap; flex-shrink: 0;
-    }
-    .detour-collapse-row {
-      padding: 8px 16px; background: #fffbeb; border-top: 1px solid #fde68a; border-bottom: 1px solid #fde68a;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .detour-collapse-btn {
-      flex: 1; background: #fff; border: 1px solid #d1d5db; color: #374151;
-      border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; text-align: left;
-    }
     .stop-eta-panel { margin-top: 6px; margin-left: 32px; padding: 2px 0; font-size: 13px; color: #1f2937; display: none; }
     .stop-row.expanded .stop-eta-panel { display: block; }
     .stop-eta-meta { font-size: 12px; color: #6b7280; margin-top: 4px; }
@@ -170,7 +142,6 @@
     .info-hint { padding: 8px 16px; background: #f0f4ff; color: #1e40af; font-size: 12px; font-weight: 600; flex-shrink: 0; }
     .info-body { flex: 1; overflow-y: auto; padding: 12px 16px 24px; }
 
-    .verified-banner { background: #dcfce7; border: 1px solid #4ade80; color: #166534; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
     .tt-card { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
     .tt-day-title { font-size: 14px; font-weight: 800; color: #111; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 2px solid #0b57d0; display: inline-block; }
     .tt-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e5e7eb; font-size: 13px; gap: 8px; }
@@ -282,39 +253,6 @@
   </div>
 
   <script>
-    const TIMETABLE_OVERRIDES = {
-      '790': {
-        verified: true,
-        verifiedLabel: '已核實 (生效日期：2026年8月2日)',
-        journeyMinutes: 60,
-        timetable: {
-          directions: {
-            O: {
-              dest: '尖沙咀麼地道',
-              groups: [
-                {
-                  days: '星期一至五',
-                  bands: [
-                    { time: '06:40 - 18:00', freq: '每 20 分鐘' },
-                    { time: '18:15, 18:35, 18:55', freq: '特別班次 (繞經工業邨)' },
-                    { time: '19:30 - 20:00', freq: '每 30 分鐘' }
-                  ]
-                },
-                {
-                  days: '星期六、日及公眾假期',
-                  bands: [
-                    { time: '06:40 - 18:00', freq: '每 20 分鐘' },
-                    { time: '18:00 - 20:00', freq: '每 30 分鐘' }
-                  ]
-                }
-              ]
-            }
-          },
-          note: '預計全程車程約 60 分鐘（繞經工業邨約 74 分鐘）。實際班次及開出時間或受交通情況影響。'
-        }
-      }
-    };
-
     const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
     const ETA_AUTO_REFRESH_MS = 30000;
     const memoryPolylineCache = {};
@@ -333,23 +271,10 @@
     let savedRoutes = JSON.parse(localStorage.getItem('hk_saved_routes_v3') || '[]');
     let savedStations = JSON.parse(localStorage.getItem('hk_saved_stations_v4') || '[]');
     let currentDetailRoute = null, currentLoadedStops = [];
-    let show790DetourStops = false;
     let currentPassingList = [], currentPassingFilter = 'all';
     let routeMap = null, routeMapLayer = null, stopMarkers = [], currentBounds = null;
     const NUM_KEYS = ['1','2','3','4','5','6','7','8','9','0'];
     const ALPHA_KEYS = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
-
-    const DETOUR_790_KEYWORDS = [
-      '工業邨', '駿日街', '駿宏街', '駿才街', '駿盈街', '駿光街', '駿昌街',
-      '數據技術中心', '先進製造業中心', '大赤沙消防局'
-    ];
-
-    function is790SpecialDetourStop(route, stop) {
-      if (!route || route.provider !== 'ctb' || String(route.code).toUpperCase() !== '790') return false;
-      if (route.boundShort && route.boundShort !== 'O') return false;
-      const name = String(stop?.name || '');
-      return DETOUR_790_KEYWORDS.some(k => name.includes(k));
-    }
 
     function getHkNow() {
       try {
@@ -413,19 +338,6 @@
       return false;
     }
 
-    function is790SpecialWindowNow() {
-      const { wd, mins } = getHkNow();
-      if (wd === 'Sat' || wd === 'Sun') return false;
-      return mins >= (18 * 60 + 10) && mins <= (19 * 60 + 15);
-    }
-
-    function annotateStopsForRoute(route, stops) {
-      return (stops || []).map(stop => ({
-        ...stop,
-        isSpecialDetour: is790SpecialDetourStop(route, stop)
-      }));
-    }
-
     function getFareForStop(route, stop, fallbackFare = null) {
       if (!route || !officialFares?.routes) return null;
       const entry = officialFares.routes[`${route.provider}-${route.code}`];
@@ -445,7 +357,7 @@
 
       if (isValidHkCoord(stop?.lat, stop?.lng)) {
         let best = null;
-        let bestKm = 0.15; // 150 m
+        let bestKm = 0.15;
         for (const s of sections) {
           if (typeof s.lat !== 'number' || typeof s.lng !== 'number' || typeof s.price !== 'number') continue;
           const d = haversineKm(stop.lat, stop.lng, s.lat, s.lng);
@@ -457,10 +369,45 @@
         if (best) return best.price;
       }
 
-      // If no direct match, carry the previous stop's fare forward instead of jumping back to full fare
       if (typeof fallbackFare === 'number' && !Number.isNaN(fallbackFare)) return fallbackFare;
       if (typeof entry.full === 'number') return entry.full;
       return null;
+    }
+
+    function normalizeRouteFares(rawFares) {
+      const fares = rawFares.map(v => (typeof v === 'number' && !Number.isNaN(v) ? v : null));
+      const n = fares.length;
+      if (!n) return fares;
+
+      for (let i = 1; i < n - 1; i++) {
+        const prev = fares[i - 1];
+        const next = fares[i + 1];
+        if (prev !== null && next !== null && prev === next && fares[i] !== prev) {
+          fares[i] = prev;
+        }
+      }
+
+      let last = null;
+      for (let i = 0; i < n; i++) {
+        if (fares[i] === null) {
+          fares[i] = last;
+          continue;
+        }
+        if (last !== null && fares[i] > last) {
+          fares[i] = last;
+        }
+        last = fares[i];
+      }
+
+      for (let i = 1; i < n - 1; i++) {
+        const prev = fares[i - 1];
+        const next = fares[i + 1];
+        if (prev !== null && next !== null && prev === next && fares[i] !== prev) {
+          fares[i] = prev;
+        }
+      }
+
+      return fares;
     }
 
     function formatFareLabel(route, stop, fallbackFare = null) {
@@ -593,7 +540,6 @@
       await kmbStopsFetchPromise;
     }
 
-    function getTimetableOverride(code) { return TIMETABLE_OVERRIDES[String(code || '').toUpperCase()] || null; }
     function normalizeDest(s) { return String(s || '').replace(/[（）()]/g, '').replace(/\s+/g, '').trim(); }
     function isValidHkCoord(lat, lng) {
       return typeof lat === 'number' && typeof lng === 'number' && !Number.isNaN(lat) && !Number.isNaN(lng)
@@ -816,15 +762,12 @@
     function buildRouteCardHtml(r) {
       const badge = getBadgeClass(r.provider);
       const saved = isRouteSaved(r.uid);
-      const ov = getTimetableOverride(r.code);
-      const pills = `${ov?.verified ? `<span class="tag-pill pill-verified">已核實</span>` : ''}${r.specialLabel ? `<span class="tag-pill pill-special">${r.specialLabel}</span>` : ''}`;
       return `<div class="route-card" data-uid="${r.uid}" onclick="openRouteByUid(this.dataset.uid)">
         <div class="route-badge-col">
           <div class="route-badge ${badge}">${r.code}</div>
           <div class="eta-op-label">${r.company}</div>
         </div>
         <div class="route-info">
-          ${pills ? `<div class="company-tag">${pills}</div>` : ''}
           <div class="route-dest">往 ${r.dest || '終點'}</div>
           <div class="route-orig">由 ${r.orig || '起點'}</div>
         </div>
@@ -979,27 +922,19 @@
     function renderInfoModalContent() {
       const r = currentDetailRoute, body = document.getElementById('info-body');
       if (!r) return;
-      const ov = getTimetableOverride(r.code);
       const ttKey = `${r.provider}-${r.code}`;
       const bound = getBoundShort(r);
       const splitFeed = bound === 'I' ? officialInboundTimetables : (bound === 'O' ? officialOutboundTimetables : null);
       const splitEntry = splitFeed?.routes?.[ttKey];
       const officialEntry = officialTimetables?.routes?.[ttKey];
-      const verifiedHtml = ov?.verified ? `<div class="verified-banner">✓ ${ov.verifiedLabel || '已核實'}</div>` : '';
       let groupsHtml = '';
 
-      const ovGroups = getRouteDirectionGroups(ov?.timetable, r);
       const officialGroups = splitEntry
         ? getRouteDirectionGroups(splitEntry, r)
         : getRouteDirectionGroups(officialEntry, r);
       const officialUpdated = splitEntry?.updated || splitFeed?.updated || officialTimetables?.updated || '';
 
-      if (ovGroups.length) {
-        groupsHtml = ovGroups.map(g => `<div class="tt-card"><div class="tt-day-title">${g.days}</div>${g.bands.map(b => {
-          const nowCls = isCurrentTimetableRow(g.days, b.time) ? 'is-now' : '';
-          return `<div class="tt-row ${nowCls}"><span>${b.time}</span><span class="tt-freq">${b.freq}</span></div>`;
-        }).join('')}${ov.timetable.note ? `<div class="tt-note">${ov.timetable.note}</div>` : ''}</div>`).join('');
-      } else if (officialGroups.length) {
+      if (officialGroups.length) {
         groupsHtml = officialGroups.map(g => `<div class="tt-card"><div class="tt-day-title">${g.days}</div>${g.bands.map(b => {
           const nowCls = isCurrentTimetableRow(g.days, b.time) ? 'is-now' : '';
           return `<div class="tt-row ${nowCls}"><span>${b.time}</span><span class="tt-freq">${b.freq}</span></div>`;
@@ -1016,7 +951,7 @@
         const dirText = r.dest ? `往${r.dest}方向` : '此方向';
         groupsHtml = `<div class="tt-card"><div class="tt-day-title">未有${dirText}時間表</div><div class="tt-note">此方向暫未有已核實時間表，可按「⇄」切換方向或參考營辦商實時到站。</div></div>`;
       }
-      body.innerHTML = `${verifiedHtml}${groupsHtml}`;
+      body.innerHTML = groupsHtml;
     }
 
     function setPassingFilter(filter, btn) {
@@ -1150,7 +1085,6 @@
     async function openRouteDetail(route, focusStop = null) {
       hideKeyboard();
       currentDetailRoute = route; currentLoadedStops = []; expandedStopIdx = null;
-      show790DetourStops = is790SpecialWindowNow();
 
       const updateDetailHeader = () => {
         document.getElementById('detail-route-title').textContent = `${route.code} 往 ${route.dest || '終點'}`;
@@ -1216,10 +1150,7 @@
         if (stops?.length) writeCache(cacheKey, stops);
       }
       if (!stops?.length) { stopsEl.innerHTML = `<div class="status-box">無車站資料</div>`; return; }
-      currentLoadedStops = annotateStopsForRoute(route, stops);
-      if (focusStop && findStopIndex(currentLoadedStops, focusStop) >= 0 && currentLoadedStops[findStopIndex(currentLoadedStops, focusStop)].isSpecialDetour) {
-        show790DetourStops = true;
-      }
+      currentLoadedStops = stops;
       await drawRouteOnMap(currentLoadedStops, route);
       renderStopsList(currentLoadedStops);
 
@@ -1265,64 +1196,30 @@
       routeMap.fitBounds(currentBounds, { padding: [24, 24] });
     }
 
-    function toggle790DetourStops() {
-      show790DetourStops = !show790DetourStops;
-      if (expandedStopIdx !== null && currentLoadedStops[expandedStopIdx]?.isSpecialDetour && !show790DetourStops) {
-        expandedStopIdx = null;
-      }
-      renderStopsList(currentLoadedStops);
-      if (expandedStopIdx !== null) {
-        onStopClick(expandedStopIdx, { silent: true, forceRefresh: true });
-      }
-    }
-
     function renderStopsList(stops) {
       const el = document.getElementById('stops-list');
-      const detourIndices = stops.map((s, i) => s.isSpecialDetour ? i : -1).filter(i => i >= 0);
-      const firstDetourIdx = detourIndices[0] ?? -1;
+      let lastFare = null;
+      const rawFares = stops.map(stop => {
+        const price = getFareForStop(currentDetailRoute, stop, lastFare);
+        if (typeof price === 'number' && !Number.isNaN(price)) lastFare = price;
+        return price;
+      });
+      const correctedFares = normalizeRouteFares(rawFares);
 
       let html = '';
-      let displaySeq = 0;
-      let insertedExpandBtn = false;
-      let lastFare = null;
-
       stops.forEach((stop, idx) => {
-        const price = getFareForStop(currentDetailRoute, stop, lastFare);
-        if (typeof price === 'number' && !Number.isNaN(price)) {
-          lastFare = price;
-        }
-
-        if (stop.isSpecialDetour && !show790DetourStops) {
-          if (!insertedExpandBtn) {
-            insertedExpandBtn = true;
-            html += `<div class="detour-toggle-row">
-              <button class="detour-toggle-btn" onclick="toggle790DetourStops()">展開工業邨特別班次 (${detourIndices.length} 站) ▾</button>
-              <span class="detour-times">18:15, 18:35, 18:55</span>
-            </div>`;
-          }
-          return;
-        }
-
-        if (stop.isSpecialDetour && show790DetourStops && idx === firstDetourIdx) {
-          html += `<div class="detour-collapse-row">
-            <button class="detour-collapse-btn" onclick="toggle790DetourStops()">收起工業邨特別班次 (${detourIndices.length} 站) ▴</button>
-            <span class="detour-times">18:15, 18:35, 18:55</span>
-          </div>`;
-        }
-
-        displaySeq += 1;
+        const price = correctedFares[idx];
         const key = buildStationKey(currentDetailRoute, stop);
         const saved = isStationSaved(key, { stopId: stop.id, seq: stop.seq, routeCode: currentDetailRoute.code });
         const isExpanded = expandedStopIdx === idx;
         const fareLabel = (typeof price === 'number' && !Number.isNaN(price))
           ? `車費: $${Number(price).toFixed(1)}`
           : '';
-        html += `<div class="stop-row ${stop.isSpecialDetour ? 'special-detour' : ''} ${isExpanded ? 'expanded' : ''}" id="stop-row-${idx}" onclick="onStopClick(${idx})">
+        html += `<div class="stop-row ${isExpanded ? 'expanded' : ''}" id="stop-row-${idx}" onclick="onStopClick(${idx})">
           <div class="stop-row-top">
-            <div class="stop-seq">${displaySeq}</div>
+            <div class="stop-seq">${idx + 1}</div>
             <div class="stop-name">${stop.name}</div>
             ${fareLabel ? `<span class="stop-fare-badge">${fareLabel}</span>` : ''}
-            ${stop.isSpecialDetour ? `<span class="detour-pill">工業邨特別班次</span>` : ''}
             <button class="stop-save-btn ${saved ? 'saved' : ''}" data-saved="${saved ? '1' : '0'}" data-station-key="${key}" data-stop-idx="${idx}" onclick="onStopStarClick(event, this)" title="收藏車站">${getStarMarkup(20)}</button>
           </div>
           <div class="stop-eta-panel" id="eta-panel-${idx}">載入中...</div>
@@ -1361,10 +1258,6 @@
         return;
       }
 
-      if (stop.isSpecialDetour && !show790DetourStops) {
-        show790DetourStops = true;
-        renderStopsList(currentLoadedStops);
-      }
       expandedStopIdx = idx;
       document.querySelectorAll('.stop-row').forEach(r => r.classList.remove('expanded'));
       const row = document.getElementById(`stop-row-${idx}`), panel = document.getElementById(`eta-panel-${idx}`);
