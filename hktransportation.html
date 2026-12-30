@@ -307,7 +307,7 @@
     let show790DetourStops = false;
     let currentPassingList = [], currentPassingFilter = 'all';
     let routeMap = null, routeMapLayer = null, userLocationLayer = null, userLocationMarker = null, stopMarkers = [], currentBounds = null;
-    let userLocation = null; // { lat, lng, accuracy, ts }
+    let userLocation = null;
     let locationWatchId = null;
     const NUM_KEYS = ['1','2','3','4','5','6','7','8','9','0'];
     const ALPHA_KEYS = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
@@ -1276,7 +1276,7 @@
     function findNearestStopIndex(stops, loc) {
       if (!Array.isArray(stops) || !stops.length || !loc || !isValidHkCoord(loc.lat, loc.lng)) return -1;
       let bestIdx = -1;
-      let bestKm = 1.5; // within 1.5 km
+      let bestKm = 1.5;
       stops.forEach((s, i) => {
         if (!isValidHkCoord(s.lat, s.lng)) return;
         const d = haversineKm(loc.lat, loc.lng, s.lat, s.lng);
@@ -1466,7 +1466,8 @@
         const key = buildStationKey(currentDetailRoute, stop);
         const saved = isStationSaved(key, { stopId: stop.id, seq: stop.seq, routeCode: currentDetailRoute.code });
         const isExpanded = expandedStopIdx === idx;
-        const fareLabel = (typeof price === 'number' && !Number.isNaN(price))
+        const isLastStop = idx === stops.length - 1;
+        const fareLabel = (!isLastStop && typeof price === 'number' && !Number.isNaN(price))
           ? `車費: $${Number(price).toFixed(1)}`
           : '';
         html += `<div class="stop-row ${stop.isSpecialDetour ? 'special-detour' : ''} ${isExpanded ? 'expanded' : ''}" id="stop-row-${idx}" onclick="onStopClick(${idx})">
