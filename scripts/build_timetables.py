@@ -138,10 +138,15 @@ def main():
     trip_endpoint_map = {}
     for (p, code), r_trips in trips_by_route.items():
         ep_counts = defaultdict(int)
+        ep_dir_votes = defaultdict(lambda: {"0": 0, "1": 0})
+
         for t in r_trips:
             ep = trip_endpoints.get(t["trip_id"])
+            d = str(t.get("direction_id", "")).strip()
             if ep:
                 ep_counts[ep] += 1
+                if d in ("0", "1"):
+                    ep_dir_votes[ep][d] += 1
 
         ranked_eps = [ep for ep, _ in sorted(ep_counts.items(), key=lambda x: -x[1])]
         o_ep = ranked_eps[0] if ranked_eps else None
@@ -156,6 +161,15 @@ def main():
                         i_ep = ep
                         break
 
+        def pair_bound(ep, fallback):
+            votes = ep_dir_votes.get(ep)
+            if votes and votes["0"] != votes["1"]:
+                return "O" if votes["0"] > votes["1"] else "I"
+            return fallback
+
+        o_bound = pair_bound(o_ep, "O") if o_ep else "O"
+        i_bound = "I" if o_bound == "O" else "O"
+
         for t in r_trips:
             tid = t["trip_id"]
             ep = trip_endpoints.get(tid)
@@ -163,15 +177,15 @@ def main():
             raw_dir = str(t.get("direction_id", "")).strip()
 
             if i_ep and ep == i_ep:
-                bound = "I"
+                bound = i_bound
             elif o_ep and ep == o_ep:
-                bound = "O"
-            elif raw_dir == "1" and not i_ep:
+                bound = o_bound
+            elif raw_dir == "1":
                 bound = "I"
-            elif raw_dir == "0" and not o_ep:
+            elif raw_dir == "0":
                 bound = "O"
             else:
-                bound = "I" if raw_dir == "1" else "O"
+                bound = o_bound
 
             trip_meta[tid] = (p, code, t.get("service_id", ""), bound, hs)
             trip_endpoint_map[tid] = ep
@@ -236,6 +250,13 @@ def main():
 
     both_count = sum(1 for k in output_routes if k in outbound_routes and k in inbound_routes)
     print(f"Routes with both O & I: {both_count} / {len(output_routes)}")
+
+    for debug_key in ("kmb-1", "ctb-790"):
+        print(
+            f"DEBUG {debug_key}:",
+            "O_dest=", outbound_routes.get(debug_key, {}).get("dest"),
+            "I_dest=", inbound_routes.get(debug_key, {}).get("dest"),
+        )
 
     hkt = timezone(timedelta(hours=8))
     today_str = datetime.now(hkt).strftime("%Y-%m-%d")
