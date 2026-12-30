@@ -138,18 +138,9 @@ def main():
                 "dest": dest_map[key].get(bound, ""),
                 "groups": groups,
             }
-        if directions:
-            if "O" in directions and "I" not in directions:
-                directions["I"] = {
-                    "dest": dest_map[key].get("I", ""),
-                    "groups": directions["O"]["groups"],
-                }
-            elif "I" in directions and "O" not in directions:
-                directions["O"] = {
-                    "dest": dest_map[key].get("O", ""),
-                    "groups": directions["I"]["groups"],
-                }
+                if directions:
             output_routes[key] = {"directions": directions}
+
 
     hkt = timezone(timedelta(hours=8))
     today_str = datetime.now(hkt).strftime("%Y-%m-%d")
