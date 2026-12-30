@@ -3,8 +3,8 @@ import io
 import json
 import urllib.request
 import zipfile
-from collections import defaultdict
-from datetime import datetime, timezone, timedelta
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
 
 GTFS_URL = "https://static.data.gov.hk/td/pt-headway-tc/gtfs.zip"
 TIMETABLES_OUTPUT = "timetables.json"
@@ -72,22 +72,6 @@ def fmt_freq(headway_secs: str) -> str:
         return "按班次"
 
 
-def normalize_bound(trip_row: dict, route_dest_fallback: dict) -> str:
-    raw_dir = str(trip_row.get("direction_id", "")).strip()
-    if raw_dir == "1":
-        return "I"
-    if raw_dir == "0":
-        return "O"
-
-    # Fallback if direction_id is missing in a feed
-    headsign = str(trip_row.get("trip_headsign", "")).strip()
-    rid = trip_row.get("route_id", "")
-    seen = route_dest_fallback.setdefault(rid, [])
-    if headsign and headsign not in seen:
-        seen.append(headsign)
-    return "I" if len(seen) > 1 and headsign == seen[1] else "O"
-
-
 def main():
     print("Downloading official GTFS zip from DATA.GOV.HK...")
     req = urllib.request.Request(GTFS_URL, headers={"User-Agent": "HKBusApp/1.0"})
@@ -112,15 +96,66 @@ def main():
             route_meta[r["route_id"]] = (provider, code)
 
     # --- 1. Build timetables (separated by O = outbound, I = inbound) ---
-    route_dest_fallback = {}
+    dir_counts = Counter()
+    for t in trips:
+        if t.get("route_id", "") in route_meta:
+            dir_counts[str(t.get("direction_id", "")).strip()] += 1
+    print("GTFS direction_id counts:", dict(sorted(dir_counts.items())))
+
+    needed_trip_ids = {
+        t["trip_id"]
+        for t in trips
+        if t.get("route_id", "") in route_meta
+        and str(t.get("direction_id", "")).strip() not in ("0", "1")
+    }
+    trip_endpoints = {}
+    if needed_trip_ids:
+        stop_times = read_csv_from_zip(zf, "stop_times.txt")
+        trip_stops = defaultdict(list)
+        for st in stop_times:
+            tid = st.get("trip_id", "")
+            if tid in needed_trip_ids:
+                seq = int(st.get("stop_sequence") or 0)
+                trip_stops[tid].append((seq, st.get("stop_id", "")))
+        for tid, seq_stops in trip_stops.items():
+            seq_stops.sort(key=lambda x: x[0])
+            if seq_stops:
+                trip_endpoints[tid] = (seq_stops[0][1], seq_stops[-1][1])
+
+    route_endpoint_pairs = defaultdict(set)
+    for t in trips:
+        rid = t.get("route_id", "")
+        if rid not in route_meta:
+            continue
+        if str(t.get("direction_id", "")).strip() in ("0", "1"):
+            continue
+        ep = trip_endpoints.get(t["trip_id"])
+        if ep:
+            route_endpoint_pairs[route_meta[rid]].add(ep)
+
+    canonical_endpoints = {
+        rk: sorted(eps)[:2] for rk, eps in route_endpoint_pairs.items()
+    }
+
     trip_meta = {}
     for t in trips:
         rid = t.get("route_id", "")
-        if rid in route_meta:
-            p, code = route_meta[rid]
-            bound = normalize_bound(t, route_dest_fallback)
-            headsign = str(t.get("trip_headsign", "")).strip()
-            trip_meta[t["trip_id"]] = (p, code, t.get("service_id", ""), bound, headsign)
+        if rid not in route_meta:
+            continue
+        p, code = route_meta[rid]
+        raw_dir = str(t.get("direction_id", "")).strip()
+        headsign = str(t.get("trip_headsign", "")).strip()
+
+        if raw_dir == "1":
+            bound = "I"
+        elif raw_dir == "0":
+            bound = "O"
+        else:
+            ep = trip_endpoints.get(t["trip_id"])
+            pair = canonical_endpoints.get((p, code), [])
+            bound = "I" if (len(pair) == 2 and ep == pair[1]) else "O"
+
+        trip_meta[t["trip_id"]] = (p, code, t.get("service_id", ""), bound, headsign)
 
     grouped = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
     dest_map = defaultdict(dict)
@@ -175,6 +210,9 @@ def main():
 
         if directions:
             output_routes[key] = {"directions": directions}
+
+    both_count = sum(1 for k in output_routes if k in outbound_routes and k in inbound_routes)
+    print(f"Routes with both O & I: {both_count} / {len(output_routes)}")
 
     hkt = timezone(timedelta(hours=8))
     today_str = datetime.now(hkt).strftime("%Y-%m-%d")
