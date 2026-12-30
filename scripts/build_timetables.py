@@ -187,7 +187,10 @@ def main():
             else:
                 bound = o_bound
 
-            trip_meta[tid] = (p, code, t.get("service_id", ""), bound, hs)
+            # Flip O <-> I globally for this feed
+            flipped_bound = "I" if bound == "O" else "O"
+
+            trip_meta[tid] = (p, code, t.get("service_id", ""), flipped_bound, hs)
             trip_endpoint_map[tid] = ep
 
     grouped = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
