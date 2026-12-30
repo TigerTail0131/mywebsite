@@ -139,6 +139,16 @@ def main():
                 "groups": groups,
             }
         if directions:
+            if "O" in directions and "I" not in directions:
+                directions["I"] = {
+                    "dest": dest_map[key].get("I", ""),
+                    "groups": directions["O"]["groups"],
+                }
+            elif "I" in directions and "O" not in directions:
+                directions["O"] = {
+                    "dest": dest_map[key].get("O", ""),
+                    "groups": directions["I"]["groups"],
+                }
             output_routes[key] = {"directions": directions}
 
     hkt = timezone(timedelta(hours=8))
