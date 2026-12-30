@@ -3,7 +3,7 @@ import io
 import json
 import urllib.request
 import zipfile
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 GTFS_URL = "https://static.data.gov.hk/td/pt-headway-tc/gtfs.zip"
@@ -96,66 +96,85 @@ def main():
             route_meta[r["route_id"]] = (provider, code)
 
     # --- 1. Build timetables (separated by O = outbound, I = inbound) ---
-    dir_counts = Counter()
-    for t in trips:
-        if t.get("route_id", "") in route_meta:
-            dir_counts[str(t.get("direction_id", "")).strip()] += 1
-    print("GTFS direction_id counts:", dict(sorted(dir_counts.items())))
+    stop_times = read_csv_from_zip(zf, "stop_times.txt")
+    trip_stops = defaultdict(list)
+    route_trip_ids = {t["trip_id"] for t in trips if t.get("route_id", "") in route_meta}
 
-    needed_trip_ids = {
-        t["trip_id"]
-        for t in trips
-        if t.get("route_id", "") in route_meta
-        and str(t.get("direction_id", "")).strip() not in ("0", "1")
-    }
+    for st in stop_times:
+        tid = st.get("trip_id", "")
+        if tid in route_trip_ids:
+            seq = int(st.get("stop_sequence") or 0)
+            trip_stops[tid].append((seq, st.get("stop_id", "")))
+
     trip_endpoints = {}
-    if needed_trip_ids:
-        stop_times = read_csv_from_zip(zf, "stop_times.txt")
-        trip_stops = defaultdict(list)
-        for st in stop_times:
-            tid = st.get("trip_id", "")
-            if tid in needed_trip_ids:
-                seq = int(st.get("stop_sequence") or 0)
-                trip_stops[tid].append((seq, st.get("stop_id", "")))
-        for tid, seq_stops in trip_stops.items():
-            seq_stops.sort(key=lambda x: x[0])
-            if seq_stops:
-                trip_endpoints[tid] = (seq_stops[0][1], seq_stops[-1][1])
+    for tid, seq_stops in trip_stops.items():
+        seq_stops.sort(key=lambda x: x[0])
+        if len(seq_stops) >= 2:
+            trip_endpoints[tid] = (seq_stops[0][1], seq_stops[-1][1])
 
-    route_endpoint_pairs = defaultdict(set)
-    for t in trips:
-        rid = t.get("route_id", "")
-        if rid not in route_meta:
-            continue
-        if str(t.get("direction_id", "")).strip() in ("0", "1"):
-            continue
-        ep = trip_endpoints.get(t["trip_id"])
-        if ep:
-            route_endpoint_pairs[route_meta[rid]].add(ep)
-
-    canonical_endpoints = {
-        rk: sorted(eps)[:2] for rk, eps in route_endpoint_pairs.items()
-    }
-
-    trip_meta = {}
+    trips_by_route = defaultdict(list)
     for t in trips:
         rid = t.get("route_id", "")
         if rid not in route_meta:
             continue
         p, code = route_meta[rid]
-        raw_dir = str(t.get("direction_id", "")).strip()
-        headsign = str(t.get("trip_headsign", "")).strip()
+        trips_by_route[(p, code)].append(t)
 
-        if raw_dir == "1":
-            bound = "I"
-        elif raw_dir == "0":
-            bound = "O"
-        else:
+    sample_1 = trips_by_route.get(("kmb", "1"), [])[:8]
+    print(
+        "Sample KMB 1 trips:",
+        [
+            (
+                t.get("trip_id"),
+                t.get("direction_id"),
+                t.get("trip_headsign"),
+                trip_endpoints.get(t.get("trip_id")),
+            )
+            for t in sample_1
+        ],
+    )
+
+    trip_meta = {}
+    trip_endpoint_map = {}
+    for (p, code), r_trips in trips_by_route.items():
+        ep_counts = defaultdict(int)
+        for t in r_trips:
             ep = trip_endpoints.get(t["trip_id"])
-            pair = canonical_endpoints.get((p, code), [])
-            bound = "I" if (len(pair) == 2 and ep == pair[1]) else "O"
+            if ep:
+                ep_counts[ep] += 1
 
-        trip_meta[t["trip_id"]] = (p, code, t.get("service_id", ""), bound, headsign)
+        ranked_eps = [ep for ep, _ in sorted(ep_counts.items(), key=lambda x: -x[1])]
+        o_ep = ranked_eps[0] if ranked_eps else None
+        i_ep = None
+        if o_ep:
+            rev = (o_ep[1], o_ep[0])
+            if rev in ep_counts:
+                i_ep = rev
+            else:
+                for ep in ranked_eps[1:]:
+                    if ep[0] != o_ep[0] and ep[1] != o_ep[1]:
+                        i_ep = ep
+                        break
+
+        for t in r_trips:
+            tid = t["trip_id"]
+            ep = trip_endpoints.get(tid)
+            hs = str(t.get("trip_headsign", "")).strip()
+            raw_dir = str(t.get("direction_id", "")).strip()
+
+            if i_ep and ep == i_ep:
+                bound = "I"
+            elif o_ep and ep == o_ep:
+                bound = "O"
+            elif raw_dir == "1" and not i_ep:
+                bound = "I"
+            elif raw_dir == "0" and not o_ep:
+                bound = "O"
+            else:
+                bound = "I" if raw_dir == "1" else "O"
+
+            trip_meta[tid] = (p, code, t.get("service_id", ""), bound, hs)
+            trip_endpoint_map[tid] = ep
 
     grouped = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
     dest_map = defaultdict(dict)
@@ -172,8 +191,12 @@ def main():
         freq = fmt_freq(fq.get("headway_secs", ""))
         if start and end:
             grouped[route_key][bound][day_label].add((start, end, freq))
-            if headsign and bound not in dest_map[route_key]:
-                dest_map[route_key][bound] = headsign
+            if bound not in dest_map[route_key]:
+                ep = trip_endpoint_map.get(tid)
+                ep_dest = stops_map.get(ep[1], "") if ep else ""
+                dest_label = headsign or ep_dest
+                if dest_label:
+                    dest_map[route_key][bound] = dest_label
 
     day_order = ["星期一至五", "星期一至六", "星期六", "星期日及公眾假期", "每日"]
     output_routes = {}
