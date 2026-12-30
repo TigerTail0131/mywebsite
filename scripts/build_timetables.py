@@ -138,8 +138,8 @@ def main():
                 "dest": dest_map[key].get(bound, ""),
                 "groups": groups,
             }
-                if directions:
-            output_routes[key] = {"directions": directions}
+            if directions:
+               output_routes[key] = {"directions": directions}
 
 
     hkt = timezone(timedelta(hours=8))
