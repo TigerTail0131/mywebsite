@@ -426,7 +426,7 @@
       }));
     }
 
-            function getFareForStop(route, stop) {
+    function getFareForStop(route, stop, fallbackFare = null) {
       if (!route || !officialFares?.routes) return null;
       const entry = officialFares.routes[`${route.provider}-${route.code}`];
       if (!entry) return null;
@@ -443,7 +443,6 @@
         if (exact && typeof exact.price === 'number') return exact.price;
       }
 
-      // Match by GPS proximity (handles mismatched GTFS vs KMB/CTB stop IDs & names)
       if (isValidHkCoord(stop?.lat, stop?.lng)) {
         let best = null;
         let bestKm = 0.15; // 150 m
@@ -458,13 +457,14 @@
         if (best) return best.price;
       }
 
+      // If no direct match, carry the previous stop's fare forward instead of jumping back to full fare
+      if (typeof fallbackFare === 'number' && !Number.isNaN(fallbackFare)) return fallbackFare;
       if (typeof entry.full === 'number') return entry.full;
       return null;
     }
 
-
-    function formatFareLabel(route, stop) {
-      const price = getFareForStop(route, stop);
+    function formatFareLabel(route, stop, fallbackFare = null) {
+      const price = getFareForStop(route, stop, fallbackFare);
       if (price === null || price === undefined || Number.isNaN(Number(price))) return '';
       return `車費: $${Number(price).toFixed(1)}`;
     }
@@ -1284,8 +1284,14 @@
       let html = '';
       let displaySeq = 0;
       let insertedExpandBtn = false;
+      let lastFare = null;
 
       stops.forEach((stop, idx) => {
+        const price = getFareForStop(currentDetailRoute, stop, lastFare);
+        if (typeof price === 'number' && !Number.isNaN(price)) {
+          lastFare = price;
+        }
+
         if (stop.isSpecialDetour && !show790DetourStops) {
           if (!insertedExpandBtn) {
             insertedExpandBtn = true;
@@ -1308,7 +1314,9 @@
         const key = buildStationKey(currentDetailRoute, stop);
         const saved = isStationSaved(key, { stopId: stop.id, seq: stop.seq, routeCode: currentDetailRoute.code });
         const isExpanded = expandedStopIdx === idx;
-        const fareLabel = formatFareLabel(currentDetailRoute, stop);
+        const fareLabel = (typeof price === 'number' && !Number.isNaN(price))
+          ? `車費: $${Number(price).toFixed(1)}`
+          : '';
         html += `<div class="stop-row ${stop.isSpecialDetour ? 'special-detour' : ''} ${isExpanded ? 'expanded' : ''}" id="stop-row-${idx}" onclick="onStopClick(${idx})">
           <div class="stop-row-top">
             <div class="stop-seq">${displaySeq}</div>
