@@ -22,7 +22,7 @@ jobs:
           python-version: '3.11'
 
       - name: Build timetables and fares
-        run: python scripts/build-timetables.py
+        run: python scripts/build_timetables.py
 
       - name: Commit updated timetable files
         run: |
