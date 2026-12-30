@@ -327,6 +327,8 @@
     let currentFilter = 'all', searchQuery = '';
     let roadRoutes = [], kmbStopsMap = {}, kmbStopNameToIds = {}, ctbStopsCache = {};
     let officialTimetables = null;
+    let officialOutboundTimetables = null;
+    let officialInboundTimetables = null;
     let officialFares = null;
     let savedRoutes = JSON.parse(localStorage.getItem('hk_saved_routes_v3') || '[]');
     let savedStations = JSON.parse(localStorage.getItem('hk_saved_stations_v4') || '[]');
@@ -645,6 +647,12 @@
       safeFetchJson(`./timetables.json?v=${cacheBust}`).then(data => {
         if (data && data.routes) officialTimetables = data;
       });
+      safeFetchJson(`./timetables_outbound.json?v=${cacheBust}`).then(data => {
+        if (data && data.routes) officialOutboundTimetables = data;
+      });
+      safeFetchJson(`./timetables_inbound.json?v=${cacheBust}`).then(data => {
+        if (data && data.routes) officialInboundTimetables = data;
+      });
       safeFetchJson(`./fares.json?v=${cacheBust}`).then(data => {
         if (data && data.routes) {
           officialFares = data;
@@ -920,49 +928,30 @@
     }
     function closeInfoModal() { document.getElementById('info-modal-backdrop').classList.remove('active'); }
 
+    function getBoundShort(route) {
+      if (!route) return '';
+      if (route.boundShort === 'O' || route.boundShort === 'I') return route.boundShort;
+      if (route.bound === 'inbound') return 'I';
+      if (route.bound === 'outbound') return 'O';
+      return '';
+    }
+
     function getRouteDirectionGroups(entry, route) {
       if (!entry || !route) return [];
-      const bound = route.boundShort || (route.bound === 'inbound' ? 'I' : (route.bound === 'outbound' ? 'O' : ''));
-      const normDest = normalizeDest(route.dest);
+      const bound = getBoundShort(route);
 
       if (entry.directions && typeof entry.directions === 'object') {
         if (bound && Array.isArray(entry.directions[bound]?.groups)) {
           return entry.directions[bound].groups;
         }
-        const matchedKey = Object.keys(entry.directions).find(k => {
-          const d = normalizeDest(entry.directions[k]?.dest);
-          return d && normDest && (d === normDest || d.includes(normDest) || normDest.includes(d));
-        });
-        if (matchedKey && Array.isArray(entry.directions[matchedKey]?.groups)) {
-          return entry.directions[matchedKey].groups;
-        }
         return [];
       }
 
-      const groups = Array.isArray(entry.groups) ? entry.groups : [];
-      if (!groups.length) return [];
-
-      const byBound = groups.filter(g => {
-        const gb = String(g.bound || g.dir || '').toUpperCase();
-        if (gb) return bound && gb === bound;
-        const gd = String(g.direction || '').toLowerCase();
-        if (gd) return (route.bound === 'inbound' && gd === 'inbound') || (route.bound === 'outbound' && gd === 'outbound');
-        return false;
-      });
-      if (byBound.length) return byBound;
-
-      if (normDest) {
-        const byDest = groups.filter(g => {
-          const m = String(g.days || '').match(/往\s*([^）\)]+)/);
-          if (!m) return false;
-          const gDest = normalizeDest(m[1]);
-          return gDest === normDest || gDest.includes(normDest) || normDest.includes(gDest);
-        });
-        if (byDest.length) return byDest;
+      if (Array.isArray(entry.groups)) {
+        return entry.groups;
       }
 
-      const hasAnyDirTag = groups.some(g => g.bound || g.dir || g.direction || /往\s*[^）\)]+/.test(String(g.days || '')));
-      return hasAnyDirTag ? [] : groups;
+      return Array.isArray(entry) ? entry : [];
     }
 
     function renderInfoModalContent() {
@@ -970,12 +959,18 @@
       if (!r) return;
       const ov = getTimetableOverride(r.code);
       const ttKey = `${r.provider}-${r.code}`;
+      const bound = getBoundShort(r);
+      const splitFeed = bound === 'I' ? officialInboundTimetables : (bound === 'O' ? officialOutboundTimetables : null);
+      const splitEntry = splitFeed?.routes?.[ttKey];
       const officialEntry = officialTimetables?.routes?.[ttKey];
       const verifiedHtml = ov?.verified ? `<div class="verified-banner">✓ ${ov.verifiedLabel || '已核實'}</div>` : '';
       let groupsHtml = '';
 
       const ovGroups = getRouteDirectionGroups(ov?.timetable, r);
-      const officialGroups = getRouteDirectionGroups(officialEntry, r);
+      const officialGroups = splitEntry
+        ? getRouteDirectionGroups(splitEntry, r)
+        : getRouteDirectionGroups(officialEntry, r);
+      const officialUpdated = splitEntry?.updated || splitFeed?.updated || officialTimetables?.updated || '';
 
       if (ovGroups.length) {
         groupsHtml = ovGroups.map(g => `<div class="tt-card"><div class="tt-day-title">${g.days}</div>${g.bands.map(b => {
@@ -986,7 +981,7 @@
         groupsHtml = officialGroups.map(g => `<div class="tt-card"><div class="tt-day-title">${g.days}</div>${g.bands.map(b => {
           const nowCls = isCurrentTimetableRow(g.days, b.time) ? 'is-now' : '';
           return `<div class="tt-row ${nowCls}"><span>${b.time}</span><span class="tt-freq">${b.freq}</span></div>`;
-        }).join('')}<div class="tt-note">資料來源：運輸署官方班次資料（更新日期：${officialTimetables.updated || ''}）</div></div>`).join('');
+        }).join('')}<div class="tt-note">資料來源：運輸署官方班次資料（更新日期：${officialUpdated}）</div></div>`).join('');
       } else if (r.provider === 'gmb' && Array.isArray(r.headways) && r.headways.length) {
         groupsHtml = r.headways.map(h => {
           const days = [h.weekdays ? '星期一至五' : '', h.saturdays ? '星期六' : '', h.sundays_and_public_holidays ? '星期日及公眾假期' : ''].filter(Boolean).join('、') || '每日';
