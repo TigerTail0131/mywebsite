@@ -50,7 +50,9 @@ def fmt_hhmm(t: str) -> str:
     parts = (t or "").split(":")
     if len(parts) < 2:
         return t
-    return f"{int(parts[0]):02d}:{int(parts[1]):02d}"
+    hh = int(parts[0]) % 24
+    mm = int(parts[1])
+    return f"{hh:02d}:{mm:02d}"
 
 def fmt_freq(headway_secs: str) -> str:
     try:
@@ -83,39 +85,61 @@ def main():
         if provider in ("kmb", "ctb") and code:
             route_meta[r["route_id"]] = (provider, code)
 
-    # --- 1. Build timetables.json ---
+    # --- 1. Build timetables.json (separated by O / I direction) ---
     trip_meta = {}
     for t in trips:
         rid = t.get("route_id", "")
         if rid in route_meta:
             p, code = route_meta[rid]
-            trip_meta[t["trip_id"]] = (p, code, t.get("service_id", ""))
+            dir_id = str(t.get("direction_id", "0")).strip()
+            bound = "I" if dir_id == "1" else "O"
+            headsign = str(t.get("trip_headsign", "")).strip()
+            trip_meta[t["trip_id"]] = (p, code, t.get("service_id", ""), bound, headsign)
 
-    grouped = defaultdict(lambda: defaultdict(set))
+    # grouped[route_key][bound][day_label] = set((start, end, freq))
+    grouped = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
+    dest_map = defaultdict(dict)
+
     for fq in frequencies:
         tid = fq.get("trip_id", "")
         if tid not in trip_meta:
             continue
-        provider, code, service_id = trip_meta[tid]
+        provider, code, service_id, bound, headsign = trip_meta[tid]
+        route_key = f"{provider}-{code}"
         day_label = format_day_label(calendars.get(service_id))
         start = fmt_hhmm(fq.get("start_time", ""))
         end = fmt_hhmm(fq.get("end_time", ""))
         freq = fmt_freq(fq.get("headway_secs", ""))
         if start and end:
-            grouped[f"{provider}-{code}"][day_label].add((start, end, freq))
+            grouped[route_key][bound][day_label].add((start, end, freq))
+            if headsign and bound not in dest_map[route_key]:
+                dest_map[route_key][bound] = headsign
 
     day_order = ["星期一至五", "星期一至六", "星期六", "星期日及公眾假期", "每日"]
     output_routes = {}
-    for key, days_map in sorted(grouped.items()):
-        groups = []
-        sorted_days = sorted(days_map.keys(), key=lambda d: day_order.index(d) if d in day_order else 99)
-        for day_label in sorted_days:
-            bands = sorted(days_map[day_label], key=lambda x: x[0])
-            groups.append({
-                "days": day_label,
-                "bands": [{"time": f"{s} - {e}", "freq": f} for s, e, f in bands]
-            })
-        output_routes[key] = {"groups": groups}
+    for key, bounds_map in sorted(grouped.items()):
+        directions = {}
+        for bound in ("O", "I"):
+            days_map = bounds_map.get(bound)
+            if not days_map:
+                continue
+            groups = []
+            sorted_days = sorted(
+                days_map.keys(),
+                key=lambda d: day_order.index(d) if d in day_order else 99,
+            )
+            for day_label in sorted_days:
+                bands = sorted(days_map[day_label], key=lambda x: x[0])
+                groups.append({
+                    "days": day_label,
+                    "bands": [{"time": f"{s} - {e}", "freq": f} for s, e, f in bands],
+                })
+            directions[bound] = {
+                "dest": dest_map[key].get(bound, ""),
+                "groups": groups,
+            }
+        if directions:
+            output_routes[key] = {"directions": directions}
 
     hkt = timezone(timedelta(hours=8))
     today_str = datetime.now(hkt).strftime("%Y-%m-%d")
@@ -124,7 +148,7 @@ def main():
         json.dump({
             "updated": today_str,
             "source": "DATA.GOV.HK 運輸署公共交通服務班次資料",
-            "routes": output_routes
+            "routes": output_routes,
         }, f, ensure_ascii=False, separators=(",", ":"))
     print(f"Saved {len(output_routes)} routes to {TIMETABLES_OUTPUT}")
 
@@ -152,7 +176,6 @@ def main():
 
     output_fares = {}
     for key, items in sorted(fare_sections.items()):
-        # Sort highest (full fare) first, then lower section fares
         sorted_items = sorted(items, key=lambda x: (-x[1], x[0]))
         full_fare = sorted_items[0][1] if sorted_items else None
         sections = [{"from": name, "price": price} for name, price in sorted_items]
@@ -162,7 +185,7 @@ def main():
         json.dump({
             "updated": today_str,
             "source": "DATA.GOV.HK 運輸署官方收費資料",
-            "routes": output_fares
+            "routes": output_fares,
         }, f, ensure_ascii=False, separators=(",", ":"))
     print(f"Saved {len(output_fares)} routes to {FARES_OUTPUT}")
 
