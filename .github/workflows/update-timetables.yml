@@ -21,14 +21,18 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Build timetables.json
+      - name: Build timetables and fares
         run: python scripts/build_timetables.py
 
-      - name: Commit updated timetables.json
+      - name: Commit updated timetable files
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add timetables.json fares.json
-          git diff --staged --quiet || git commit -m "chore: update official timetables.json and fares.json"
-          git push
+          git add timetables.json timetables_outbound.json timetables_inbound.json fares.json
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "chore: update official timetables and fares"
+            git push
+          fi
