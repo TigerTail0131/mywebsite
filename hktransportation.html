@@ -288,25 +288,28 @@
         verifiedLabel: '已核實 (生效日期：2026年8月2日)',
         journeyMinutes: 60,
         timetable: {
-          groups: [
-            {
-              bound: 'O',
-              days: '星期一至五 (往尖沙咀麼地道)',
-              bands: [
-                { time: '06:40 - 18:00', freq: '每 20 分鐘' },
-                { time: '18:15, 18:35, 18:55', freq: '特別班次 (繞經工業邨)' },
-                { time: '19:30 - 20:00', freq: '每 30 分鐘' }
-              ]
-            },
-            {
-              bound: 'O',
-              days: '星期六、日及公眾假期 (往尖沙咀麼地道)',
-              bands: [
-                { time: '06:40 - 18:00', freq: '每 20 分鐘' },
-                { time: '18:00 - 20:00', freq: '每 30 分鐘' }
+          directions: {
+            O: {
+              dest: '尖沙咀麼地道',
+              groups: [
+                {
+                  days: '星期一至五',
+                  bands: [
+                    { time: '06:40 - 18:00', freq: '每 20 分鐘' },
+                    { time: '18:15, 18:35, 18:55', freq: '特別班次 (繞經工業邨)' },
+                    { time: '19:30 - 20:00', freq: '每 30 分鐘' }
+                  ]
+                },
+                {
+                  days: '星期六、日及公眾假期',
+                  bands: [
+                    { time: '06:40 - 18:00', freq: '每 20 分鐘' },
+                    { time: '18:00 - 20:00', freq: '每 30 分鐘' }
+                  ]
+                }
               ]
             }
-          ],
+          },
           note: '預計全程車程約 60 分鐘（繞經工業邨約 74 分鐘）。實際班次及開出時間或受交通情況影響。'
         }
       }
@@ -459,7 +462,7 @@
     async function safeFetchJson(url, timeoutMs = 10000) {
       const c = new AbortController();
       const t = setTimeout(() => c.abort(), timeoutMs);
-      try { const r = await fetch(url, { signal: c.signal }); return r.ok ? await r.json() : null; }
+      try { const r = await fetch(url, { signal: c.signal, cache: 'no-store' }); return r.ok ? await r.json() : null; }
       catch { return null; }
       finally { clearTimeout(t); }
     }
@@ -638,10 +641,11 @@
 
     async function initData() {
       renderSavedRoutes(); renderSavedStations(); renderSmartKeyboard();
-      safeFetchJson('./timetables.json').then(data => {
+      const cacheBust = Date.now();
+      safeFetchJson(`./timetables.json?v=${cacheBust}`).then(data => {
         if (data && data.routes) officialTimetables = data;
       });
-      safeFetchJson('./fares.json').then(data => {
+      safeFetchJson(`./fares.json?v=${cacheBust}`).then(data => {
         if (data && data.routes) {
           officialFares = data;
           if (document.getElementById('page-stations')?.classList.contains('active')) renderSavedStations();
@@ -921,7 +925,6 @@
       const bound = route.boundShort || (route.bound === 'inbound' ? 'I' : (route.bound === 'outbound' ? 'O' : ''));
       const normDest = normalizeDest(route.dest);
 
-      // 1. New direction-keyed format: entry.directions = { O: { groups: [...] }, I: { groups: [...] } }
       if (entry.directions && typeof entry.directions === 'object') {
         if (bound && Array.isArray(entry.directions[bound]?.groups)) {
           return entry.directions[bound].groups;
@@ -936,7 +939,6 @@
         return [];
       }
 
-      // 2. Flat groups array with bound/dir/direction or "(往...)" tag
       const groups = Array.isArray(entry.groups) ? entry.groups : [];
       if (!groups.length) return [];
 
