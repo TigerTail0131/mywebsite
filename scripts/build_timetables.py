@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import os
 import urllib.request
 import zipfile
 from collections import defaultdict
@@ -10,10 +11,11 @@ GTFS_URL = "https://static.data.gov.hk/td/pt-headway-tc/gtfs.zip"
 KMB_ROUTE_API = "https://data.etabus.gov.hk/v1/transport/kmb/route/"
 CTB_ROUTE_API = "https://rt.data.gov.hk/v2/transport/citybus/route/CTB"
 
-TIMETABLES_OUTPUT = "timetables.json"
-OUTBOUND_OUTPUT = "timetables_outbound.json"
-INBOUND_OUTPUT = "timetables_inbound.json"
-FARES_OUTPUT = "fares.json"
+DATA_DIR = "data"
+TIMETABLES_OUTPUT = os.path.join(DATA_DIR, "timetables.json")
+OUTBOUND_OUTPUT = os.path.join(DATA_DIR, "timetables_outbound.json")
+INBOUND_OUTPUT = os.path.join(DATA_DIR, "timetables_inbound.json")
+FARES_OUTPUT = os.path.join(DATA_DIR, "fares.json")
 
 # Add any stubborn route keys (e.g. "kmb-1A", "ctb-790") if a route still shows swapped
 FORCE_FLIP_ROUTES = set()
@@ -119,6 +121,8 @@ def fetch_api_dests():
 
 
 def main():
+    os.makedirs(DATA_DIR, exist_ok=True)
+
     print("Downloading official GTFS zip from DATA.GOV.HK...")
     req = urllib.request.Request(GTFS_URL, headers={"User-Agent": "HKBusApp/1.0"})
     with urllib.request.urlopen(req, timeout=60) as resp:
