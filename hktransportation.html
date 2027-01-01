@@ -186,7 +186,7 @@
     .info-tab-btn.active { color: #0b57d0; border-bottom-color: #0b57d0; }
     .info-body { flex: 1; overflow-y: auto; padding: 12px 16px 24px; }
 
-    .tt-card { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+    .tt-card { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
     .tt-day-title { font-size: 14px; font-weight: 800; color: #111; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 2px solid #0b57d0; display: inline-block; }
     .tt-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e5e7eb; font-size: 13px; gap: 8px; }
     .tt-row:last-child { border-bottom: none; }
@@ -201,6 +201,21 @@
     }
     .tt-freq { font-weight: 700; color: #0b57d0; white-space: nowrap; text-align: right; }
     .tt-note { font-size: 12px; color: #555; line-height: 1.5; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e5e7eb; }
+
+    .fare-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .fare-view-toggle { display: inline-flex; background: #eef2f7; border-radius: 8px; padding: 2px; }
+    .fare-view-btn { border: none; background: transparent; padding: 5px 10px; font-size: 12px; font-weight: 700; color: #4b5563; border-radius: 6px; cursor: pointer; }
+    .fare-view-btn.active { background: #fff; color: #0b57d0; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+
+    .fare-matrix-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
+    .fare-matrix { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 340px; }
+    .fare-matrix th, .fare-matrix td { border: 1px solid #e2e8f0; padding: 8px 9px; text-align: center; vertical-align: middle; line-height: 1.35; }
+    .fare-matrix thead th { background: #f1f5f9; color: #0f172a; font-weight: 800; position: sticky; top: 0; z-index: 2; }
+    .fare-matrix th.corner-cell { text-align: left; min-width: 112px; background: #e2e8f0; }
+    .fare-matrix tbody th { background: #f8fafc; color: #1e293b; font-weight: 700; text-align: left; min-width: 112px; }
+    .fare-matrix td.price-cell { font-weight: 800; color: #0b57d0; background: #eff6ff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .fare-matrix td.empty-cell { color: #cbd5e1; background: #fff; }
+    .fare-sub-hint { font-size: 10px; font-weight: 500; color: #64748b; display: block; margin-top: 2px; }
 
     .fare-pair-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -368,6 +383,7 @@
     let toastTimer = null;
     let currentFilter = 'all', searchQuery = '';
     let currentInfoTab = 'timetable';
+    let currentFareViewMode = 'matrix'; // 'matrix' | 'list'
     let roadRoutes = [], kmbStopsMap = {}, kmbStopNameToIds = {}, ctbStopsCache = {};
     let officialTimetables = null;
     let officialOutboundTimetables = null;
@@ -494,6 +510,20 @@
       return officialFares.routes[target]
         || officialFares.routes[Object.keys(officialFares.routes).find(k => k.toUpperCase() === target)]
         || null;
+    }
+
+    function cleanFareStopLabel(raw, maxItems = 2) {
+      const parts = String(raw || '')
+        .split(/[|,]/)
+        .map(s => s.replace(/\[[^\]]+\]/g, '').trim())
+        .filter(Boolean);
+      const unique = [];
+      for (const p of parts) {
+        if (!unique.some(u => areStopNamesSimilar(u, p))) unique.push(p);
+      }
+      if (!unique.length) return String(raw || '').trim();
+      if (unique.length <= maxItems) return unique.join('、');
+      return `${unique.slice(0, maxItems).join('、')}等`;
     }
 
     function getFareForStop(route, stop, fallbackFare = null) {
@@ -1173,6 +1203,11 @@
       else renderInfoModalContent();
     }
 
+    function setFareViewMode(mode) {
+      currentFareViewMode = mode;
+      renderShortHaulFaresContent();
+    }
+
     function openInfoModal(initialTab = 'timetable') {
       if (!currentDetailRoute) return;
       document.getElementById('info-modal-backdrop').classList.add('active');
@@ -1236,6 +1271,46 @@
       body.innerHTML = groupsHtml;
     }
 
+    function renderFareMatrixHtml(cleanedPairs) {
+      const origins = [];
+      const dests = [];
+      const cellMap = new Map();
+
+      for (const p of cleanedPairs) {
+        if (!origins.includes(p.from)) origins.push(p.from);
+        if (!dests.includes(p.to)) dests.push(p.to);
+        const key = `${origins.indexOf(p.from)}__${dests.indexOf(p.to)}`;
+        const prev = cellMap.get(key);
+        if (prev === undefined || p.price < prev) cellMap.set(key, p.price);
+      }
+
+      if (!origins.length || !dests.length) return '';
+
+      const thCols = origins.map((o, i) => `<th>${o}<span class="fare-sub-hint">${i === 0 ? '起點或之後' : '或之前'}</span></th>`).join('');
+      const rowsHtml = dests.map((d, rIdx) => {
+        const tds = origins.map((o, cIdx) => {
+          const val = cellMap.get(`${cIdx}__${rIdx}`);
+          if (typeof val === 'number') {
+            return `<td class="price-cell">$${val.toFixed(1)}</td>`;
+          }
+          return `<td class="empty-cell">—</td>`;
+        }).join('');
+        return `<tr><th>${d}<span class="fare-sub-hint">${rIdx === dests.length - 1 ? '總站或之前' : '或之前'}</span></th>${tds}</tr>`;
+      }).join('');
+
+      return `<div class="fare-matrix-wrap">
+        <table class="fare-matrix">
+          <thead>
+            <tr>
+              <th class="corner-cell">落車站＼上車站</th>
+              ${thCols}
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>`;
+    }
+
     function renderShortHaulFaresContent() {
       const r = currentDetailRoute, body = document.getElementById('info-body');
       if (!r) return;
@@ -1246,28 +1321,57 @@
       }
 
       const bound = getBoundShort(r);
-      const shortHauls = (bound && Array.isArray(entry.directions?.[bound]?.short_hauls))
+      const rawShortHauls = (bound && Array.isArray(entry.directions?.[bound]?.short_hauls))
         ? entry.directions[bound].short_hauls
         : (Array.isArray(entry.short_hauls) ? entry.short_hauls : []);
+
+      const cleanedMap = new Map();
+      for (const item of rawShortHauls) {
+        const from = cleanFareStopLabel(item.from, 2);
+        const to = cleanFareStopLabel(item.to, 2);
+        const price = Number(item.price);
+        if (!from || !to || Number.isNaN(price)) continue;
+        const key = `${from}→${to}`;
+        const prev = cleanedMap.get(key);
+        if (!prev || price < prev.price) {
+          cleanedMap.set(key, { from, to, price });
+        }
+      }
+      const cleanedPairs = Array.from(cleanedMap.values()).sort((a, b) => a.price - b.price || a.from.localeCompare(b.from, 'zh-HK'));
 
       const fullFare = typeof entry.full === 'number' ? `$${entry.full.toFixed(1)}` : '未提供';
       const headerCard = `<div class="tt-card">
         <div class="tt-day-title">全程車費</div>
         <div class="tt-row"><span>往 ${r.dest || '終點'}（上車站至總站）</span><span class="tt-freq">${fullFare}</span></div>
-        <div class="tt-note">路線列表已直接顯示由該站乘搭至總站之車費；以下為較短途／分段收費組合。</div>
+        <div class="tt-note">路線列表已直接顯示由該站乘搭至總站之車費；以下為較短途／分段收費表（已合併重複營辦商站名）。</div>
       </div>`;
 
-      if (!shortHauls.length) {
+      if (!cleanedPairs.length) {
         body.innerHTML = headerCard + `<div class="tt-card"><div class="tt-day-title">短途分段收費</div><div class="tt-note">此方向暫無額外短途分段收費組合，或需參考營辦商八達通分段回贈資訊。</div></div>`;
         return;
       }
 
-      const rowsHtml = shortHauls.map(item => `<div class="fare-pair-row">
-        <div class="fare-pair-stops">${item.from}<span class="fare-pair-arrow">→</span>${item.to}</div>
-        <div class="fare-pair-price">$${Number(item.price).toFixed(1)}</div>
-      </div>`).join('');
+      const toolbar = `<div class="fare-toolbar">
+        <span style="font-size:12px;font-weight:700;color:#374151;">分段收費顯示</span>
+        <div class="fare-view-toggle">
+          <button class="fare-view-btn ${currentFareViewMode === 'matrix' ? 'active' : ''}" onclick="setFareViewMode('matrix')">收費表</button>
+          <button class="fare-view-btn ${currentFareViewMode === 'list' ? 'active' : ''}" onclick="setFareViewMode('list')">清單</button>
+        </div>
+      </div>`;
 
-      body.innerHTML = headerCard + `<div class="tt-card"><div class="tt-day-title">短途分段收費</div>${rowsHtml}</div>`;
+      let contentHtml = '';
+      if (currentFareViewMode === 'matrix') {
+        const matrixHtml = renderFareMatrixHtml(cleanedPairs);
+        contentHtml = `<div class="tt-card">${toolbar}${matrixHtml}</div>`;
+      } else {
+        const rowsHtml = cleanedPairs.map(item => `<div class="fare-pair-row">
+          <div class="fare-pair-stops">${item.from}<span class="fare-pair-arrow">→</span>${item.to}</div>
+          <div class="fare-pair-price">$${item.price.toFixed(1)}</div>
+        </div>`).join('');
+        contentHtml = `<div class="tt-card">${toolbar}${rowsHtml}</div>`;
+      }
+
+      body.innerHTML = headerCard + contentHtml;
     }
 
     function setPassingFilter(filter, btn) {
