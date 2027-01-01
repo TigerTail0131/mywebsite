@@ -62,12 +62,24 @@ def format_day_label(cal_row: dict) -> str:
     return "、".join(active) if active else "特定日子"
 
 
-def fmt_hhmm(t: str) -> str:
-    parts = (t or "").split(":")
+def parse_hhmm_mins(t: str):
+    parts = (t or "").strip().split(":")
     if len(parts) < 2:
-        return t
-    hh = int(parts[0]) % 24
-    mm = int(parts[1])
+        return None
+    try:
+        hh = int(parts[0])
+        mm = int(parts[1])
+        return hh * 60 + mm
+    except Exception:
+        return None
+
+
+def fmt_hhmm(t: str) -> str:
+    mins = parse_hhmm_mins(t)
+    if mins is None:
+        return (t or "").strip()
+    hh = (mins // 60) % 24
+    mm = mins % 60
     return f"{hh:02d}:{mm:02d}"
 
 
@@ -120,6 +132,43 @@ def fetch_api_dests():
     return api_dests
 
 
+def build_fixed_departure_bands(dep_times_sorted):
+    """Group exact HH:MM departures into compact bands for peak/special routes."""
+    if not dep_times_sorted:
+        return []
+    if len(dep_times_sorted) <= 6:
+        return [{"time": ", ".join(dep_times_sorted), "freq": "固定班次"}]
+
+    # Cluster departures within 75 minutes into a band while preserving exact times
+    bands = []
+    cluster = [dep_times_sorted[0]]
+    prev_mins = parse_hhmm_mins(dep_times_sorted[0]) or 0
+
+    for t in dep_times_sorted[1:]:
+        cur_mins = parse_hhmm_mins(t)
+        if cur_mins is not None and (cur_mins - prev_mins) <= 75:
+            cluster.append(t)
+            prev_mins = cur_mins
+        else:
+            bands.append(cluster)
+            cluster = [t]
+            prev_mins = cur_mins if cur_mins is not None else prev_mins
+    bands.append(cluster)
+
+    out = []
+    for cl in bands:
+        if len(cl) == 1:
+            out.append({"time": cl[0], "freq": "固定班次"})
+        elif len(cl) <= 4:
+            out.append({"time": ", ".join(cl), "freq": "固定班次"})
+        else:
+            out.append({
+                "time": f"{cl[0]} - {cl[-1]}",
+                "freq": f"固定班次 ({len(cl)} 班: {', '.join(cl[:3])}…)",
+            })
+    return out
+
+
 def main():
     os.makedirs(DATA_DIR, exist_ok=True)
 
@@ -150,22 +199,31 @@ def main():
     api_dests = fetch_api_dests()
 
     route_meta = {}
+    route_ids_by_key = defaultdict(set)
     for r in routes:
         provider = detect_provider(r.get("agency_id", ""), agencies.get(r.get("agency_id", ""), ""))
         code = str(r.get("route_short_name", "")).strip().upper()
-        if provider in ("kmb", "ctb") and code:
-            route_meta[r["route_id"]] = (provider, code)
+        rid = r.get("route_id", "")
+        if provider in ("kmb", "ctb") and code and rid:
+            route_meta[rid] = (provider, code)
+            route_ids_by_key[f"{provider}-{code}"].add(rid)
 
     # --- 1. Build timetables (separated by O = outbound, I = inbound) ---
     stop_times = read_csv_from_zip(zf, "stop_times.txt")
     trip_stops = defaultdict(list)
+    trip_first_dep = {}
     route_trip_ids = {t["trip_id"] for t in trips if t.get("route_id", "") in route_meta}
 
     for st in stop_times:
         tid = st.get("trip_id", "")
-        if tid in route_trip_ids:
-            seq = int(st.get("stop_sequence") or 0)
-            trip_stops[tid].append((seq, st.get("stop_id", "")))
+        if tid not in route_trip_ids:
+            continue
+        seq = int(st.get("stop_sequence") or 0)
+        sid = st.get("stop_id", "")
+        trip_stops[tid].append((seq, sid))
+        dep_raw = (st.get("departure_time") or st.get("arrival_time") or "").strip()
+        if dep_raw and (tid not in trip_first_dep or seq < trip_first_dep[tid][0]):
+            trip_first_dep[tid] = (seq, dep_raw)
 
     trip_endpoints = {}
     for tid, seq_stops in trip_stops.items():
@@ -184,6 +242,7 @@ def main():
     trip_meta = {}
     trip_endpoint_map = {}
     route_stop_seq = defaultdict(dict)
+    route_dir_stop_seq = defaultdict(lambda: defaultdict(dict))
 
     for (p, code), r_trips in trips_by_route.items():
         route_key = f"{p}-{code}"
@@ -236,14 +295,10 @@ def main():
             o_labels = [norm_place(x) for x in ep_headsigns.get(o_ep, ())]
             i_labels = [norm_place(x) for x in ep_headsigns.get(i_ep, ())]
 
-            direct_score = sum(
-                (api_o in lbl or lbl in api_o) for lbl in o_labels
-            ) + sum(
+            direct_score = sum((api_o in lbl or lbl in api_o) for lbl in o_labels) + sum(
                 (api_i in lbl or lbl in api_i) for lbl in i_labels
             )
-            swapped_score = sum(
-                (api_i in lbl or lbl in api_i) for lbl in o_labels
-            ) + sum(
+            swapped_score = sum((api_i in lbl or lbl in api_i) for lbl in o_labels) + sum(
                 (api_o in lbl or lbl in api_o) for lbl in i_labels
             )
             if swapped_score > direct_score:
@@ -274,8 +329,15 @@ def main():
             trip_meta[tid] = (p, code, t.get("service_id", ""), bound, hs)
             trip_endpoint_map[tid] = ep
 
+            for seq, sid in trip_stops.get(tid, []):
+                prev = route_dir_stop_seq[route_key][bound].get(sid)
+                if prev is None or seq < prev:
+                    route_dir_stop_seq[route_key][bound][sid] = seq
+
     grouped = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
+    fixed_deps = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
     dest_map = defaultdict(dict)
+    trips_with_freq = set()
 
     for fq in frequencies:
         tid = fq.get("trip_id", "")
@@ -288,6 +350,7 @@ def main():
         end = fmt_hhmm(fq.get("end_time", ""))
         freq = fmt_freq(fq.get("headway_secs", ""))
         if start and end:
+            trips_with_freq.add(tid)
             grouped[route_key][bound][day_label].add((start, end, freq))
             if bound not in dest_map[route_key]:
                 ep = trip_endpoint_map.get(tid)
@@ -297,28 +360,71 @@ def main():
                 if dest_label:
                     dest_map[route_key][bound] = dest_label
 
+    # Fallback for peak-only / special routes (like 290E) without frequencies.txt rows
+    for tid, (provider, code, service_id, bound, headsign) in trip_meta.items():
+        if tid in trips_with_freq:
+            continue
+        dep_entry = trip_first_dep.get(tid)
+        if not dep_entry:
+            continue
+        dep_hhmm = fmt_hhmm(dep_entry[1])
+        if not dep_hhmm:
+            continue
+        route_key = f"{provider}-{code}"
+        day_label = format_day_label(calendars.get(service_id))
+        fixed_deps[route_key][bound][day_label].add(dep_hhmm)
+        if bound not in dest_map[route_key]:
+            ep = trip_endpoint_map.get(tid)
+            ep_dest = stops_map.get(ep[1], "") if ep else ""
+            api_dest = api_dests.get((provider, code), {}).get(bound, "")
+            dest_label = api_dest or headsign or ep_dest
+            if dest_label:
+                dest_map[route_key][bound] = dest_label
+
     day_order = ["星期一至五", "星期一至六", "星期六", "星期日及公眾假期", "每日"]
     output_routes = {}
     outbound_routes = {}
     inbound_routes = {}
 
-    for key, bounds_map in sorted(grouped.items()):
+    all_route_keys = sorted(set(grouped.keys()) | set(fixed_deps.keys()))
+    fallback_added = 0
+
+    for key in all_route_keys:
         directions = {}
         for bound in ("O", "I"):
-            days_map = bounds_map.get(bound)
-            if not days_map:
-                continue
+            days_map = grouped.get(key, {}).get(bound)
             groups = []
-            sorted_days = sorted(
-                days_map.keys(),
-                key=lambda d: day_order.index(d) if d in day_order else 99,
-            )
-            for day_label in sorted_days:
-                bands = sorted(days_map[day_label], key=lambda x: x[0])
-                groups.append({
-                    "days": day_label,
-                    "bands": [{"time": f"{s} - {e}", "freq": f} for s, e, f in bands],
-                })
+
+            if days_map:
+                sorted_days = sorted(
+                    days_map.keys(),
+                    key=lambda d: day_order.index(d) if d in day_order else 99,
+                )
+                for day_label in sorted_days:
+                    bands = sorted(days_map[day_label], key=lambda x: x[0])
+                    groups.append({
+                        "days": day_label,
+                        "bands": [{"time": f"{s} - {e}", "freq": f} for s, e, f in bands],
+                    })
+            else:
+                dep_days_map = fixed_deps.get(key, {}).get(bound)
+                if not dep_days_map:
+                    continue
+                sorted_days = sorted(
+                    dep_days_map.keys(),
+                    key=lambda d: day_order.index(d) if d in day_order else 99,
+                )
+                for day_label in sorted_days:
+                    deps_sorted = sorted(dep_days_map[day_label], key=lambda t: parse_hhmm_mins(t) or 0)
+                    bands = build_fixed_departure_bands(deps_sorted)
+                    if bands:
+                        groups.append({"days": day_label, "bands": bands})
+                if groups:
+                    fallback_added += 1
+
+            if not groups:
+                continue
+
             direction_obj = {
                 "dest": dest_map[key].get(bound, ""),
                 "groups": groups,
@@ -334,7 +440,7 @@ def main():
             output_routes[key] = {"directions": directions}
 
     both_count = sum(1 for k in output_routes if k in outbound_routes and k in inbound_routes)
-    print(f"Routes with both O & I: {both_count} / {len(output_routes)}")
+    print(f"Routes with both O & I: {both_count} / {len(output_routes)} (stop_times fallback dirs: {fallback_added})")
 
     hkt = timezone(timedelta(hours=8))
     today_str = datetime.now(hkt).strftime("%Y-%m-%d")
@@ -360,7 +466,7 @@ def main():
         f"(O: {len(outbound_routes)}, I: {len(inbound_routes)})"
     )
 
-    # --- 2. Build fares.json (keep lowest sectional fare per origin + coords) ---
+    # --- 2. Build fares.json (direction-aware sections + coords + fallback sections) ---
     price_by_id = {}
     for fa in fare_attrs:
         fid = fa.get("fare_id", "")
@@ -392,6 +498,20 @@ def main():
             if prev is None or price < prev:
                 fare_by_origin[route_key][origin_id] = price
 
+    def build_section_item(origin_id: str, price: float, bound: str = ""):
+        coord = stops_coords.get(origin_id)
+        item = {
+            "stop_id": origin_id,
+            "from": stops_map.get(origin_id, origin_id),
+            "price": price,
+        }
+        if bound:
+            item["bound"] = bound
+        if coord:
+            item["lat"] = round(coord[0], 5)
+            item["lng"] = round(coord[1], 5)
+        return item
+
     output_fares = {}
     all_fare_keys = sorted(set(fare_by_origin.keys()) | set(max_fare_by_route.keys()))
     for key in all_fare_keys:
@@ -402,21 +522,29 @@ def main():
             origin_prices.items(),
             key=lambda kv: (seq_map.get(kv[0], 10**9), stops_map.get(kv[0], kv[0])),
         )
+        sections = [build_section_item(oid, price) for oid, price in ordered_origins]
 
-        sections = []
-        for origin_id, price in ordered_origins:
-            coord = stops_coords.get(origin_id)
-            item = {
-                "stop_id": origin_id,
-                "from": stops_map.get(origin_id, origin_id),
-                "price": price,
+        directions_fare = {}
+        for bound in ("O", "I"):
+            d_seq_map = route_dir_stop_seq.get(key, {}).get(bound, {})
+            if not d_seq_map:
+                continue
+            d_items = [
+                (oid, origin_prices[oid], d_seq_map[oid])
+                for oid in origin_prices
+                if oid in d_seq_map
+            ]
+            if not d_items:
+                continue
+            d_items.sort(key=lambda x: (x[2], stops_map.get(x[0], x[0])))
+            directions_fare[bound] = {
+                "sections": [build_section_item(oid, price, bound) for oid, price, _ in d_items]
             }
-            if coord:
-                item["lat"] = round(coord[0], 5)
-                item["lng"] = round(coord[1], 5)
-            sections.append(item)
 
-        output_fares[key] = {"full": max_fare_by_route.get(key), "sections": sections}
+        entry = {"full": max_fare_by_route.get(key), "sections": sections}
+        if directions_fare:
+            entry["directions"] = directions_fare
+        output_fares[key] = entry
 
     with open(FARES_OUTPUT, "w", encoding="utf-8") as f:
         json.dump(
