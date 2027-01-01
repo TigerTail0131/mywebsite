@@ -466,7 +466,7 @@ def main():
         f"(O: {len(outbound_routes)}, I: {len(inbound_routes)})"
     )
 
-    # --- 2. Build fares.json (direction-aware sections + coords + fallback sections) ---
+    # --- 2. Build fares.json (to-terminus fare per stop + short-haul pairs) ---
     price_by_id = {}
     for fa in fare_attrs:
         fid = fa.get("fare_id", "")
@@ -477,7 +477,8 @@ def main():
         except Exception:
             continue
 
-    fare_by_origin = defaultdict(dict)
+    fare_by_origin = defaultdict(dict)          # to-terminus (max) fare per origin_id
+    fare_pairs_by_route = defaultdict(dict)     # (origin_id, dest_id) -> min price
     max_fare_by_route = {}
 
     for fr in fare_rules:
@@ -489,14 +490,22 @@ def main():
         route_key = f"{provider}-{code}"
         price = price_by_id[fid]
         origin_id = (fr.get("origin_id") or "").strip()
+        dest_id = (fr.get("destination_id") or "").strip()
 
         if route_key not in max_fare_by_route or price > max_fare_by_route[route_key]:
             max_fare_by_route[route_key] = price
 
         if origin_id:
+            # Keep the highest price for the stop list (riding to the terminus)
             prev = fare_by_origin[route_key].get(origin_id)
-            if prev is None or price < prev:
+            if prev is None or price > prev:
                 fare_by_origin[route_key][origin_id] = price
+
+            if dest_id:
+                pair_key = (origin_id, dest_id)
+                prev_pair = fare_pairs_by_route[route_key].get(pair_key)
+                if prev_pair is None or price < prev_pair:
+                    fare_pairs_by_route[route_key][pair_key] = price
 
     def build_section_item(origin_id: str, price: float, bound: str = ""):
         coord = stops_coords.get(origin_id)
@@ -512,6 +521,36 @@ def main():
             item["lng"] = round(coord[1], 5)
         return item
 
+    def build_short_hauls(route_key: str, bound: str = ""):
+        seq_map = route_dir_stop_seq.get(route_key, {}).get(bound, {}) if bound else route_stop_seq.get(route_key, {})
+        items = []
+        seen = set()
+        for (oid, did), price in fare_pairs_by_route.get(route_key, {}).items():
+            # Only include pairs that are strictly cheaper than the stop's to-terminus fare
+            terminus_price = fare_by_origin.get(route_key, {}).get(oid)
+            if terminus_price is None or price >= terminus_price:
+                continue
+            if bound and seq_map and (oid not in seq_map or did not in seq_map):
+                continue
+            if bound and seq_map and seq_map[oid] >= seq_map[did]:
+                continue
+            sig = (stops_map.get(oid, oid), stops_map.get(did, did), price)
+            if sig in seen:
+                continue
+            seen.add(sig)
+            items.append({
+                "from": stops_map.get(oid, oid),
+                "to": stops_map.get(did, did),
+                "from_id": oid,
+                "to_id": did,
+                "price": price,
+                "seq": seq_map.get(oid, 10**9),
+            })
+        items.sort(key=lambda x: (x["seq"], x["price"], x["from"], x["to"]))
+        for it in items:
+            it.pop("seq", None)
+        return items
+
     output_fares = {}
     all_fare_keys = sorted(set(fare_by_origin.keys()) | set(max_fare_by_route.keys()))
     for key in all_fare_keys:
@@ -523,6 +562,7 @@ def main():
             key=lambda kv: (seq_map.get(kv[0], 10**9), stops_map.get(kv[0], kv[0])),
         )
         sections = [build_section_item(oid, price) for oid, price in ordered_origins]
+        all_short_hauls = build_short_hauls(key)
 
         directions_fare = {}
         for bound in ("O", "I"):
@@ -537,11 +577,17 @@ def main():
             if not d_items:
                 continue
             d_items.sort(key=lambda x: (x[2], stops_map.get(x[0], x[0])))
-            directions_fare[bound] = {
+            d_obj = {
                 "sections": [build_section_item(oid, price, bound) for oid, price, _ in d_items]
             }
+            d_short = build_short_hauls(key, bound)
+            if d_short:
+                d_obj["short_hauls"] = d_short
+            directions_fare[bound] = d_obj
 
         entry = {"full": max_fare_by_route.get(key), "sections": sections}
+        if all_short_hauls:
+            entry["short_hauls"] = all_short_hauls
         if directions_fare:
             entry["directions"] = directions_fare
         output_fares[key] = entry
@@ -558,6 +604,7 @@ def main():
             separators=(",", ":"),
         )
     print(f"Saved {len(output_fares)} routes to {FARES_OUTPUT}")
+
 
 
 if __name__ == "__main__":
