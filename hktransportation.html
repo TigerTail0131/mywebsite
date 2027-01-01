@@ -451,11 +451,33 @@
       }));
     }
 
+    function getBoundShort(route) {
+      if (!route) return '';
+      if (route.boundShort === 'O' || route.boundShort === 'I') return route.boundShort;
+      if (route.bound === 'inbound') return 'I';
+      if (route.bound === 'outbound') return 'O';
+      return '';
+    }
+
+    function findOfficialTimetable(feed, provider, code) {
+      if (!feed?.routes) return null;
+      const target = `${provider}-${String(code || '').toUpperCase()}`;
+      if (feed.routes[target]) return feed.routes[target];
+      const foundKey = Object.keys(feed.routes).find(k => k.toUpperCase() === target);
+      return foundKey ? feed.routes[foundKey] : null;
+    }
+
     function getFareForStop(route, stop, fallbackFare = null) {
       if (!route || !officialFares?.routes) return null;
-      const entry = officialFares.routes[`${route.provider}-${route.code}`];
+      const target = `${route.provider}-${String(route.code || '').toUpperCase()}`;
+      const entry = officialFares.routes[target]
+        || officialFares.routes[Object.keys(officialFares.routes).find(k => k.toUpperCase() === target)];
       if (!entry) return null;
-      const sections = Array.isArray(entry.sections) ? entry.sections : [];
+
+      const bound = getBoundShort(route);
+      const sections = (bound && Array.isArray(entry.directions?.[bound]?.sections))
+        ? entry.directions[bound].sections
+        : (Array.isArray(entry.sections) ? entry.sections : []).filter(s => !s.bound || !bound || s.bound === bound);
 
       if (stop?.id) {
         const byId = sections.find(s => s.stop_id && String(s.stop_id) === String(stop.id));
@@ -470,7 +492,7 @@
 
       if (isValidHkCoord(stop?.lat, stop?.lng)) {
         let best = null;
-        let bestKm = 0.15;
+        let bestKm = 0.06;
         for (const s of sections) {
           if (typeof s.lat !== 'number' || typeof s.lng !== 'number' || typeof s.price !== 'number') continue;
           const d = haversineKm(stop.lat, stop.lng, s.lat, s.lng);
@@ -1119,14 +1141,6 @@
     }
     function closeInfoModal() { document.getElementById('info-modal-backdrop').classList.remove('active'); }
 
-    function getBoundShort(route) {
-      if (!route) return '';
-      if (route.boundShort === 'O' || route.boundShort === 'I') return route.boundShort;
-      if (route.bound === 'inbound') return 'I';
-      if (route.bound === 'outbound') return 'O';
-      return '';
-    }
-
     function getRouteDirectionGroups(entry, route) {
       if (!entry || !route) return [];
       const bound = getBoundShort(route);
@@ -1134,6 +1148,10 @@
       if (entry.directions && typeof entry.directions === 'object') {
         if (bound && Array.isArray(entry.directions[bound]?.groups)) {
           return entry.directions[bound].groups;
+        }
+        const onlyDir = Object.keys(entry.directions).find(k => Array.isArray(entry.directions[k]?.groups) && entry.directions[k].groups.length);
+        if (onlyDir && Object.keys(entry.directions).length === 1) {
+          return entry.directions[onlyDir].groups;
         }
         return [];
       }
@@ -1148,11 +1166,10 @@
     function renderInfoModalContent() {
       const r = currentDetailRoute, body = document.getElementById('info-body');
       if (!r) return;
-      const ttKey = `${r.provider}-${r.code}`;
       const bound = getBoundShort(r);
       const splitFeed = bound === 'I' ? officialInboundTimetables : (bound === 'O' ? officialOutboundTimetables : null);
-      const splitEntry = splitFeed?.routes?.[ttKey];
-      const officialEntry = officialTimetables?.routes?.[ttKey];
+      const splitEntry = findOfficialTimetable(splitFeed, r.provider, r.code);
+      const officialEntry = findOfficialTimetable(officialTimetables, r.provider, r.code);
       let groupsHtml = '';
 
       const officialGroups = splitEntry
