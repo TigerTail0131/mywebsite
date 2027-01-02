@@ -139,7 +139,6 @@ def build_fixed_departure_bands(dep_times_sorted):
     if len(dep_times_sorted) <= 6:
         return [{"time": ", ".join(dep_times_sorted), "freq": "固定班次"}]
 
-    # Cluster departures within 75 minutes into a band while preserving every exact time
     bands = []
     cluster = [dep_times_sorted[0]]
     prev_mins = parse_hhmm_mins(dep_times_sorted[0]) or 0
@@ -482,8 +481,9 @@ def main():
         except Exception:
             continue
 
-    fare_by_origin = defaultdict(dict)          # to-terminus (max) fare per origin_id
-    fare_pairs_by_route = defaultdict(dict)     # (origin_id, dest_id) -> min price
+    fare_by_origin = defaultdict(dict)              # to-terminus (max) fare per origin_id
+    fare_pairs_by_route = defaultdict(dict)         # (origin_id, dest_id) -> min price
+    fare_pairs_by_route_dir = defaultdict(lambda: defaultdict(dict))  # route_key -> bound -> (oid, did) -> min price
     max_fare_by_route = {}
 
     for fr in fare_rules:
@@ -496,6 +496,8 @@ def main():
         price = price_by_id[fid]
         origin_id = (fr.get("origin_id") or "").strip()
         dest_id = (fr.get("destination_id") or "").strip()
+        raw_dir = str(fr.get("direction_id") or "").strip()
+        bound_hint = "O" if raw_dir == "0" else ("I" if raw_dir == "1" else "")
 
         if route_key not in max_fare_by_route or price > max_fare_by_route[route_key]:
             max_fare_by_route[route_key] = price
@@ -510,6 +512,10 @@ def main():
                 prev_pair = fare_pairs_by_route[route_key].get(pair_key)
                 if prev_pair is None or price < prev_pair:
                     fare_pairs_by_route[route_key][pair_key] = price
+                if bound_hint:
+                    prev_dir_pair = fare_pairs_by_route_dir[route_key][bound_hint].get(pair_key)
+                    if prev_dir_pair is None or price < prev_dir_pair:
+                        fare_pairs_by_route_dir[route_key][bound_hint][pair_key] = price
 
     def build_section_item(origin_id: str, price: float, bound: str = ""):
         coord = stops_coords.get(origin_id)
@@ -529,19 +535,28 @@ def main():
         seq_map = route_dir_stop_seq.get(route_key, {}).get(bound, {}) if bound else route_stop_seq.get(route_key, {})
         ordered_sids = route_dir_stop_order.get(route_key, {}).get(bound, []) if bound else []
         terminus_id = ordered_sids[-1] if ordered_sids else ""
+        full_fare = max_fare_by_route.get(route_key)
+
+        dir_pairs = fare_pairs_by_route_dir.get(route_key, {}).get(bound, {}) if bound else {}
+        pairs_source = dir_pairs if dir_pairs else fare_pairs_by_route.get(route_key, {})
+
         items = []
         seen = set()
-        for (oid, did), price in fare_pairs_by_route.get(route_key, {}).items():
+        for (oid, did), price in pairs_source.items():
             terminus_price = fare_by_origin.get(route_key, {}).get(oid)
             if terminus_price is None or price >= terminus_price:
+                continue
+            if full_fare is not None and abs(price - full_fare) < 0.05:
                 continue
             if bound and seq_map:
                 if oid not in seq_map or did not in seq_map:
                     continue
                 if seq_map[oid] >= seq_map[did]:
                     continue
-                # Exclude pairs that terminate at this direction's terminus (those are standard fares, not short-hauls)
                 if terminus_id and did == terminus_id:
+                    continue
+                # Filter out near-terminus noise on medium/long routes
+                if len(ordered_sids) >= 6 and did in ordered_sids[-2:]:
                     continue
             sig = (stops_map.get(oid, oid), stops_map.get(did, did), price)
             if sig in seen:
