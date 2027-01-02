@@ -428,8 +428,12 @@
     ];
 
     const FARE_SHORT_HAUL_OVERRIDES = {
-      'kmb-290E-往荃灣西': { toMatch: '日出康城首都', price: 5.8 },
-      'ctb-790-往清水灣半島': { toMatch: '勞資審裁處', price: 10.0 }
+      'kmb-290E-O': { toMatch: '日出康城首都', price: 5.8 },
+      'ctb-790-O': { toMatch: '勞資審裁處', price: 10.0 }
+    };
+
+    const SECTION_BOUNDARY_OVERRIDES = {
+      'kmb-269D-O': ['形點 I']
     };
 
     function is790SpecialDetourStop(route, stop) {
@@ -577,7 +581,6 @@
       const entry = getFareEntry(route);
       if (!entry) return null;
 
-      // Only match positive walk-up fares (ignore price <= 0 so transfer-only stops don't overwrite downstream fares)
       const sections = getDirectionSections(entry, route).filter(s => typeof s.price === 'number' && s.price > 0);
       if (stop?.id) {
         const byId = sections.find(s => s.stop_id && String(s.stop_id) === String(stop.id));
@@ -1332,7 +1335,6 @@
       const nearStop = stops[nearIdx] || null;
       const fullFare = typeof entry.full === 'number' ? `$${entry.full.toFixed(1)}` : '未提供';
 
-      // Only add a column when the fare changes (boundary stop) or at explicit transfer stops
       const normalizedFares = getNormalizedStopFares(r, stops);
       const zoneByIdx = new Map();
 
@@ -1365,13 +1367,10 @@
 
       const boardZones = Array.from(zoneByIdx.values()).sort((a, b) => a.idx - b.idx);
 
-      const normDest = normalizeDest(r.dest).replace(/總站$/g, '');
-      const overrideEntry = Object.entries(FARE_SHORT_HAUL_OVERRIDES).find(([k]) => {
-        if (!k.startsWith(`${r.provider}-${String(r.code || '').toUpperCase()}-`)) return false;
-        const kDest = normalizeDest(k.split('-').slice(2).join('-')).replace(/站$/g, '');
-        return kDest && (normDest.includes(kDest) || kDest.includes(normDest));
-      });
-      const overrideObj = overrideEntry ? overrideEntry[1] : null;
+      const bound = getBoundShort(r);
+      const routeKey = `${r.provider}-${String(r.code || '').toUpperCase()}-${bound || 'O'}`;
+      const overrideObj = FARE_SHORT_HAUL_OVERRIDES[routeKey] || null;
+      const boundaryOverrides = SECTION_BOUNDARY_OVERRIDES[routeKey] || null;
 
       const rawShortHauls = getDirectionShortHauls(entry, r);
       const shortHaulRows = (() => {
@@ -1397,16 +1396,16 @@
           if (terminusPrice !== null && Math.abs(sh.price - terminusPrice) < 0.05) continue;
 
           const toIdx = stops.findIndex(s =>
-            (sh.to_id && s.id && String(sh.to_id) === String(sh.id)) || areStopNamesSimilar(sh.to, s.name)
+            (sh.to_id && s.id && String(sh.to_id) === String(s.id)) || areStopNamesSimilar(sh.to, s.name)
           );
-          if (toIdx < 0 || toIdx > maxShortIdx) continue;
+          if (toIdx < 2 || toIdx > maxShortIdx) continue;
 
           const cleanName = cleanFareStopLabel(stops[toIdx].name);
           if (!cleanName || areStopNamesSimilar(cleanName, terminusClean)) continue;
 
           if (sh.from || sh.from_id) {
             const fromIdx = stops.findIndex(s =>
-              (sh.from_id && s.id && String(sh.from_id) === String(sh.id)) || areStopNamesSimilar(sh.from, s.name)
+              (sh.from_id && s.id && String(sh.from_id) === String(s.id)) || areStopNamesSimilar(sh.from, s.name)
             );
             if (fromIdx > firstZoneIdx + 1) continue;
           }
@@ -1416,21 +1415,27 @@
 
         if (!candidates.length) return [];
 
-        const byStop = new Map();
-        for (const c of candidates) {
-          const sKey = `${c.toIdx}|${normalizeDest(c.name)}`;
-          const prev = byStop.get(sKey);
-          if (!prev || c.price < prev.price) byStop.set(sKey, c);
-        }
-
         const byPrice = new Map();
-        for (const c of byStop.values()) {
+        for (const c of candidates) {
           const pKey = c.price.toFixed(1);
           const prev = byPrice.get(pKey);
-          if (!prev || c.toIdx < prev.toIdx) byPrice.set(pKey, c);
+          if (!prev || c.toIdx > prev.toIdx) byPrice.set(pKey, c);
         }
 
-        return Array.from(byPrice.values()).sort((a, b) => a.toIdx - b.toIdx);
+        const rows = Array.from(byPrice.values()).sort((a, b) => a.toIdx - b.toIdx);
+        if (boundaryOverrides && boundaryOverrides.length) {
+          return rows.map((row, i) => {
+            const label = boundaryOverrides[i];
+            if (!label) return row;
+            const hitIdx = stops.findIndex(s => areStopNamesSimilar(label, s.name));
+            return {
+              ...row,
+              toIdx: hitIdx >= 0 ? hitIdx : row.toIdx,
+              name: hitIdx >= 0 ? cleanFareStopLabel(stops[hitIdx].name) : label
+            };
+          });
+        }
+        return rows;
       })();
 
       let nearColIdx = -1;
