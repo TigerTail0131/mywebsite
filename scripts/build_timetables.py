@@ -364,7 +364,6 @@ def main():
                 if dest_label:
                     dest_map[route_key][bound] = dest_label
 
-    # Fallback for peak-only / special routes without frequencies.txt rows
     for tid, (provider, code, service_id, bound, headsign) in trip_meta.items():
         if tid in trips_with_freq:
             continue
@@ -470,7 +469,7 @@ def main():
         f"(O: {len(outbound_routes)}, I: {len(inbound_routes)})"
     )
 
-    # --- 2. Build fares.json (to-terminus fare per stop + direction-scoped short-haul pairs) ---
+    # --- 2. Build fares.json ---
     price_by_id = {}
     for fa in fare_attrs:
         fid = fa.get("fare_id", "")
@@ -481,9 +480,9 @@ def main():
         except Exception:
             continue
 
-    fare_by_origin = defaultdict(dict)              # to-terminus (max) fare per origin_id
-    fare_pairs_by_route = defaultdict(dict)         # (origin_id, dest_id) -> min price
-    fare_pairs_by_route_dir = defaultdict(lambda: defaultdict(dict))  # route_key -> bound -> (oid, did) -> min price
+    fare_by_origin = defaultdict(dict)
+    fare_pairs_by_route = defaultdict(dict)
+    fare_pairs_by_route_dir = defaultdict(lambda: defaultdict(dict))
     max_fare_by_route = {}
 
     for fr in fare_rules:
@@ -538,10 +537,11 @@ def main():
         full_fare = max_fare_by_route.get(route_key)
 
         dir_pairs = fare_pairs_by_route_dir.get(route_key, {}).get(bound, {}) if bound else {}
-        pairs_source = dir_pairs if dir_pairs else fare_pairs_by_route.get(route_key, {})
+        has_explicit_dir = bool(dir_pairs)
+        pairs_source = dir_pairs if has_explicit_dir else fare_pairs_by_route.get(route_key, {})
 
         items = []
-        seen = set()
+        seen_dest_price = set()
         for (oid, did), price in pairs_source.items():
             terminus_price = fare_by_origin.get(route_key, {}).get(oid)
             if terminus_price is None or price >= terminus_price:
@@ -553,15 +553,16 @@ def main():
                     continue
                 if seq_map[oid] >= seq_map[did]:
                     continue
+                if not has_explicit_dir and len(ordered_sids) >= 3 and oid not in ordered_sids[:2]:
+                    continue
                 if terminus_id and did == terminus_id:
                     continue
-                # Filter out near-terminus noise on medium/long routes
                 if len(ordered_sids) >= 6 and did in ordered_sids[-2:]:
                     continue
-            sig = (stops_map.get(oid, oid), stops_map.get(did, did), price)
-            if sig in seen:
+            sig = (stops_map.get(did, did), price)
+            if sig in seen_dest_price:
                 continue
-            seen.add(sig)
+            seen_dest_price.add(sig)
             items.append({
                 "from": stops_map.get(oid, oid),
                 "to": stops_map.get(did, did),
