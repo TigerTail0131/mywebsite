@@ -188,7 +188,7 @@
 
     .tt-card { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
     .tt-day-title { font-size: 14px; font-weight: 800; color: #111; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 2px solid #0b57d0; display: inline-block; }
-    .tt-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e5e7eb; font-size: 13px; gap: 8px; }
+    .tt-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e5e7eb; font-size: 13px; gap: 12px; }
     .tt-row:last-child { border-bottom: none; }
     .tt-row.is-now {
       background: #eff6ff;
@@ -199,7 +199,14 @@
       text-decoration-thickness: 2px;
       text-decoration-color: #0b57d0;
     }
-    .tt-freq { font-weight: 700; color: #0b57d0; white-space: nowrap; text-align: right; }
+    .tt-freq {
+      font-weight: 700;
+      color: #0b57d0;
+      text-align: right;
+      white-space: normal;
+      line-height: 1.45;
+      max-width: 68%;
+    }
     .tt-note { font-size: 12px; color: #555; line-height: 1.5; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e5e7eb; }
 
     .fare-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
@@ -419,12 +426,10 @@
       '數據技術中心', '先進製造業中心', '大赤沙消防局'
     ];
 
+    // Direction-specific overrides only (never blind O/I keys)
     const FARE_SHORT_HAUL_OVERRIDES = {
       'kmb-290E-往荃灣西': { toMatch: '日出康城首都', price: 5.8 },
-      'kmb-290E-O': { toMatch: '日出康城首都', price: 5.8 },
-      'kmb-290E-I': { toMatch: '日出康城首都', price: 5.8 },
-      'ctb-790-O': { toMatch: '勞資審裁處', price: 10.0 },
-      'ctb-790-I': { toMatch: '勞資審裁處', price: 10.0 }
+      'ctb-790-往清水灣半島': { toMatch: '勞資審裁處', price: 10.0 }
     };
 
     function is790SpecialDetourStop(route, stop) {
@@ -1326,10 +1331,8 @@
         }
       });
 
-      const bound = getBoundShort(r);
       const destKey = r.dest ? `${r.provider}-${String(r.code || '').toUpperCase()}-往${String(r.dest).replace(/[(（].*$/, '').trim()}` : '';
-      const boundKey = `${r.provider}-${String(r.code || '').toUpperCase()}-${bound}`;
-      const overrideObj = FARE_SHORT_HAUL_OVERRIDES[destKey] || FARE_SHORT_HAUL_OVERRIDES[boundKey] || null;
+      const overrideObj = (destKey && FARE_SHORT_HAUL_OVERRIDES[destKey]) || null;
 
       const rawShortHauls = getDirectionShortHauls(entry, r);
       const shortHaulRows = (() => {
