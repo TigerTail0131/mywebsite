@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="香港實時交通" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230b57d0'/%3E%3Crect x='116' y='106' width='280' height='272' rx='44' fill='%23ffffff'/%3E%3Crect x='150' y='142' width='212' height='52' rx='14' fill='%230b57d0'/%3E%3Ccircle cx='192' cy='168' r='10' fill='%23ffffff'/%3E%Ccircle cx='256' cy='168' r='10' fill='%23ffffff'/%3E%3Ccircle cx='320' cy='168' r='10' fill='%23ffffff'/%3E%3Cline x1='192' y1='168' x2='320' y2='168' stroke='%23ffffff' stroke-width='8' stroke-linecap='round'/%3E%3Crect x='146' y='218' width='220' height='96' rx='22' fill='%23dbeafe'/%3E%3Ccircle cx='182' cy='342' r='16' fill='%23f4b400'/%3E%3Ccircle cx='330' cy='342' r='16' fill='%23f4b400'/%3E%3Crect x='148' y='392' width='54' height='26' rx='10' fill='%231e293b'/%3E%3Crect x='310' y='392' width='54' height='26' rx='10' fill='%231e293b'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230b57d0'/%3E%3Crect x='116' y='106' width='280' height='272' rx='44' fill='%23ffffff'/%3E%3Crect x='150' y='142' width='212' height='52' rx='14' fill='%230b57d0'/%3E%3Ccircle cx='192' cy='168' r='10' fill='%23ffffff'/%3E%3Ccircle cx='256' cy='168' r='10' fill='%23ffffff'/%3E%3Ccircle cx='320' cy='168' r='10' fill='%23ffffff'/%3E%3Cline x1='192' y1='168' x2='320' y2='168' stroke='%23ffffff' stroke-width='8' stroke-linecap='round'/%3E%3Crect x='146' y='218' width='220' height='96' rx='22' fill='%23dbeafe'/%3E%3Ccircle cx='182' cy='342' r='16' fill='%23f4b400'/%3E%3Ccircle cx='330' cy='342' r='16' fill='%23f4b400'/%3E%3Crect x='148' y='392' width='54' height='26' rx='10' fill='%231e293b'/%3E%3Crect x='310' y='392' width='54' height='26' rx='10' fill='%231e293b'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -1347,7 +1347,24 @@
       const fullFare = typeof entry.full === 'number' ? `$${entry.full.toFixed(1)}` : '未提供';
 
       const normalizedFares = getNormalizedStopFares(r, stops);
+      const rawSections = getDirectionSections(entry, r).filter(s => typeof s.price === 'number' && s.price > 0);
+      const transfers = getDirectionTransfers(entry, r);
+
       const zoneByIdx = new Map();
+      for (const sec of rawSections) {
+        const hitIdx = stops.findIndex(s =>
+          (sec.stop_id && s.id && String(sec.stop_id) === String(s.id))
+          || areStopNamesSimilar(sec.from, s.name)
+        );
+        if (hitIdx >= 0 && hitIdx < stops.length - 1) {
+          zoneByIdx.set(hitIdx, {
+            idx: hitIdx,
+            name: cleanFareStopLabel(stops[hitIdx].name || sec.from),
+            price: Number(sec.price),
+            isTransfer: false
+          });
+        }
+      }
 
       let prevFare = null;
       stops.forEach((s, idx) => {
@@ -1355,32 +1372,16 @@
         const p = normalizedFares[idx];
         if (typeof p !== 'number' || p <= 0) return;
         if (prevFare === null || Math.abs(p - prevFare) >= 0.05) {
-          zoneByIdx.set(idx, { idx, name: cleanFareStopLabel(s.name), price: p, isTransfer: false });
+          if (!zoneByIdx.has(idx)) {
+            const hasSamePriceAlready = Array.from(zoneByIdx.values()).some(z => Math.abs(z.price - p) < 0.05);
+            if (!hasSamePriceAlready) {
+              zoneByIdx.set(idx, { idx, name: cleanFareStopLabel(s.name), price: p, isTransfer: false });
+            }
+          }
           prevFare = p;
         }
       });
 
-      // Also include any explicit positive section boundaries from fares.json that weren't in normalizedFares
-      const rawSections = getDirectionSections(entry, r).filter(s => typeof s.price === 'number' && s.price > 0);
-      for (const sec of rawSections) {
-        const hitIdx = stops.findIndex(s =>
-          (sec.stop_id && s.id && String(sec.stop_id) === String(s.id))
-          || areStopNamesSimilar(sec.from, s.name)
-        );
-        if (hitIdx >= 0 && hitIdx < stops.length - 1 && !zoneByIdx.has(hitIdx)) {
-          const prevSec = Array.from(zoneByIdx.values()).filter(z => z.idx < hitIdx).pop();
-          if (!prevSec || Math.abs(sec.price - prevSec.price) >= 0.05) {
-            zoneByIdx.set(hitIdx, {
-              idx: hitIdx,
-              name: cleanFareStopLabel(stops[hitIdx].name || sec.from),
-              price: Number(sec.price),
-              isTransfer: false
-            });
-          }
-        }
-      }
-
-      const transfers = getDirectionTransfers(entry, r);
       for (const tr of transfers) {
         const hitIdx = stops.findIndex(s =>
           (tr.stop_id && s.id && String(tr.stop_id) === String(s.id))
@@ -1396,7 +1397,15 @@
         }
       }
 
-      const boardZones = Array.from(zoneByIdx.values()).sort((a, b) => a.idx - b.idx);
+      const sortedZones = Array.from(zoneByIdx.values()).sort((a, b) => a.idx - b.idx);
+      const boardZones = [];
+      for (const z of sortedZones) {
+        const last = boardZones[boardZones.length - 1];
+        if (last && !z.isTransfer && !last.isTransfer && Math.abs(z.price - last.price) < 0.05) {
+          continue;
+        }
+        boardZones.push(z);
+      }
 
       const bound = getBoundShort(r);
       const routeKey = `${r.provider}-${String(r.code || '').toUpperCase()}-${bound || 'O'}`;
