@@ -419,9 +419,12 @@
       '數據技術中心', '先進製造業中心', '大赤沙消防局'
     ];
 
-    // Optional per-route short-haul display override if fares.json differs from official notice
     const FARE_SHORT_HAUL_OVERRIDES = {
-      'kmb-290E-I': { price: 5.8 }
+      'kmb-290E-往荃灣西': { toMatch: '日出康城首都', price: 5.8 },
+      'kmb-290E-O': { toMatch: '日出康城首都', price: 5.8 },
+      'kmb-290E-I': { toMatch: '日出康城首都', price: 5.8 },
+      'ctb-790-O': { toMatch: '勞資審裁處', price: 10.0 },
+      'ctb-790-I': { toMatch: '勞資審裁處', price: 10.0 }
     };
 
     function is790SpecialDetourStop(route, stop) {
@@ -525,8 +528,8 @@
         || null;
     }
 
-    function cleanFareStopLabel(raw, maxItems = 2) {
-      const parts = String(raw || '')
+    function cleanFareStopLabel(raw) {
+      return String(raw || '')
         .split(/[|,]/)
         .map(s => s
           .replace(/\[[^\]]+\]/g, '')
@@ -534,14 +537,7 @@
           .replace(/(?:巴士總站|小巴總站|公共運輸交匯處)$/g, '')
           .trim()
         )
-        .filter(Boolean);
-      const unique = [];
-      for (const p of parts) {
-        if (!unique.some(u => areStopNamesSimilar(u, p))) unique.push(p);
-      }
-      if (!unique.length) return String(raw || '').trim();
-      if (unique.length <= maxItems) return unique.join('、');
-      return `${unique.slice(0, maxItems).join('、')}等`;
+        .filter(Boolean)[0] || String(raw || '').trim();
     }
 
     function getDirectionSections(entry, route) {
@@ -1325,35 +1321,42 @@
         const p = normalizedFares[idx];
         if (typeof p !== 'number') return;
         if (prevFare === null || Math.abs(p - prevFare) >= 0.05) {
-          boardZones.push({ idx, name: cleanFareStopLabel(s.name, 1), price: p });
+          boardZones.push({ idx, name: cleanFareStopLabel(s.name), price: p });
           prevFare = p;
         }
       });
 
       const bound = getBoundShort(r);
-      const overrideKey = `${r.provider}-${String(r.code || '').toUpperCase()}-${bound}`;
-      const overrideObj = FARE_SHORT_HAUL_OVERRIDES[overrideKey] || null;
+      const destKey = r.dest ? `${r.provider}-${String(r.code || '').toUpperCase()}-往${String(r.dest).replace(/[(（].*$/, '').trim()}` : '';
+      const boundKey = `${r.provider}-${String(r.code || '').toUpperCase()}-${bound}`;
+      const overrideObj = FARE_SHORT_HAUL_OVERRIDES[destKey] || FARE_SHORT_HAUL_OVERRIDES[boundKey] || null;
 
       const rawShortHauls = getDirectionShortHauls(entry, r);
-      const shortHaulRow = (() => {
-        if (!rawShortHauls.length && !overrideObj) return null;
-        let maxToIdx = -1;
-        let minPrice = null;
+      const shortHaulRows = (() => {
+        if (overrideObj) {
+          const hitIdx = stops.findIndex(s => areStopNamesSimilar(overrideObj.toMatch, s.name));
+          if (hitIdx >= 0 && hitIdx < stops.length - 1) {
+            return [{ toIdx: hitIdx, name: cleanFareStopLabel(stops[hitIdx].name), price: Number(overrideObj.price) }];
+          }
+        }
+        const candidates = [];
         for (const sh of rawShortHauls) {
           const toIdx = stops.findIndex(s =>
             (sh.to_id && s.id && String(sh.to_id) === String(s.id)) || areStopNamesSimilar(sh.to, s.name)
           );
-          if (toIdx >= 0 && toIdx < stops.length - 1 && toIdx > maxToIdx) {
-            maxToIdx = toIdx;
-            minPrice = Number(sh.price);
+          if (toIdx >= 0 && toIdx < stops.length - 1 && typeof sh.price === 'number' && !Number.isNaN(sh.price)) {
+            candidates.push({ toIdx, name: cleanFareStopLabel(stops[toIdx].name), price: Number(sh.price) });
           }
         }
-        if (overrideObj) {
-          if (maxToIdx < 0 && stops.length > 2) maxToIdx = Math.max(0, stops.length - 3);
-          minPrice = Number(overrideObj.price);
+        if (!candidates.length) return [];
+        candidates.sort((a, b) => a.toIdx - b.toIdx);
+        const byPrice = new Map();
+        for (const c of candidates) {
+          const pKey = c.price.toFixed(1);
+          const prev = byPrice.get(pKey);
+          if (!prev || c.toIdx > prev.toIdx) byPrice.set(pKey, c);
         }
-        if (maxToIdx < 0 || typeof minPrice !== 'number' || Number.isNaN(minPrice)) return null;
-        return { toIdx: maxToIdx, name: cleanFareStopLabel(stops[maxToIdx].name, 1), price: minPrice };
+        return Array.from(byPrice.values()).sort((a, b) => a.toIdx - b.toIdx);
       })();
 
       let nearColIdx = -1;
@@ -1366,7 +1369,7 @@
       const headerCard = `<div class="tt-card">
         <div class="tt-day-title">往 ${r.dest || '終點'} 收費表</div>
         <div class="tt-row"><span>全程車費（上車站至總站）</span><span class="tt-freq">${fullFare}</span></div>
-        <div class="tt-note">已簡化為分段邊界表${nearStop ? `；已標示鄰近上車站「${cleanFareStopLabel(nearStop.name, 1)}」` : ''}。</div>
+        <div class="tt-note">已簡化為分段邊界表${nearStop ? `；已標示鄰近上車站「${cleanFareStopLabel(nearStop.name)}」` : ''}。</div>
       </div>`;
 
       if (!boardZones.length) {
@@ -1380,23 +1383,23 @@
       }).join('');
 
       const rows = [];
-      if (shortHaulRow) {
+      for (const shRow of shortHaulRows) {
         const tds = boardZones.map((z, i) => {
           const isNear = i === nearColIdx;
-          if (i === 0) return `<td class="price-cell ${isNear ? 'near-cell' : ''}">$${shortHaulRow.price.toFixed(1)} *</td>`;
+          if (i === 0) return `<td class="price-cell ${isNear ? 'near-cell' : ''}">$${shRow.price.toFixed(1)} *</td>`;
           return `<td class="empty-cell ${isNear ? 'near-cell' : ''}">—</td>`;
         }).join('');
-        rows.push(`<tr><th>${shortHaulRow.name}<span class="fare-sub-hint">或之前</span></th>${tds}</tr>`);
+        rows.push(`<tr><th>${shRow.name}<span class="fare-sub-hint">或之前</span></th>${tds}</tr>`);
       }
 
-      const termName = cleanFareStopLabel(stops[stops.length - 1]?.name || r.dest || '總站', 1);
+      const termName = cleanFareStopLabel(stops[stops.length - 1]?.name || r.dest || '總站');
       const termTds = boardZones.map((z, i) => {
         const isNear = i === nearColIdx;
         return `<td class="price-cell ${isNear ? 'near-cell' : ''}">$${z.price.toFixed(1)}</td>`;
       }).join('');
       rows.push(`<tr><th>${termName}<span class="fare-sub-hint">或之前</span></th>${termTds}</tr>`);
 
-      const footnote = shortHaulRow
+      const footnote = shortHaulRows.length
         ? `<div class="fare-footnote">* 分段短途收費：須於指定分段站或之前下車，實際車費以八達通／官方票價表為準。</div>`
         : '';
 
