@@ -217,6 +217,7 @@
     .fare-table th.corner-cell { text-align: left; min-width: 108px; background: #f1f5f9; }
     .fare-table tbody th { background: #f8fafc; color: #1e293b; font-weight: 700; text-align: left; min-width: 108px; }
     .fare-table td.price-cell { font-weight: 800; color: #0b57d0; background: #f8fbff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .fare-table td.free-cell { font-weight: 700; color: #0f766e; background: #f0fdfa; white-space: nowrap; }
     .fare-table td.near-cell { background: #eff6ff; outline: 2px solid #93c5fd; outline-offset: -2px; }
     .fare-table td.empty-cell { color: #cbd5e1; background: #fff; }
     .fare-sub-hint { font-size: 10px; font-weight: 600; color: #64748b; display: block; margin-top: 2px; }
@@ -639,7 +640,7 @@
     function formatFareLabel(route, stop, fallbackFare = null) {
       const price = getFareForStop(route, stop, fallbackFare);
       if (price === null || price === undefined || Number.isNaN(Number(price))) return '';
-      return `車費: $${Number(price).toFixed(1)}`;
+      return price === 0 ? '車費: 免費' : `車費: $${Number(price).toFixed(1)}`;
     }
 
     function showToast(msg) {
@@ -1303,6 +1304,11 @@
       body.innerHTML = groupsHtml;
     }
 
+    function formatFareCellValue(price) {
+      if (price === 0) return '免費 #';
+      return `$${Number(price).toFixed(1)}`;
+    }
+
     function renderShortHaulFaresContent() {
       const r = currentDetailRoute, body = document.getElementById('info-body');
       if (!r) return;
@@ -1318,17 +1324,36 @@
       const fullFare = typeof entry.full === 'number' ? `$${entry.full.toFixed(1)}` : '未提供';
 
       const normalizedFares = getNormalizedStopFares(r, stops);
-      const boardZones = [];
+      const sections = getDirectionSections(entry, r);
+      const zoneByIdx = new Map();
+
       let prevFare = null;
       stops.forEach((s, idx) => {
         if (idx === stops.length - 1) return;
         const p = normalizedFares[idx];
         if (typeof p !== 'number') return;
         if (prevFare === null || Math.abs(p - prevFare) >= 0.05) {
-          boardZones.push({ idx, name: cleanFareStopLabel(s.name), price: p });
+          zoneByIdx.set(idx, { idx, name: cleanFareStopLabel(s.name), price: p });
           prevFare = p;
         }
       });
+
+      for (const sec of sections) {
+        if (typeof sec.price !== 'number') continue;
+        const hitIdx = stops.findIndex(s =>
+          (sec.stop_id && s.id && String(sec.stop_id) === String(s.id))
+          || areStopNamesSimilar(sec.from, s.name)
+        );
+        if (hitIdx >= 0 && hitIdx < stops.length - 1 && !zoneByIdx.has(hitIdx)) {
+          zoneByIdx.set(hitIdx, {
+            idx: hitIdx,
+            name: cleanFareStopLabel(stops[hitIdx].name || sec.from),
+            price: sec.price
+          });
+        }
+      }
+
+      const boardZones = Array.from(zoneByIdx.values()).sort((a, b) => a.idx - b.idx);
 
       const normDest = normalizeDest(r.dest).replace(/總站$/g, '');
       const overrideEntry = Object.entries(FARE_SHORT_HAUL_OVERRIDES).find(([k]) => {
@@ -1358,7 +1383,7 @@
         const candidates = [];
 
         for (const sh of rawShortHauls) {
-          if (typeof sh.price !== 'number' || Number.isNaN(sh.price)) continue;
+          if (typeof sh.price !== 'number' || Number.isNaN(sh.price) || sh.price <= 0) continue;
           if (terminusPrice !== null && Math.abs(sh.price - terminusPrice) < 0.05) continue;
 
           const toIdx = stops.findIndex(s =>
@@ -1425,7 +1450,7 @@
       for (const shRow of shortHaulRows) {
         const tds = boardZones.map((z, i) => {
           const isNear = i === nearColIdx;
-          if (i === 0) return `<td class="price-cell ${isNear ? 'near-cell' : ''}">$${shRow.price.toFixed(1)} *</td>`;
+          if (i === 0) return `<td class="price-cell ${isNear ? 'near-cell' : ''}">${formatFareCellValue(shRow.price)} *</td>`;
           return `<td class="empty-cell ${isNear ? 'near-cell' : ''}">—</td>`;
         }).join('');
         rows.push(`<tr><th>${shRow.name}<span class="fare-sub-hint">或之前</span></th>${tds}</tr>`);
@@ -1434,13 +1459,12 @@
       const termName = cleanFareStopLabel(stops[stops.length - 1]?.name || r.dest || '總站');
       const termTds = boardZones.map((z, i) => {
         const isNear = i === nearColIdx;
-        return `<td class="price-cell ${isNear ? 'near-cell' : ''}">$${z.price.toFixed(1)}</td>`;
+        const cls = z.price === 0 ? 'free-cell' : 'price-cell';
+        return `<td class="${cls} ${isNear ? 'near-cell' : ''}">${formatFareCellValue(z.price)}</td>`;
       }).join('');
       rows.push(`<tr><th>${termName}<span class="fare-sub-hint">或之前</span></th>${termTds}</tr>`);
 
-      const footnote = shortHaulRows.length
-        ? `<div class="fare-footnote">* 分段短途收費：須於指定分段站或之前下車，實際車費以八達通／官方票價表為準。</div>`
-        : '';
+      const footnote = `<div class="fare-footnote">* 分段短途收費：須於指定分段站或之前下車；# 轉乘／免費分段以八達通或官方票價表為準。</div>`;
 
       body.innerHTML = headerCard
         + `<div class="fare-table-wrap"><table class="fare-table"><thead><tr><th class="corner-cell">落車站＼上車站</th>${thCols}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`
@@ -1526,7 +1550,9 @@
       const boardStop = stops[calcBoardIdx];
       const alightStop = stops[effectiveAlightIdx];
       const result = calculateFareBetweenStops(r, stops, calcBoardIdx, effectiveAlightIdx);
-      const priceText = typeof result.price === 'number' ? `$${result.price.toFixed(1)}` : '—';
+      const priceText = typeof result.price === 'number'
+        ? (result.price === 0 ? '免費' : `$${result.price.toFixed(1)}`)
+        : '—';
 
       const summaryHtml = `<div class="calc-summary">
         <div class="calc-price-row">
@@ -1960,7 +1986,7 @@
         const isExpanded = expandedStopIdx === idx;
         const isLastStop = idx === stops.length - 1;
         const fareLabel = (!isLastStop && typeof price === 'number' && !Number.isNaN(price))
-          ? `車費: $${Number(price).toFixed(1)}`
+          ? (price === 0 ? '車費: 免費' : `車費: $${Number(price).toFixed(1)}`)
           : '';
         html += `<div class="stop-row ${stop.isSpecialDetour ? 'special-detour' : ''} ${isExpanded ? 'expanded' : ''}" id="stop-row-${idx}" onclick="onStopClick(${idx})">
           <div class="stop-row-top">
