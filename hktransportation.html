@@ -1336,33 +1336,48 @@
 
       const rawShortHauls = getDirectionShortHauls(entry, r);
       const shortHaulRows = (() => {
-        const maxShortIdx = stops.length - 2; // excludes terminus and 1 stop before terminus
+        const lastIdx = stops.length - 1;
+        const maxShortIdx = Math.min(lastIdx - 2, stops.length - 4);
         if (maxShortIdx <= 0) return [];
 
         if (overrideObj) {
           const hitIdx = stops.findIndex(s => areStopNamesSimilar(overrideObj.toMatch, s.name));
-          if (hitIdx >= 0 && hitIdx < maxShortIdx) {
+          if (hitIdx >= 0 && hitIdx < lastIdx - 1) {
             return [{ toIdx: hitIdx, name: cleanFareStopLabel(stops[hitIdx].name), price: Number(overrideObj.price) }];
           }
           return [];
         }
 
+        const terminusPrice = typeof entry.full === 'number' ? Number(entry.full) : null;
+        const firstZoneIdx = boardZones[0]?.idx ?? 0;
         const candidates = [];
+
         for (const sh of rawShortHauls) {
+          if (typeof sh.price !== 'number' || Number.isNaN(sh.price)) continue;
+          if (terminusPrice !== null && Math.abs(sh.price - terminusPrice) < 0.05) continue;
+
           const toIdx = stops.findIndex(s =>
             (sh.to_id && s.id && String(sh.to_id) === String(s.id)) || areStopNamesSimilar(sh.to, s.name)
           );
-          if (toIdx >= 0 && toIdx < maxShortIdx && typeof sh.price === 'number' && !Number.isNaN(sh.price)) {
-            candidates.push({ toIdx, name: cleanFareStopLabel(stops[toIdx].name), price: Number(sh.price) });
+          if (toIdx < 0 || toIdx > maxShortIdx) continue;
+
+          if (sh.from || sh.from_id) {
+            const fromIdx = stops.findIndex(s =>
+              (sh.from_id && s.id && String(sh.from_id) === String(s.id)) || areStopNamesSimilar(sh.from, s.name)
+            );
+            if (fromIdx > firstZoneIdx + 1) continue;
           }
+
+          candidates.push({ toIdx, name: cleanFareStopLabel(stops[toIdx].name), price: Number(sh.price) });
         }
+
         if (!candidates.length) return [];
-        candidates.sort((a, b) => a.toIdx - b.toIdx);
+
         const byPrice = new Map();
         for (const c of candidates) {
           const pKey = c.price.toFixed(1);
           const prev = byPrice.get(pKey);
-          if (!prev || c.toIdx > prev.toIdx) byPrice.set(pKey, c);
+          if (!prev || c.toIdx < prev.toIdx) byPrice.set(pKey, c);
         }
         return Array.from(byPrice.values()).sort((a, b) => a.toIdx - b.toIdx);
       })();
