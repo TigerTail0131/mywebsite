@@ -392,8 +392,8 @@
     let expandedStopIdx = null;
     let toastTimer = null;
     let currentFilter = 'all', searchQuery = '';
-    let currentInfoTab = 'timetable'; // 'timetable' | 'fares' | 'calc'
-    let calcPickMode = 'pair'; // 'pair' | 'board' | 'alight'
+    let currentInfoTab = 'timetable';
+    let calcPickMode = 'pair';
     let calcBoardIdx = 0;
     let calcAlightIdx = null;
     let roadRoutes = [], kmbStopsMap = {}, kmbStopNameToIds = {}, ctbStopsCache = {};
@@ -543,7 +543,6 @@
 
     function getDirectionShortHauls(entry, route) {
       const bound = getBoundShort(route);
-      // Strictly avoid mixing opposite direction short-hauls when direction-specific data exists
       if (bound && entry?.directions && typeof entry.directions === 'object') {
         const dirObj = entry.directions[bound];
         if (dirObj && Array.isArray(dirObj.short_hauls)) {
@@ -568,11 +567,14 @@
       if (normStop) {
         const exact = sections.find(s => s.from && s.from !== '全程' && normalizeDest(s.from) === normStop);
         if (exact && typeof exact.price === 'number') return exact.price;
+
+        const fuzzy = sections.find(s => s.from && s.from !== '全程' && areStopNamesSimilar(s.from, stop?.name));
+        if (fuzzy && typeof fuzzy.price === 'number') return fuzzy.price;
       }
 
       if (isValidHkCoord(stop?.lat, stop?.lng)) {
         let best = null;
-        let bestKm = 0.06;
+        let bestKm = 0.08;
         for (const s of sections) {
           if (typeof s.lat !== 'number' || typeof s.lng !== 'number' || typeof s.price !== 'number') continue;
           const d = haversineKm(stop.lat, stop.lng, s.lat, s.lng);
@@ -611,6 +613,16 @@
         if (prev !== null && next !== null && prev === next && fares[i] !== prev) fares[i] = prev;
       }
       return fares;
+    }
+
+    function getNormalizedStopFares(route, stops) {
+      let lastFare = null;
+      const rawFares = (stops || []).map(stop => {
+        const price = getFareForStop(route, stop, lastFare);
+        if (typeof price === 'number' && !Number.isNaN(price)) lastFare = price;
+        return price;
+      });
+      return normalizeRouteFares(rawFares);
     }
 
     function formatFareLabel(route, stop, fallbackFare = null) {
@@ -1289,76 +1301,83 @@
         return;
       }
 
+      const stops = currentLoadedStops || [];
       const nearIdx = getActiveFocusStopIdx();
-      const nearStop = currentLoadedStops[nearIdx] || null;
+      const nearStop = stops[nearIdx] || null;
+      const fullFare = typeof entry.full === 'number' ? `$${entry.full.toFixed(1)}` : '未提供';
+
+      const normalizedFares = getNormalizedStopFares(r, stops);
+      const boardZones = [];
+      let prevFare = null;
+      stops.forEach((s, idx) => {
+        if (idx === stops.length - 1) return;
+        const p = normalizedFares[idx];
+        if (typeof p !== 'number') return;
+        if (prevFare === null || Math.abs(p - prevFare) >= 0.05) {
+          boardZones.push({ idx, name: cleanFareStopLabel(s.name, 1), price: p });
+          prevFare = p;
+        }
+      });
+
       const rawShortHauls = getDirectionShortHauls(entry, r);
-
-      const cleanedMap = new Map();
-      for (const item of rawShortHauls) {
-        const from = cleanFareStopLabel(item.from, 2);
-        const to = cleanFareStopLabel(item.to, 2);
-        const price = Number(item.price);
-        if (!from || !to || Number.isNaN(price)) continue;
-        const key = `${from}→${to}`;
-        const prev = cleanedMap.get(key);
-        if (!prev || price < prev.price) cleanedMap.set(key, { from, to, price });
-      }
-      const cleanedPairs = Array.from(cleanedMap.values());
-
-      const origins = [];
-      const dests = [];
-      const cellMap = new Map();
-      for (const p of cleanedPairs) {
-        if (!origins.includes(p.from)) origins.push(p.from);
-        if (!dests.includes(p.to)) dests.push(p.to);
-        const k = `${origins.indexOf(p.from)}__${dests.indexOf(p.to)}`;
-        const prev = cellMap.get(k);
-        if (prev === undefined || p.price < prev) cellMap.set(k, p.price);
-      }
-
-      // Highlight the boarding column closest to the user's nearest/expanded stop
-      let nearColIdx = -1;
-      if (nearStop?.name && origins.length) {
-        nearColIdx = origins.findIndex(o => areStopNamesSimilar(o, nearStop.name));
-        if (nearColIdx < 0) {
-          const nearFare = getFareForStop(r, nearStop);
-          if (typeof nearFare === 'number') {
-            const matchPair = cleanedPairs.find(p => Math.abs(p.price - nearFare) < 0.05);
-            if (matchPair) nearColIdx = origins.indexOf(matchPair.from);
+      const shortHaulRow = (() => {
+        if (!rawShortHauls.length || !stops.length) return null;
+        let maxToIdx = -1;
+        let minPrice = null;
+        for (const sh of rawShortHauls) {
+          const toIdx = stops.findIndex(s =>
+            (sh.to_id && s.id && String(sh.to_id) === String(s.id)) || areStopNamesSimilar(sh.to, s.name)
+          );
+          if (toIdx >= 0 && toIdx < stops.length - 1 && toIdx > maxToIdx) {
+            maxToIdx = toIdx;
+            minPrice = Number(sh.price);
           }
+        }
+        if (maxToIdx < 0 || typeof minPrice !== 'number' || Number.isNaN(minPrice)) return null;
+        return { toIdx: maxToIdx, name: cleanFareStopLabel(stops[maxToIdx].name, 1), price: minPrice };
+      })();
+
+      let nearColIdx = -1;
+      if (boardZones.length) {
+        for (let i = 0; i < boardZones.length; i++) {
+          if (nearIdx >= boardZones[i].idx) nearColIdx = i;
         }
       }
 
-      const fullFare = typeof entry.full === 'number' ? `$${entry.full.toFixed(1)}` : '未提供';
       const headerCard = `<div class="tt-card">
         <div class="tt-day-title">往 ${r.dest || '終點'} 收費表</div>
         <div class="tt-row"><span>全程車費（上車站至總站）</span><span class="tt-freq">${fullFare}</span></div>
-        <div class="tt-note">已按此方向獨立顯示短途分段收費${nearStop ? `；已標示鄰近上車站「${nearStop.name}」` : ''}。</div>
+        <div class="tt-note">已簡化為分段邊界表${nearStop ? `；已標示鄰近上車站「${nearStop.name}」` : ''}。</div>
       </div>`;
 
-      if (!origins.length || !dests.length) {
-        body.innerHTML = headerCard + `<div class="tt-card"><div class="tt-note">此方向暫無獨立短途分段收費表，路線列表已直接顯示各站往總站車費。</div></div>`;
+      if (!boardZones.length) {
+        body.innerHTML = headerCard + `<div class="tt-card"><div class="tt-note">此方向暫無分段邊界資料。</div></div>`;
         return;
       }
 
-      const thCols = origins.map((o, i) => {
+      const thCols = boardZones.map((z, i) => {
         const isNear = i === nearColIdx;
-        return `<th class="${isNear ? 'near-col' : ''}">${o}<span class="fare-sub-hint">${i === 0 ? '起點或之後' : '或之前'}</span>${isNear ? '<span class="near-badge">鄰近上車站</span>' : ''}</th>`;
+        return `<th class="${isNear ? 'near-col' : ''}">${z.name}<span class="fare-sub-hint">或之後</span>${isNear ? '<span class="near-badge">鄰近上車站</span>' : ''}</th>`;
       }).join('');
 
-      const rowsHtml = dests.map((d, rIdx) => {
-        const tds = origins.map((o, cIdx) => {
-          const val = cellMap.get(`${cIdx}__${rIdx}`);
-          const isNear = cIdx === nearColIdx;
-          if (typeof val === 'number') {
-            return `<td class="price-cell ${isNear ? 'near-cell' : ''}">$${val.toFixed(1)}</td>`;
-          }
+      const rows = [];
+      if (shortHaulRow) {
+        const tds = boardZones.map((z, i) => {
+          const isNear = i === nearColIdx;
+          if (i === 0) return `<td class="price-cell ${isNear ? 'near-cell' : ''}">$${shortHaulRow.price.toFixed(1)} *</td>`;
           return `<td class="empty-cell ${isNear ? 'near-cell' : ''}">—</td>`;
         }).join('');
-        return `<tr><th>${d}<span class="fare-sub-hint">${rIdx === dests.length - 1 ? '總站或之前' : '或之前'}</span></th>${tds}</tr>`;
-      }).join('');
+        rows.push(`<tr><th>${shortHaulRow.name}<span class="fare-sub-hint">或之前</span></th>${tds}</tr>`);
+      }
 
-      body.innerHTML = headerCard + `<div class="fare-table-wrap"><table class="fare-table"><thead><tr><th class="corner-cell">落車站＼上車站</th>${thCols}</tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+      const termName = cleanFareStopLabel(stops[stops.length - 1]?.name || r.dest || '總站', 1);
+      const termTds = boardZones.map((z, i) => {
+        const isNear = i === nearColIdx;
+        return `<td class="price-cell ${isNear ? 'near-cell' : ''}">$${z.price.toFixed(1)}</td>`;
+      }).join('');
+      rows.push(`<tr><th>${termName}<span class="fare-sub-hint">或之前</span></th>${termTds}</tr>`);
+
+      body.innerHTML = headerCard + `<div class="fare-table-wrap"><table class="fare-table"><thead><tr><th class="corner-cell">落車站＼上車站</th>${thCols}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
     }
 
     function setCalcMode(mode) {
@@ -1373,7 +1392,6 @@
       } else if (calcPickMode === 'alight') {
         calcAlightIdx = idx;
       } else {
-        // Two-tap from start to end
         if (calcBoardIdx === null || (calcBoardIdx !== null && calcAlightIdx !== null)) {
           calcBoardIdx = idx;
           calcAlightIdx = null;
@@ -1396,7 +1414,6 @@
       const effectiveAlightIdx = (alightIdx === null || alightIdx === undefined) ? lastIdx : alightIdx;
       const alightStop = stops[effectiveAlightIdx] || stops[lastIdx];
 
-      // Check short-haul pairs first if alighting before terminus
       if (effectiveAlightIdx < lastIdx && entry) {
         const shortHauls = getDirectionShortHauls(entry, route);
         const match = shortHauls.find(sh => {
@@ -1411,7 +1428,8 @@
         }
       }
 
-      const toTerminusFare = getFareForStop(route, boardStop, entry?.full ?? null);
+      const normalizedFares = getNormalizedStopFares(route, stops);
+      const toTerminusFare = normalizedFares[boardIdx];
       if (typeof toTerminusFare === 'number') {
         return {
           price: toTerminusFare,
@@ -1843,14 +1861,7 @@
       const el = document.getElementById('stops-list');
       const detourIndices = stops.map((s, i) => s.isSpecialDetour ? i : -1).filter(i => i >= 0);
       const firstDetourIdx = detourIndices[0] ?? -1;
-
-      let lastFare = null;
-      const rawFares = stops.map(stop => {
-        const price = getFareForStop(currentDetailRoute, stop, lastFare);
-        if (typeof price === 'number' && !Number.isNaN(price)) lastFare = price;
-        return price;
-      });
-      const correctedFares = normalizeRouteFares(rawFares);
+      const correctedFares = getNormalizedStopFares(currentDetailRoute, stops);
 
       let html = '';
       let displaySeq = 0;
