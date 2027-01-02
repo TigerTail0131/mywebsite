@@ -173,15 +173,15 @@
     #info-modal-backdrop, #passing-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 3000; display: none; align-items: flex-end; justify-content: center; }
     #passing-modal-backdrop { z-index: 3500; }
     #info-modal-backdrop.active, #passing-modal-backdrop.active { display: flex; }
-    .info-modal { width: 100%; max-width: 640px; height: 82vh; background: #fff; border-radius: 18px 18px 0 0; display: flex; flex-direction: column; overflow: hidden; }
+    .info-modal { width: 100%; max-width: 640px; height: 84vh; background: #fff; border-radius: 18px 18px 0 0; display: flex; flex-direction: column; overflow: hidden; }
     .info-modal-header { padding: 14px 16px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; gap: 10px; }
     .info-modal-title { font-size: 16px; font-weight: 800; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .info-modal-close { background: #f1f3f4; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; flex-shrink: 0; }
     .info-tabs { display: flex; border-bottom: 1px solid #e5e7eb; background: #fff; flex-shrink: 0; }
     .info-tab-btn {
-      flex: 1; border: none; background: transparent; padding: 11px 8px;
-      font-size: 14px; font-weight: 700; color: #6b7280; cursor: pointer;
-      border-bottom: 2.5px solid transparent;
+      flex: 1; border: none; background: transparent; padding: 11px 6px;
+      font-size: 13px; font-weight: 700; color: #6b7280; cursor: pointer;
+      border-bottom: 2.5px solid transparent; white-space: nowrap;
     }
     .info-tab-btn.active { color: #0b57d0; border-bottom-color: #0b57d0; }
     .info-body { flex: 1; overflow-y: auto; padding: 12px 16px 24px; }
@@ -202,29 +202,38 @@
     .tt-freq { font-weight: 700; color: #0b57d0; white-space: nowrap; text-align: right; }
     .tt-note { font-size: 12px; color: #555; line-height: 1.5; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e5e7eb; }
 
-    .fare-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    .fare-view-toggle { display: inline-flex; background: #eef2f7; border-radius: 8px; padding: 2px; }
-    .fare-view-btn { border: none; background: transparent; padding: 5px 10px; font-size: 12px; font-weight: 700; color: #4b5563; border-radius: 6px; cursor: pointer; }
-    .fare-view-btn.active { background: #fff; color: #0b57d0; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .fare-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
+    .fare-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .fare-table th, .fare-table td { border: 1px solid #e2e8f0; padding: 8px 8px; text-align: center; vertical-align: middle; line-height: 1.35; }
+    .fare-table thead th { background: #f8fafc; color: #0f172a; font-weight: 700; min-width: 88px; }
+    .fare-table thead th.near-col { background: #dbeafe; color: #0b57d0; box-shadow: inset 0 -3px 0 #0b57d0; }
+    .fare-table th.corner-cell { text-align: left; min-width: 108px; background: #f1f5f9; }
+    .fare-table tbody th { background: #f8fafc; color: #1e293b; font-weight: 700; text-align: left; min-width: 108px; }
+    .fare-table td.price-cell { font-weight: 800; color: #0b57d0; background: #f8fbff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .fare-table td.near-cell { background: #eff6ff; outline: 2px solid #93c5fd; outline-offset: -2px; }
+    .fare-table td.empty-cell { color: #cbd5e1; background: #fff; }
+    .fare-sub-hint { font-size: 10px; font-weight: 600; color: #64748b; display: block; margin-top: 2px; }
+    .near-badge { display: inline-block; margin-top: 3px; padding: 1px 5px; border-radius: 999px; background: #0b57d0; color: #fff; font-size: 9px; font-weight: 700; }
 
-    .fare-matrix-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
-    .fare-matrix { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 340px; }
-    .fare-matrix th, .fare-matrix td { border: 1px solid #e2e8f0; padding: 8px 9px; text-align: center; vertical-align: middle; line-height: 1.35; }
-    .fare-matrix thead th { background: #f1f5f9; color: #0f172a; font-weight: 800; position: sticky; top: 0; z-index: 2; }
-    .fare-matrix th.corner-cell { text-align: left; min-width: 112px; background: #e2e8f0; }
-    .fare-matrix tbody th { background: #f8fafc; color: #1e293b; font-weight: 700; text-align: left; min-width: 112px; }
-    .fare-matrix td.price-cell { font-weight: 800; color: #0b57d0; background: #eff6ff; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .fare-matrix td.empty-cell { color: #cbd5e1; background: #fff; }
-    .fare-sub-hint { font-size: 10px; font-weight: 500; color: #64748b; display: block; margin-top: 2px; }
-
-    .fare-pair-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 10px 0; border-bottom: 1px solid #e5e7eb; font-size: 13px;
-    }
-    .fare-pair-row:last-child { border-bottom: none; }
-    .fare-pair-stops { flex: 1; min-width: 0; color: #1f2937; line-height: 1.4; }
-    .fare-pair-arrow { color: #9ca3af; margin: 0 4px; }
-    .fare-pair-price { font-weight: 800; color: #0b57d0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .calc-summary { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .calc-price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .calc-price-label { font-size: 13px; font-weight: 700; color: #1e3a8a; }
+    .calc-price-value { font-size: 26px; font-weight: 900; color: #0b57d0; font-variant-numeric: tabular-nums; }
+    .calc-stops-line { margin-top: 8px; font-size: 14px; font-weight: 700; color: #111827; line-height: 1.45; }
+    .calc-meta-line { margin-top: 4px; font-size: 12px; color: #4b5563; }
+    .calc-controls { display: flex; gap: 8px; margin-bottom: 10px; }
+    .calc-mode-btn { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-size: 12px; font-weight: 700; color: #374151; cursor: pointer; }
+    .calc-mode-btn.active { background: #0b57d0; color: #fff; border-color: #0b57d0; }
+    .calc-stop-list { border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; background: #fff; }
+    .calc-stop-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 14px; }
+    .calc-stop-item:last-child { border-bottom: none; }
+    .calc-stop-item.is-board { background: #eff6ff; font-weight: 700; }
+    .calc-stop-item.is-alight { background: #fef3c7; font-weight: 700; }
+    .calc-stop-item.is-between { background: #f8fafc; }
+    .calc-tag { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
+    .calc-tag.board { background: #0b57d0; color: #fff; }
+    .calc-tag.alight { background: #d97706; color: #fff; }
+    .calc-tag.near { background: #dbeafe; color: #1d4ed8; }
 
     .passing-row { padding: 12px 6px; border-bottom: 1px solid #f1f3f4; cursor: pointer; }
 
@@ -319,7 +328,7 @@
         <div class="detail-sub" id="detail-route-sub">公司</div>
       </div>
       <button class="header-icon-btn" onclick="reverseCurrentRoute()" title="反方向">⇄</button>
-      <button class="header-icon-btn" onclick="openInfoModal('timetable')" title="時間表及分段收費">🕒</button>
+      <button class="header-icon-btn" onclick="openInfoModal('timetable')" title="時間表、分段收費及車費計算">🕒</button>
       <button class="header-icon-btn" id="detail-star-btn" onclick="toggleCurrentRouteSave()" title="收藏路線"></button>
     </div>
     <div class="map-half">
@@ -347,6 +356,7 @@
       <div class="info-tabs">
         <button class="info-tab-btn active" id="info-tab-timetable" onclick="switchInfoTab('timetable')">時間表</button>
         <button class="info-tab-btn" id="info-tab-fares" onclick="switchInfoTab('fares')">分段收費</button>
+        <button class="info-tab-btn" id="info-tab-calc" onclick="switchInfoTab('calc')">車費計算</button>
       </div>
       <div class="info-body" id="info-body"></div>
     </div>
@@ -382,8 +392,10 @@
     let expandedStopIdx = null;
     let toastTimer = null;
     let currentFilter = 'all', searchQuery = '';
-    let currentInfoTab = 'timetable';
-    let currentFareViewMode = 'matrix'; // 'matrix' | 'list'
+    let currentInfoTab = 'timetable'; // 'timetable' | 'fares' | 'calc'
+    let calcPickMode = 'pair'; // 'pair' | 'board' | 'alight'
+    let calcBoardIdx = 0;
+    let calcAlightIdx = null;
     let roadRoutes = [], kmbStopsMap = {}, kmbStopNameToIds = {}, ctbStopsCache = {};
     let officialTimetables = null;
     let officialOutboundTimetables = null;
@@ -458,7 +470,6 @@
       if (!dayLabelMatchesHk(dayLabel, wd)) return false;
       const raw = String(timeStr || '').trim();
       if (!raw) return false;
-
       if (raw.includes('-')) {
         const [startRaw, endRaw] = raw.split('-');
         const start = parseHHMM(startRaw);
@@ -467,12 +478,8 @@
         if (end >= start) return mins >= start && mins <= end;
         return mins >= start || mins <= end;
       }
-
       const times = raw.split(',').map(parseHHMM).filter(v => v !== null);
-      if (times.length) {
-        return times.some(t => Math.abs(mins - t) <= 10);
-      }
-      return false;
+      return times.some(t => Math.abs(mins - t) <= 10);
     }
 
     function is790SpecialWindowNow() {
@@ -526,15 +533,32 @@
       return `${unique.slice(0, maxItems).join('、')}等`;
     }
 
+    function getDirectionSections(entry, route) {
+      const bound = getBoundShort(route);
+      if (bound && Array.isArray(entry?.directions?.[bound]?.sections) && entry.directions[bound].sections.length) {
+        return entry.directions[bound].sections;
+      }
+      return (Array.isArray(entry?.sections) ? entry.sections : []).filter(s => !s.bound || !bound || s.bound === bound);
+    }
+
+    function getDirectionShortHauls(entry, route) {
+      const bound = getBoundShort(route);
+      // Strictly avoid mixing opposite direction short-hauls when direction-specific data exists
+      if (bound && entry?.directions && typeof entry.directions === 'object') {
+        const dirObj = entry.directions[bound];
+        if (dirObj && Array.isArray(dirObj.short_hauls)) {
+          return dirObj.short_hauls;
+        }
+        return [];
+      }
+      return Array.isArray(entry?.short_hauls) ? entry.short_hauls : [];
+    }
+
     function getFareForStop(route, stop, fallbackFare = null) {
       const entry = getFareEntry(route);
       if (!entry) return null;
 
-      const bound = getBoundShort(route);
-      const sections = (bound && Array.isArray(entry.directions?.[bound]?.sections))
-        ? entry.directions[bound].sections
-        : (Array.isArray(entry.sections) ? entry.sections : []).filter(s => !s.bound || !bound || s.bound === bound);
-
+      const sections = getDirectionSections(entry, route);
       if (stop?.id) {
         const byId = sections.find(s => s.stop_id && String(s.stop_id) === String(stop.id));
         if (byId && typeof byId.price === 'number') return byId.price;
@@ -573,31 +597,19 @@
       for (let i = 1; i < n - 1; i++) {
         const prev = fares[i - 1];
         const next = fares[i + 1];
-        if (prev !== null && next !== null && prev === next && fares[i] !== prev) {
-          fares[i] = prev;
-        }
+        if (prev !== null && next !== null && prev === next && fares[i] !== prev) fares[i] = prev;
       }
-
       let last = null;
       for (let i = 0; i < n; i++) {
-        if (fares[i] === null) {
-          fares[i] = last;
-          continue;
-        }
-        if (last !== null && fares[i] > last) {
-          fares[i] = last;
-        }
+        if (fares[i] === null) { fares[i] = last; continue; }
+        if (last !== null && fares[i] > last) fares[i] = last;
         last = fares[i];
       }
-
       for (let i = 1; i < n - 1; i++) {
         const prev = fares[i - 1];
         const next = fares[i + 1];
-        if (prev !== null && next !== null && prev === next && fares[i] !== prev) {
-          fares[i] = prev;
-        }
+        if (prev !== null && next !== null && prev === next && fares[i] !== prev) fares[i] = prev;
       }
-
       return fares;
     }
 
@@ -931,8 +943,8 @@
             renderStopsList(currentLoadedStops);
             if (expandedStopIdx !== null) onStopClick(expandedStopIdx, { silent: true, forceRefresh: true });
           }
-          if (document.getElementById('info-modal-backdrop')?.classList.contains('active') && currentInfoTab === 'fares') {
-            renderShortHaulFaresContent();
+          if (document.getElementById('info-modal-backdrop')?.classList.contains('active')) {
+            switchInfoTab(currentInfoTab);
           }
         }
       });
@@ -1191,25 +1203,33 @@
       hydrateSavedStationsEta(token);
     }
 
+    function getActiveFocusStopIdx() {
+      if (expandedStopIdx !== null && currentLoadedStops[expandedStopIdx]) return expandedStopIdx;
+      const nearest = findNearestStopIndex(currentLoadedStops, userLocation);
+      return nearest >= 0 ? nearest : 0;
+    }
+
     function switchInfoTab(tab) {
       currentInfoTab = tab;
       document.getElementById('info-tab-timetable')?.classList.toggle('active', tab === 'timetable');
       document.getElementById('info-tab-fares')?.classList.toggle('active', tab === 'fares');
+      document.getElementById('info-tab-calc')?.classList.toggle('active', tab === 'calc');
       if (!currentDetailRoute) return;
       const destLabel = currentDetailRoute.dest ? ` • 往${currentDetailRoute.dest}` : '';
-      const tabLabel = tab === 'fares' ? '分段收費' : '時間表';
+      const tabLabel = tab === 'fares' ? '分段收費' : (tab === 'calc' ? '車費計算' : '時間表');
       document.getElementById('info-modal-title').textContent = `${currentDetailRoute.code} · ${tabLabel}${destLabel}`;
       if (tab === 'fares') renderShortHaulFaresContent();
+      else if (tab === 'calc') renderFareCalculatorContent();
       else renderInfoModalContent();
-    }
-
-    function setFareViewMode(mode) {
-      currentFareViewMode = mode;
-      renderShortHaulFaresContent();
     }
 
     function openInfoModal(initialTab = 'timetable') {
       if (!currentDetailRoute) return;
+      if (initialTab === 'calc') {
+        calcBoardIdx = getActiveFocusStopIdx();
+        calcAlightIdx = currentLoadedStops.length > 1 ? currentLoadedStops.length - 1 : null;
+        calcPickMode = 'pair';
+      }
       document.getElementById('info-modal-backdrop').classList.add('active');
       switchInfoTab(initialTab);
     }
@@ -1218,22 +1238,13 @@
     function getRouteDirectionGroups(entry, route) {
       if (!entry || !route) return [];
       const bound = getBoundShort(route);
-
       if (entry.directions && typeof entry.directions === 'object') {
-        if (bound && Array.isArray(entry.directions[bound]?.groups)) {
-          return entry.directions[bound].groups;
-        }
+        if (bound && Array.isArray(entry.directions[bound]?.groups)) return entry.directions[bound].groups;
         const onlyDir = Object.keys(entry.directions).find(k => Array.isArray(entry.directions[k]?.groups) && entry.directions[k].groups.length);
-        if (onlyDir && Object.keys(entry.directions).length === 1) {
-          return entry.directions[onlyDir].groups;
-        }
+        if (onlyDir && Object.keys(entry.directions).length === 1) return entry.directions[onlyDir].groups;
         return [];
       }
-
-      if (Array.isArray(entry.groups)) {
-        return entry.groups;
-      }
-
+      if (Array.isArray(entry.groups)) return entry.groups;
       return Array.isArray(entry) ? entry : [];
     }
 
@@ -1246,9 +1257,7 @@
       const officialEntry = findOfficialTimetable(officialTimetables, r.provider, r.code);
       let groupsHtml = '';
 
-      const officialGroups = splitEntry
-        ? getRouteDirectionGroups(splitEntry, r)
-        : getRouteDirectionGroups(officialEntry, r);
+      const officialGroups = splitEntry ? getRouteDirectionGroups(splitEntry, r) : getRouteDirectionGroups(officialEntry, r);
       const officialUpdated = splitEntry?.updated || splitFeed?.updated || officialTimetables?.updated || '';
 
       if (officialGroups.length) {
@@ -1271,46 +1280,6 @@
       body.innerHTML = groupsHtml;
     }
 
-    function renderFareMatrixHtml(cleanedPairs) {
-      const origins = [];
-      const dests = [];
-      const cellMap = new Map();
-
-      for (const p of cleanedPairs) {
-        if (!origins.includes(p.from)) origins.push(p.from);
-        if (!dests.includes(p.to)) dests.push(p.to);
-        const key = `${origins.indexOf(p.from)}__${dests.indexOf(p.to)}`;
-        const prev = cellMap.get(key);
-        if (prev === undefined || p.price < prev) cellMap.set(key, p.price);
-      }
-
-      if (!origins.length || !dests.length) return '';
-
-      const thCols = origins.map((o, i) => `<th>${o}<span class="fare-sub-hint">${i === 0 ? '起點或之後' : '或之前'}</span></th>`).join('');
-      const rowsHtml = dests.map((d, rIdx) => {
-        const tds = origins.map((o, cIdx) => {
-          const val = cellMap.get(`${cIdx}__${rIdx}`);
-          if (typeof val === 'number') {
-            return `<td class="price-cell">$${val.toFixed(1)}</td>`;
-          }
-          return `<td class="empty-cell">—</td>`;
-        }).join('');
-        return `<tr><th>${d}<span class="fare-sub-hint">${rIdx === dests.length - 1 ? '總站或之前' : '或之前'}</span></th>${tds}</tr>`;
-      }).join('');
-
-      return `<div class="fare-matrix-wrap">
-        <table class="fare-matrix">
-          <thead>
-            <tr>
-              <th class="corner-cell">落車站＼上車站</th>
-              ${thCols}
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      </div>`;
-    }
-
     function renderShortHaulFaresContent() {
       const r = currentDetailRoute, body = document.getElementById('info-body');
       if (!r) return;
@@ -1320,10 +1289,9 @@
         return;
       }
 
-      const bound = getBoundShort(r);
-      const rawShortHauls = (bound && Array.isArray(entry.directions?.[bound]?.short_hauls))
-        ? entry.directions[bound].short_hauls
-        : (Array.isArray(entry.short_hauls) ? entry.short_hauls : []);
+      const nearIdx = getActiveFocusStopIdx();
+      const nearStop = currentLoadedStops[nearIdx] || null;
+      const rawShortHauls = getDirectionShortHauls(entry, r);
 
       const cleanedMap = new Map();
       for (const item of rawShortHauls) {
@@ -1333,45 +1301,181 @@
         if (!from || !to || Number.isNaN(price)) continue;
         const key = `${from}→${to}`;
         const prev = cleanedMap.get(key);
-        if (!prev || price < prev.price) {
-          cleanedMap.set(key, { from, to, price });
+        if (!prev || price < prev.price) cleanedMap.set(key, { from, to, price });
+      }
+      const cleanedPairs = Array.from(cleanedMap.values());
+
+      const origins = [];
+      const dests = [];
+      const cellMap = new Map();
+      for (const p of cleanedPairs) {
+        if (!origins.includes(p.from)) origins.push(p.from);
+        if (!dests.includes(p.to)) dests.push(p.to);
+        const k = `${origins.indexOf(p.from)}__${dests.indexOf(p.to)}`;
+        const prev = cellMap.get(k);
+        if (prev === undefined || p.price < prev) cellMap.set(k, p.price);
+      }
+
+      // Highlight the boarding column closest to the user's nearest/expanded stop
+      let nearColIdx = -1;
+      if (nearStop?.name && origins.length) {
+        nearColIdx = origins.findIndex(o => areStopNamesSimilar(o, nearStop.name));
+        if (nearColIdx < 0) {
+          const nearFare = getFareForStop(r, nearStop);
+          if (typeof nearFare === 'number') {
+            const matchPair = cleanedPairs.find(p => Math.abs(p.price - nearFare) < 0.05);
+            if (matchPair) nearColIdx = origins.indexOf(matchPair.from);
+          }
         }
       }
-      const cleanedPairs = Array.from(cleanedMap.values()).sort((a, b) => a.price - b.price || a.from.localeCompare(b.from, 'zh-HK'));
 
       const fullFare = typeof entry.full === 'number' ? `$${entry.full.toFixed(1)}` : '未提供';
       const headerCard = `<div class="tt-card">
-        <div class="tt-day-title">全程車費</div>
-        <div class="tt-row"><span>往 ${r.dest || '終點'}（上車站至總站）</span><span class="tt-freq">${fullFare}</span></div>
-        <div class="tt-note">路線列表已直接顯示由該站乘搭至總站之車費；以下為較短途／分段收費表（已合併重複營辦商站名）。</div>
+        <div class="tt-day-title">往 ${r.dest || '終點'} 收費表</div>
+        <div class="tt-row"><span>全程車費（上車站至總站）</span><span class="tt-freq">${fullFare}</span></div>
+        <div class="tt-note">已按此方向獨立顯示短途分段收費${nearStop ? `；已標示鄰近上車站「${nearStop.name}」` : ''}。</div>
       </div>`;
 
-      if (!cleanedPairs.length) {
-        body.innerHTML = headerCard + `<div class="tt-card"><div class="tt-day-title">短途分段收費</div><div class="tt-note">此方向暫無額外短途分段收費組合，或需參考營辦商八達通分段回贈資訊。</div></div>`;
+      if (!origins.length || !dests.length) {
+        body.innerHTML = headerCard + `<div class="tt-card"><div class="tt-note">此方向暫無獨立短途分段收費表，路線列表已直接顯示各站往總站車費。</div></div>`;
         return;
       }
 
-      const toolbar = `<div class="fare-toolbar">
-        <span style="font-size:12px;font-weight:700;color:#374151;">分段收費顯示</span>
-        <div class="fare-view-toggle">
-          <button class="fare-view-btn ${currentFareViewMode === 'matrix' ? 'active' : ''}" onclick="setFareViewMode('matrix')">收費表</button>
-          <button class="fare-view-btn ${currentFareViewMode === 'list' ? 'active' : ''}" onclick="setFareViewMode('list')">清單</button>
-        </div>
-      </div>`;
+      const thCols = origins.map((o, i) => {
+        const isNear = i === nearColIdx;
+        return `<th class="${isNear ? 'near-col' : ''}">${o}<span class="fare-sub-hint">${i === 0 ? '起點或之後' : '或之前'}</span>${isNear ? '<span class="near-badge">鄰近上車站</span>' : ''}</th>`;
+      }).join('');
 
-      let contentHtml = '';
-      if (currentFareViewMode === 'matrix') {
-        const matrixHtml = renderFareMatrixHtml(cleanedPairs);
-        contentHtml = `<div class="tt-card">${toolbar}${matrixHtml}</div>`;
+      const rowsHtml = dests.map((d, rIdx) => {
+        const tds = origins.map((o, cIdx) => {
+          const val = cellMap.get(`${cIdx}__${rIdx}`);
+          const isNear = cIdx === nearColIdx;
+          if (typeof val === 'number') {
+            return `<td class="price-cell ${isNear ? 'near-cell' : ''}">$${val.toFixed(1)}</td>`;
+          }
+          return `<td class="empty-cell ${isNear ? 'near-cell' : ''}">—</td>`;
+        }).join('');
+        return `<tr><th>${d}<span class="fare-sub-hint">${rIdx === dests.length - 1 ? '總站或之前' : '或之前'}</span></th>${tds}</tr>`;
+      }).join('');
+
+      body.innerHTML = headerCard + `<div class="fare-table-wrap"><table class="fare-table"><thead><tr><th class="corner-cell">落車站＼上車站</th>${thCols}</tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+    }
+
+    function setCalcMode(mode) {
+      calcPickMode = mode;
+      renderFareCalculatorContent();
+    }
+
+    function onCalcStopPick(idx) {
+      if (calcPickMode === 'board') {
+        calcBoardIdx = idx;
+        if (calcAlightIdx !== null && calcAlightIdx <= idx) calcAlightIdx = null;
+      } else if (calcPickMode === 'alight') {
+        calcAlightIdx = idx;
       } else {
-        const rowsHtml = cleanedPairs.map(item => `<div class="fare-pair-row">
-          <div class="fare-pair-stops">${item.from}<span class="fare-pair-arrow">→</span>${item.to}</div>
-          <div class="fare-pair-price">$${item.price.toFixed(1)}</div>
-        </div>`).join('');
-        contentHtml = `<div class="tt-card">${toolbar}${rowsHtml}</div>`;
+        // Two-tap from start to end
+        if (calcBoardIdx === null || (calcBoardIdx !== null && calcAlightIdx !== null)) {
+          calcBoardIdx = idx;
+          calcAlightIdx = null;
+        } else if (idx > calcBoardIdx) {
+          calcAlightIdx = idx;
+        } else {
+          calcBoardIdx = idx;
+          calcAlightIdx = null;
+        }
+      }
+      renderFareCalculatorContent();
+    }
+
+    function calculateFareBetweenStops(route, stops, boardIdx, alightIdx) {
+      const entry = getFareEntry(route);
+      const boardStop = stops[boardIdx];
+      if (!boardStop) return { price: null, note: '' };
+
+      const lastIdx = stops.length - 1;
+      const effectiveAlightIdx = (alightIdx === null || alightIdx === undefined) ? lastIdx : alightIdx;
+      const alightStop = stops[effectiveAlightIdx] || stops[lastIdx];
+
+      // Check short-haul pairs first if alighting before terminus
+      if (effectiveAlightIdx < lastIdx && entry) {
+        const shortHauls = getDirectionShortHauls(entry, route);
+        const match = shortHauls.find(sh => {
+          const fromOk = (sh.from_id && boardStop.id && String(sh.from_id) === String(boardStop.id))
+            || areStopNamesSimilar(sh.from, boardStop.name);
+          const toOk = (sh.to_id && alightStop?.id && String(sh.to_id) === String(alightStop.id))
+            || areStopNamesSimilar(sh.to, alightStop?.name);
+          return fromOk && toOk;
+        });
+        if (match && typeof match.price === 'number') {
+          return { price: match.price, note: '分段短途收費' };
+        }
       }
 
-      body.innerHTML = headerCard + contentHtml;
+      const toTerminusFare = getFareForStop(route, boardStop, entry?.full ?? null);
+      if (typeof toTerminusFare === 'number') {
+        return {
+          price: toTerminusFare,
+          note: effectiveAlightIdx === lastIdx ? '上車站至總站收費' : '按上車站至總站收費估算'
+        };
+      }
+      return { price: null, note: '暫無收費資料' };
+    }
+
+    function renderFareCalculatorContent() {
+      const r = currentDetailRoute, body = document.getElementById('info-body');
+      if (!r) return;
+      const stops = currentLoadedStops || [];
+      if (!stops.length) {
+        body.innerHTML = `<div class="tt-card"><div class="tt-note">此路線暫無車站資料，未能計算車費。</div></div>`;
+        return;
+      }
+
+      const nearIdx = findNearestStopIndex(stops, userLocation);
+      if (calcBoardIdx === null || calcBoardIdx >= stops.length) {
+        calcBoardIdx = nearIdx >= 0 ? nearIdx : 0;
+      }
+      const effectiveAlightIdx = (calcAlightIdx !== null && calcAlightIdx > calcBoardIdx && calcAlightIdx < stops.length)
+        ? calcAlightIdx
+        : stops.length - 1;
+
+      const boardStop = stops[calcBoardIdx];
+      const alightStop = stops[effectiveAlightIdx];
+      const result = calculateFareBetweenStops(r, stops, calcBoardIdx, effectiveAlightIdx);
+      const priceText = typeof result.price === 'number' ? `$${result.price.toFixed(1)}` : '—';
+
+      const summaryHtml = `<div class="calc-summary">
+        <div class="calc-price-row">
+          <span class="calc-price-label">預計車費</span>
+          <span class="calc-price-value">${priceText}</span>
+        </div>
+        <div class="calc-stops-line">${boardStop.name} → ${alightStop.name}</div>
+        <div class="calc-meta-line">${result.note}（${calcAlightIdx === null ? '預設至總站，可點選下方車站更改落車站' : '已自選落車站'}）</div>
+      </div>
+      <div class="calc-controls">
+        <button class="calc-mode-btn ${calcPickMode === 'pair' ? 'active' : ''}" onclick="setCalcMode('pair')">點選兩站</button>
+        <button class="calc-mode-btn ${calcPickMode === 'board' ? 'active' : ''}" onclick="setCalcMode('board')">只改上車站</button>
+        <button class="calc-mode-btn ${calcPickMode === 'alight' ? 'active' : ''}" onclick="setCalcMode('alight')">只改落車站</button>
+      </div>`;
+
+      const listHtml = stops.map((s, idx) => {
+        const isBoard = idx === calcBoardIdx;
+        const isAlight = idx === effectiveAlightIdx && calcAlightIdx !== null;
+        const isBetween = idx > calcBoardIdx && idx < effectiveAlightIdx;
+        const isNear = idx === nearIdx;
+        const cls = isBoard ? 'is-board' : (isAlight ? 'is-alight' : (isBetween ? 'is-between' : ''));
+        const tags = [
+          isBoard ? `<span class="calc-tag board">上車</span>` : '',
+          isAlight ? `<span class="calc-tag alight">落車</span>` : '',
+          isNear ? `<span class="calc-tag near">最近</span>` : ''
+        ].join('');
+        return `<div class="calc-stop-item ${cls}" onclick="onCalcStopPick(${idx})">
+          <span class="stop-seq">${idx + 1}</span>
+          <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.name}</span>
+          ${tags}
+        </div>`;
+      }).join('');
+
+      body.innerHTML = summaryHtml + `<div class="calc-stop-list">${listHtml}</div>`;
     }
 
     function setPassingFilter(filter, btn) {
@@ -1409,12 +1513,7 @@
         || roadRoutes.find(r => r.code === item.code && r.provider === item.opKey);
       if (target) {
         closePassingModal();
-        openRouteDetail(target, {
-          stopId: item.stopId || '',
-          stopName: item.stopName || '',
-          lat: item.lat,
-          lng: item.lng
-        });
+        openRouteDetail(target, { stopId: item.stopId || '', stopName: item.stopName || '', lat: item.lat, lng: item.lng });
       } else {
         showToast('暫時未有此路線資料');
       }
@@ -1449,9 +1548,7 @@
       const kmbIds = new Set(kmbStopNameToIds[stopName] || []);
       if (stopId && /^[0-9A-F]{16}$/i.test(stopId)) kmbIds.add(stopId);
       Object.entries(kmbStopsMap).forEach(([id, info]) => {
-        if (matchesPassingStop(info.name, info.lat, info.lng, stopName, stopCoord)) {
-          kmbIds.add(id);
-        }
+        if (matchesPassingStop(info.name, info.lat, info.lng, stopName, stopCoord)) kmbIds.add(id);
       });
 
       const kmbIdList = Array.from(kmbIds).slice(0, 8);
@@ -1606,6 +1703,7 @@
     async function openRouteDetail(route, focusStop = null) {
       hideKeyboard();
       currentDetailRoute = route; currentLoadedStops = []; expandedStopIdx = null;
+      calcBoardIdx = 0; calcAlightIdx = null; calcPickMode = 'pair';
       show790DetourStops = is790SpecialWindowNow();
 
       const updateDetailHeader = () => {
@@ -1620,9 +1718,7 @@
       const stopsEl = document.getElementById('stops-list');
       stopsEl.innerHTML = `<div class="status-box">載入中...</div>`;
 
-      if (!focusStop) {
-        await requestUserLocation({ silent: true, centerMap: false });
-      }
+      if (!focusStop) await requestUserLocation({ silent: true, centerMap: false });
 
       if (route.provider === 'gmb' && (!route.orig || !route.dest || !route.routeId || !route.headways)) {
         const cacheKeyMeta = `hk_gmb_meta_${route.region}_${route.code}`;
@@ -1680,10 +1776,9 @@
 
       const matchedFocusIdx = focusStop ? findStopIndex(currentLoadedStops, focusStop) : -1;
       const targetIdx = matchedFocusIdx >= 0 ? matchedFocusIdx : findNearestStopIndex(currentLoadedStops, userLocation);
+      calcBoardIdx = targetIdx >= 0 ? targetIdx : 0;
 
-      if (targetIdx >= 0 && currentLoadedStops[targetIdx].isSpecialDetour) {
-        show790DetourStops = true;
-      }
+      if (targetIdx >= 0 && currentLoadedStops[targetIdx].isSpecialDetour) show790DetourStops = true;
       await drawRouteOnMap(currentLoadedStops, route);
       renderStopsList(currentLoadedStops);
 
@@ -1741,9 +1836,7 @@
         highlightStopMarker(-1);
       }
       renderStopsList(currentLoadedStops);
-      if (expandedStopIdx !== null) {
-        onStopClick(expandedStopIdx, { silent: true, forceRefresh: true });
-      }
+      if (expandedStopIdx !== null) onStopClick(expandedStopIdx, { silent: true, forceRefresh: true });
     }
 
     function renderStopsList(stops) {
@@ -1841,15 +1934,14 @@
         renderStopsList(currentLoadedStops);
       }
       expandedStopIdx = idx;
+      calcBoardIdx = idx;
       document.querySelectorAll('.stop-row').forEach(r => r.classList.remove('expanded'));
       const row = document.getElementById(`stop-row-${idx}`), panel = document.getElementById(`eta-panel-${idx}`);
       if (!row || !panel) return;
       row.classList.add('expanded');
       if (!silent) panel.innerHTML = '載入中...';
       highlightStopMarker(idx);
-      if (!silent && routeMap) {
-        zoomMapForExpandedStop(stop);
-      }
+      if (!silent && routeMap) zoomMapForExpandedStop(stop);
 
       let slots = [];
       if (route.provider === 'gmb' && route.routeId) {
@@ -1857,11 +1949,7 @@
         const rows = (json?.data?.eta || []).slice(0, 3);
         slots = rows.map(e => {
           const ts = e.timestamp ? new Date(e.timestamp) : null;
-          return {
-            clock: ts ? formatClockHM(ts) : '',
-            diffText: e.diff <= 0 ? '即將到達' : `${e.diff} 分鐘`,
-            remark: e.remarks_tc || ''
-          };
+          return { clock: ts ? formatClockHM(ts) : '', diffText: e.diff <= 0 ? '即將到達' : `${e.diff} 分鐘`, remark: e.remarks_tc || '' };
         });
       } else {
         const json = route.provider === 'ctb'
@@ -1871,11 +1959,7 @@
         slots = rows.map(i => {
           const d = new Date(i.eta);
           const mins = Math.round((d - Date.now()) / 60000);
-          return {
-            clock: formatClockHM(d),
-            diffText: mins <= 0 ? '即將到達' : `${mins} 分鐘`,
-            remark: i.rmk_tc || ''
-          };
+          return { clock: formatClockHM(d), diffText: mins <= 0 ? '即將到達' : `${mins} 分鐘`, remark: i.rmk_tc || '' };
         });
       }
 
@@ -1886,12 +1970,7 @@
     function reverseCurrentRoute() {
       const r = currentDetailRoute; if (!r) return;
       const focusStop = expandedStopIdx !== null && currentLoadedStops[expandedStopIdx]
-        ? {
-            stopId: currentLoadedStops[expandedStopIdx].id,
-            stopName: currentLoadedStops[expandedStopIdx].name,
-            lat: currentLoadedStops[expandedStopIdx].lat,
-            lng: currentLoadedStops[expandedStopIdx].lng
-          }
+        ? { stopId: currentLoadedStops[expandedStopIdx].id, stopName: currentLoadedStops[expandedStopIdx].name, lat: currentLoadedStops[expandedStopIdx].lat, lng: currentLoadedStops[expandedStopIdx].lng }
         : null;
       if (r.provider === 'gmb') {
         const nextSeq = (r.routeSeq || 1) === 1 ? 2 : 1;
