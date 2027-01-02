@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="香港實時交通" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230b57d0'/%3E%3Crect x='116' y='106' width='280' height='272' rx='44' fill='%23ffffff'/%3E%3Crect x='150' y='142' width='212' height='52' rx='14' fill='%230b57d0'/%3E%3Ccircle cx='192' cy='168' r='10' fill='%23ffffff'/%3E%3Ccircle cx='256' cy='168' r='10' fill='%23ffffff'/%3E%3Ccircle cx='320' cy='168' r='10' fill='%23ffffff'/%3E%3Cline x1='192' y1='168' x2='320' y2='168' stroke='%23ffffff' stroke-width='8' stroke-linecap='round'/%3E%3Crect x='146' y='218' width='220' height='96' rx='22' fill='%23dbeafe'/%3E%3Ccircle cx='182' cy='342' r='16' fill='%23f4b400'/%3E%3Ccircle cx='330' cy='342' r='16' fill='%23f4b400'/%3E%3Crect x='148' y='392' width='54' height='26' rx='10' fill='%231e293b'/%3E%3Crect x='310' y='392' width='54' height='26' rx='10' fill='%231e293b'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230b57d0'/%3E%3Crect x='116' y='106' width='280' height='272' rx='44' fill='%23ffffff'/%3E%3Crect x='150' y='142' width='212' height='52' rx='14' fill='%230b57d0'/%3E%3Ccircle cx='192' cy='168' r='10' fill='%23ffffff'/%3E%Ccircle cx='256' cy='168' r='10' fill='%23ffffff'/%3E%3Ccircle cx='320' cy='168' r='10' fill='%23ffffff'/%3E%3Cline x1='192' y1='168' x2='320' y2='168' stroke='%23ffffff' stroke-width='8' stroke-linecap='round'/%3E%3Crect x='146' y='218' width='220' height='96' rx='22' fill='%23dbeafe'/%3E%3Ccircle cx='182' cy='342' r='16' fill='%23f4b400'/%3E%3Ccircle cx='330' cy='342' r='16' fill='%23f4b400'/%3E%3Crect x='148' y='392' width='54' height='26' rx='10' fill='%231e293b'/%3E%3Crect x='310' y='392' width='54' height='26' rx='10' fill='%231e293b'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -392,6 +392,7 @@
     const ETA_AUTO_REFRESH_MS = 30000;
     const LOCATION_CACHE_MS = 60000;
     const NEAR_USER_FIT_KM = 1.2;
+    const NEAR_USER_FARE_KM = 1.5;
     const PASSING_STOP_RADIUS_KM = 0.12;
     const memoryPolylineCache = {};
     const gmbMetaInflight = new Set();
@@ -875,6 +876,13 @@
         .replace(/^(近|往)/g, '')
         .toLowerCase();
     }
+    function extractPhaseTag(s) {
+      const cleaned = String(s || '').toUpperCase().replace(/[（）()]/g, ' ').trim();
+      const roman = cleaned.match(/\b(I{1,3}|IV|V)\b$/);
+      if (roman) return roman[1];
+      const tail = cleaned.match(/(?:第)?([1-4]|[A-D])$/);
+      return tail ? tail[1] : '';
+    }
     function areStopNamesSimilar(a, b) {
       const na = normalizeDest(a);
       const nb = normalizeDest(b);
@@ -884,6 +892,9 @@
       const fb = normalizeStopNameFuzzy(b);
       if (!fa || !fb) return false;
       if (fa === fb) return true;
+      const pa = extractPhaseTag(a);
+      const pb = extractPhaseTag(b);
+      if (pa && pb && pa !== pb) return false;
       if (fa.length >= 3 && fb.length >= 3 && (fa.includes(fb) || fb.includes(fa))) return true;
       return false;
     }
@@ -1239,10 +1250,9 @@
       hydrateSavedStationsEta(token);
     }
 
-    function getActiveFocusStopIdx() {
-      if (expandedStopIdx !== null && currentLoadedStops[expandedStopIdx]) return expandedStopIdx;
-      const nearest = findNearestStopIndex(currentLoadedStops, userLocation);
-      return nearest >= 0 ? nearest : 0;
+    function getNearbyUserStopIndex(stops = currentLoadedStops) {
+      if (expandedStopIdx !== null && stops[expandedStopIdx]) return expandedStopIdx;
+      return findNearestStopIndex(stops, userLocation, NEAR_USER_FARE_KM);
     }
 
     function switchInfoTab(tab) {
@@ -1262,7 +1272,8 @@
     function openInfoModal(initialTab = 'timetable') {
       if (!currentDetailRoute) return;
       if (initialTab === 'calc') {
-        calcBoardIdx = getActiveFocusStopIdx();
+        const nearIdx = getNearbyUserStopIndex(currentLoadedStops);
+        calcBoardIdx = nearIdx >= 0 ? nearIdx : 0;
         calcAlightIdx = currentLoadedStops.length > 1 ? currentLoadedStops.length - 1 : null;
         calcPickMode = 'pair';
       }
@@ -1331,8 +1342,8 @@
       }
 
       const stops = currentLoadedStops || [];
-      const nearIdx = getActiveFocusStopIdx();
-      const nearStop = stops[nearIdx] || null;
+      const nearIdx = getNearbyUserStopIndex(stops);
+      const nearStop = nearIdx >= 0 ? stops[nearIdx] : null;
       const fullFare = typeof entry.full === 'number' ? `$${entry.full.toFixed(1)}` : '未提供';
 
       const normalizedFares = getNormalizedStopFares(r, stops);
@@ -1348,6 +1359,26 @@
           prevFare = p;
         }
       });
+
+      // Also include any explicit positive section boundaries from fares.json that weren't in normalizedFares
+      const rawSections = getDirectionSections(entry, r).filter(s => typeof s.price === 'number' && s.price > 0);
+      for (const sec of rawSections) {
+        const hitIdx = stops.findIndex(s =>
+          (sec.stop_id && s.id && String(sec.stop_id) === String(s.id))
+          || areStopNamesSimilar(sec.from, s.name)
+        );
+        if (hitIdx >= 0 && hitIdx < stops.length - 1 && !zoneByIdx.has(hitIdx)) {
+          const prevSec = Array.from(zoneByIdx.values()).filter(z => z.idx < hitIdx).pop();
+          if (!prevSec || Math.abs(sec.price - prevSec.price) >= 0.05) {
+            zoneByIdx.set(hitIdx, {
+              idx: hitIdx,
+              name: cleanFareStopLabel(stops[hitIdx].name || sec.from),
+              price: Number(sec.price),
+              isTransfer: false
+            });
+          }
+        }
+      }
 
       const transfers = getDirectionTransfers(entry, r);
       for (const tr of transfers) {
@@ -1439,7 +1470,7 @@
       })();
 
       let nearColIdx = -1;
-      if (boardZones.length) {
+      if (nearIdx >= 0 && boardZones.length) {
         for (let i = 0; i < boardZones.length; i++) {
           if (nearIdx >= boardZones[i].idx) nearColIdx = i;
         }
@@ -1555,7 +1586,7 @@
         return;
       }
 
-      const nearIdx = findNearestStopIndex(stops, userLocation);
+      const nearIdx = findNearestStopIndex(stops, userLocation, NEAR_USER_FARE_KM);
       if (calcBoardIdx === null || calcBoardIdx >= stops.length) {
         calcBoardIdx = nearIdx >= 0 ? nearIdx : 0;
       }
@@ -1814,10 +1845,10 @@
       return -1;
     }
 
-    function findNearestStopIndex(stops, loc) {
+    function findNearestStopIndex(stops, loc, maxKm = 1.5) {
       if (!Array.isArray(stops) || !stops.length || !loc || !isValidHkCoord(loc.lat, loc.lng)) return -1;
       let bestIdx = -1;
-      let bestKm = 1.5;
+      let bestKm = maxKm;
       stops.forEach((s, i) => {
         if (!isValidHkCoord(s.lat, s.lng)) return;
         const d = haversineKm(loc.lat, loc.lng, s.lat, s.lng);
@@ -1901,7 +1932,7 @@
       currentLoadedStops = annotateStopsForRoute(route, stops);
 
       const matchedFocusIdx = focusStop ? findStopIndex(currentLoadedStops, focusStop) : -1;
-      const targetIdx = matchedFocusIdx >= 0 ? matchedFocusIdx : findNearestStopIndex(currentLoadedStops, userLocation);
+      const targetIdx = matchedFocusIdx >= 0 ? matchedFocusIdx : findNearestStopIndex(currentLoadedStops, userLocation, NEAR_USER_FARE_KM);
       calcBoardIdx = targetIdx >= 0 ? targetIdx : 0;
 
       if (targetIdx >= 0 && currentLoadedStops[targetIdx].isSpecialDetour) show790DetourStops = true;
