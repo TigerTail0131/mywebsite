@@ -553,6 +553,14 @@
       return (Array.isArray(entry?.sections) ? entry.sections : []).filter(s => !s.bound || !bound || s.bound === bound);
     }
 
+    function getDirectionTransfers(entry, route) {
+      const bound = getBoundShort(route);
+      if (bound && Array.isArray(entry?.directions?.[bound]?.transfers)) {
+        return entry.directions[bound].transfers;
+      }
+      return [];
+    }
+
     function getDirectionShortHauls(entry, route) {
       const bound = getBoundShort(route);
       if (bound && entry?.directions && typeof entry.directions === 'object') {
@@ -569,26 +577,27 @@
       const entry = getFareEntry(route);
       if (!entry) return null;
 
-      const sections = getDirectionSections(entry, route);
+      // Only match positive walk-up fares (ignore price <= 0 so transfer-only stops don't overwrite downstream fares)
+      const sections = getDirectionSections(entry, route).filter(s => typeof s.price === 'number' && s.price > 0);
       if (stop?.id) {
         const byId = sections.find(s => s.stop_id && String(s.stop_id) === String(stop.id));
-        if (byId && typeof byId.price === 'number') return byId.price;
+        if (byId) return byId.price;
       }
 
       const normStop = normalizeDest(stop?.name);
       if (normStop) {
         const exact = sections.find(s => s.from && s.from !== '全程' && normalizeDest(s.from) === normStop);
-        if (exact && typeof exact.price === 'number') return exact.price;
+        if (exact) return exact.price;
 
         const fuzzy = sections.find(s => s.from && s.from !== '全程' && areStopNamesSimilar(s.from, stop?.name));
-        if (fuzzy && typeof fuzzy.price === 'number') return fuzzy.price;
+        if (fuzzy) return fuzzy.price;
       }
 
       if (isValidHkCoord(stop?.lat, stop?.lng)) {
         let best = null;
         let bestKm = 0.08;
         for (const s of sections) {
-          if (typeof s.lat !== 'number' || typeof s.lng !== 'number' || typeof s.price !== 'number') continue;
+          if (typeof s.lat !== 'number' || typeof s.lng !== 'number') continue;
           const d = haversineKm(stop.lat, stop.lng, s.lat, s.lng);
           if (d < bestKm) {
             bestKm = d;
@@ -598,13 +607,13 @@
         if (best) return best.price;
       }
 
-      if (typeof fallbackFare === 'number' && !Number.isNaN(fallbackFare)) return fallbackFare;
-      if (typeof entry.full === 'number') return entry.full;
+      if (typeof fallbackFare === 'number' && fallbackFare > 0) return fallbackFare;
+      if (typeof entry.full === 'number' && entry.full > 0) return entry.full;
       return null;
     }
 
     function normalizeRouteFares(rawFares) {
-      const fares = rawFares.map(v => (typeof v === 'number' && !Number.isNaN(v) ? v : null));
+      const fares = rawFares.map(v => (typeof v === 'number' && !Number.isNaN(v) && v > 0 ? v : null));
       const n = fares.length;
       if (!n) return fares;
 
@@ -631,7 +640,7 @@
       let lastFare = null;
       const rawFares = (stops || []).map(stop => {
         const price = getFareForStop(route, stop, lastFare);
-        if (typeof price === 'number' && !Number.isNaN(price)) lastFare = price;
+        if (typeof price === 'number' && !Number.isNaN(price) && price > 0) lastFare = price;
         return price;
       });
       return normalizeRouteFares(rawFares);
@@ -639,8 +648,8 @@
 
     function formatFareLabel(route, stop, fallbackFare = null) {
       const price = getFareForStop(route, stop, fallbackFare);
-      if (price === null || price === undefined || Number.isNaN(Number(price))) return '';
-      return price === 0 ? '車費: 免費' : `車費: $${Number(price).toFixed(1)}`;
+      if (price === null || price === undefined || Number.isNaN(Number(price)) || Number(price) <= 0) return '';
+      return `車費: $${Number(price).toFixed(1)}`;
     }
 
     function showToast(msg) {
@@ -1304,8 +1313,8 @@
       body.innerHTML = groupsHtml;
     }
 
-    function formatFareCellValue(price) {
-      if (price === 0) return '免費 #';
+    function formatFareCellValue(price, isTransfer = false) {
+      if (price === 0 || isTransfer) return '免費 #';
       return `$${Number(price).toFixed(1)}`;
     }
 
@@ -1323,32 +1332,33 @@
       const nearStop = stops[nearIdx] || null;
       const fullFare = typeof entry.full === 'number' ? `$${entry.full.toFixed(1)}` : '未提供';
 
+      // Only add a column when the fare changes (boundary stop) or at explicit transfer stops
       const normalizedFares = getNormalizedStopFares(r, stops);
-      const sections = getDirectionSections(entry, r);
       const zoneByIdx = new Map();
 
       let prevFare = null;
       stops.forEach((s, idx) => {
         if (idx === stops.length - 1) return;
         const p = normalizedFares[idx];
-        if (typeof p !== 'number') return;
+        if (typeof p !== 'number' || p <= 0) return;
         if (prevFare === null || Math.abs(p - prevFare) >= 0.05) {
-          zoneByIdx.set(idx, { idx, name: cleanFareStopLabel(s.name), price: p });
+          zoneByIdx.set(idx, { idx, name: cleanFareStopLabel(s.name), price: p, isTransfer: false });
           prevFare = p;
         }
       });
 
-      for (const sec of sections) {
-        if (typeof sec.price !== 'number') continue;
+      const transfers = getDirectionTransfers(entry, r);
+      for (const tr of transfers) {
         const hitIdx = stops.findIndex(s =>
-          (sec.stop_id && s.id && String(sec.stop_id) === String(s.id))
-          || areStopNamesSimilar(sec.from, s.name)
+          (tr.stop_id && s.id && String(tr.stop_id) === String(s.id))
+          || areStopNamesSimilar(tr.from, s.name)
         );
         if (hitIdx >= 0 && hitIdx < stops.length - 1 && !zoneByIdx.has(hitIdx)) {
           zoneByIdx.set(hitIdx, {
             idx: hitIdx,
-            name: cleanFareStopLabel(stops[hitIdx].name || sec.from),
-            price: sec.price
+            name: cleanFareStopLabel(stops[hitIdx].name || tr.from),
+            price: 0,
+            isTransfer: true
           });
         }
       }
@@ -1387,7 +1397,7 @@
           if (terminusPrice !== null && Math.abs(sh.price - terminusPrice) < 0.05) continue;
 
           const toIdx = stops.findIndex(s =>
-            (sh.to_id && s.id && String(sh.to_id) === String(s.id)) || areStopNamesSimilar(sh.to, s.name)
+            (sh.to_id && s.id && String(sh.to_id) === String(sh.id)) || areStopNamesSimilar(sh.to, s.name)
           );
           if (toIdx < 0 || toIdx > maxShortIdx) continue;
 
@@ -1396,7 +1406,7 @@
 
           if (sh.from || sh.from_id) {
             const fromIdx = stops.findIndex(s =>
-              (sh.from_id && s.id && String(sh.from_id) === String(s.id)) || areStopNamesSimilar(sh.from, s.name)
+              (sh.from_id && s.id && String(sh.from_id) === String(sh.id)) || areStopNamesSimilar(sh.from, s.name)
             );
             if (fromIdx > firstZoneIdx + 1) continue;
           }
@@ -1443,7 +1453,8 @@
 
       const thCols = boardZones.map((z, i) => {
         const isNear = i === nearColIdx;
-        return `<th class="${isNear ? 'near-col' : ''}">${z.name}<span class="fare-sub-hint">或之後</span>${isNear ? '<span class="near-badge">鄰近上車站</span>' : ''}</th>`;
+        const hintText = z.isTransfer ? '轉車站' : '或之後';
+        return `<th class="${isNear ? 'near-col' : ''}">${z.name}<span class="fare-sub-hint">${hintText}</span>${isNear ? '<span class="near-badge">鄰近上車站</span>' : ''}</th>`;
       }).join('');
 
       const rows = [];
@@ -1459,8 +1470,8 @@
       const termName = cleanFareStopLabel(stops[stops.length - 1]?.name || r.dest || '總站');
       const termTds = boardZones.map((z, i) => {
         const isNear = i === nearColIdx;
-        const cls = z.price === 0 ? 'free-cell' : 'price-cell';
-        return `<td class="${cls} ${isNear ? 'near-cell' : ''}">${formatFareCellValue(z.price)}</td>`;
+        const cls = z.isTransfer || z.price === 0 ? 'free-cell' : 'price-cell';
+        return `<td class="${cls} ${isNear ? 'near-cell' : ''}">${formatFareCellValue(z.price, z.isTransfer)}</td>`;
       }).join('');
       rows.push(`<tr><th>${termName}<span class="fare-sub-hint">或之前</span></th>${termTds}</tr>`);
 
@@ -1551,7 +1562,7 @@
       const alightStop = stops[effectiveAlightIdx];
       const result = calculateFareBetweenStops(r, stops, calcBoardIdx, effectiveAlightIdx);
       const priceText = typeof result.price === 'number'
-        ? (result.price === 0 ? '免費' : `$${result.price.toFixed(1)}`)
+        ? `$${result.price.toFixed(1)}`
         : '—';
 
       const summaryHtml = `<div class="calc-summary">
@@ -1985,8 +1996,8 @@
         const saved = isStationSaved(key, { stopId: stop.id, seq: stop.seq, routeCode: currentDetailRoute.code });
         const isExpanded = expandedStopIdx === idx;
         const isLastStop = idx === stops.length - 1;
-        const fareLabel = (!isLastStop && typeof price === 'number' && !Number.isNaN(price))
-          ? (price === 0 ? '車費: 免費' : `車費: $${Number(price).toFixed(1)}`)
+        const fareLabel = (!isLastStop && typeof price === 'number' && !Number.isNaN(price) && price > 0)
+          ? `車費: $${Number(price).toFixed(1)}`
           : '';
         html += `<div class="stop-row ${stop.isSpecialDetour ? 'special-detour' : ''} ${isExpanded ? 'expanded' : ''}" id="stop-row-${idx}" onclick="onStopClick(${idx})">
           <div class="stop-row-top">
