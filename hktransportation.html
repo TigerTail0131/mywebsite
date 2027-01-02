@@ -1347,41 +1347,40 @@
       const fullFare = typeof entry.full === 'number' ? `$${entry.full.toFixed(1)}` : '未提供';
 
       const normalizedFares = getNormalizedStopFares(r, stops);
-      const rawSections = getDirectionSections(entry, r).filter(s => typeof s.price === 'number' && s.price > 0);
-      const transfers = getDirectionTransfers(entry, r);
-
       const zoneByIdx = new Map();
-      for (const sec of rawSections) {
-        const hitIdx = stops.findIndex(s =>
-          (sec.stop_id && s.id && String(sec.stop_id) === String(s.id))
-          || areStopNamesSimilar(sec.from, s.name)
-        );
-        if (hitIdx >= 0 && hitIdx < stops.length - 1) {
-          zoneByIdx.set(hitIdx, {
-            idx: hitIdx,
-            name: cleanFareStopLabel(stops[hitIdx].name || sec.from),
-            price: Number(sec.price),
-            isTransfer: false
-          });
-        }
-      }
 
       let prevFare = null;
       stops.forEach((s, idx) => {
         if (idx === stops.length - 1) return;
         const p = normalizedFares[idx];
         if (typeof p !== 'number' || p <= 0) return;
-        if (prevFare === null || Math.abs(p - prevFare) >= 0.05) {
-          if (!zoneByIdx.has(idx)) {
-            const hasSamePriceAlready = Array.from(zoneByIdx.values()).some(z => Math.abs(z.price - p) < 0.05);
-            if (!hasSamePriceAlready) {
-              zoneByIdx.set(idx, { idx, name: cleanFareStopLabel(s.name), price: p, isTransfer: false });
-            }
-          }
+        if (prevFare === null || p < prevFare - 0.05) {
+          zoneByIdx.set(idx, { idx, name: cleanFareStopLabel(s.name), price: p, isTransfer: false });
           prevFare = p;
         }
       });
 
+      const rawSections = getDirectionSections(entry, r).filter(s => typeof s.price === 'number' && s.price > 0);
+      for (const sec of rawSections) {
+        const hitIdx = stops.findIndex(s =>
+          (sec.stop_id && s.id && String(sec.stop_id) === String(s.id))
+          || areStopNamesSimilar(sec.from, s.name)
+        );
+        if (hitIdx >= 0 && hitIdx < stops.length - 1 && !zoneByIdx.has(hitIdx)) {
+          const prevZone = Array.from(zoneByIdx.values()).filter(z => z.idx < hitIdx).pop();
+          const secPrice = Number(sec.price);
+          if (!prevZone || (secPrice < prevZone.price - 0.05 && secPrice >= (normalizedFares[stops.length - 1] ?? 0) - 0.05)) {
+            zoneByIdx.set(hitIdx, {
+              idx: hitIdx,
+              name: cleanFareStopLabel(stops[hitIdx].name || sec.from),
+              price: secPrice,
+              isTransfer: false
+            });
+          }
+        }
+      }
+
+      const transfers = getDirectionTransfers(entry, r);
       for (const tr of transfers) {
         const hitIdx = stops.findIndex(s =>
           (tr.stop_id && s.id && String(tr.stop_id) === String(s.id))
@@ -1397,15 +1396,16 @@
         }
       }
 
-      const sortedZones = Array.from(zoneByIdx.values()).sort((a, b) => a.idx - b.idx);
-      const boardZones = [];
-      for (const z of sortedZones) {
-        const last = boardZones[boardZones.length - 1];
-        if (last && !z.isTransfer && !last.isTransfer && Math.abs(z.price - last.price) < 0.05) {
-          continue;
-        }
-        boardZones.push(z);
-      }
+      // Deduplicate by price/label so trailing sub-section stops like 元朗又新街 never leak in
+      const seenZoneKeys = new Set();
+      const boardZones = Array.from(zoneByIdx.values())
+        .sort((a, b) => a.idx - b.idx)
+        .filter(z => {
+          const k = z.isTransfer ? `tr:${z.name}` : `p:${z.price.toFixed(1)}`;
+          if (seenZoneKeys.has(k)) return false;
+          seenZoneKeys.add(k);
+          return true;
+        });
 
       const bound = getBoundShort(r);
       const routeKey = `${r.provider}-${String(r.code || '').toUpperCase()}-${bound || 'O'}`;
