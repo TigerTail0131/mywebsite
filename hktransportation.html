@@ -1336,18 +1336,23 @@
 
       const rawShortHauls = getDirectionShortHauls(entry, r);
       const shortHaulRows = (() => {
+        const maxShortIdx = stops.length - 2; // excludes terminus and 1 stop before terminus
+        if (maxShortIdx <= 0) return [];
+
         if (overrideObj) {
           const hitIdx = stops.findIndex(s => areStopNamesSimilar(overrideObj.toMatch, s.name));
-          if (hitIdx >= 0 && hitIdx < stops.length - 1) {
+          if (hitIdx >= 0 && hitIdx < maxShortIdx) {
             return [{ toIdx: hitIdx, name: cleanFareStopLabel(stops[hitIdx].name), price: Number(overrideObj.price) }];
           }
+          return [];
         }
+
         const candidates = [];
         for (const sh of rawShortHauls) {
           const toIdx = stops.findIndex(s =>
             (sh.to_id && s.id && String(sh.to_id) === String(s.id)) || areStopNamesSimilar(sh.to, s.name)
           );
-          if (toIdx >= 0 && toIdx < stops.length - 1 && typeof sh.price === 'number' && !Number.isNaN(sh.price)) {
+          if (toIdx >= 0 && toIdx < maxShortIdx && typeof sh.price === 'number' && !Number.isNaN(sh.price)) {
             candidates.push({ toIdx, name: cleanFareStopLabel(stops[toIdx].name), price: Number(sh.price) });
           }
         }
