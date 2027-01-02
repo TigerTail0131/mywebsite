@@ -133,13 +133,13 @@ def fetch_api_dests():
 
 
 def build_fixed_departure_bands(dep_times_sorted):
-    """Group exact HH:MM departures into compact bands for peak/special routes."""
+    """Group exact HH:MM departures into bands without truncating departure lists."""
     if not dep_times_sorted:
         return []
     if len(dep_times_sorted) <= 6:
         return [{"time": ", ".join(dep_times_sorted), "freq": "固定班次"}]
 
-    # Cluster departures within 75 minutes into a band while preserving exact times
+    # Cluster departures within 75 minutes into a band while preserving every exact time
     bands = []
     cluster = [dep_times_sorted[0]]
     prev_mins = parse_hhmm_mins(dep_times_sorted[0]) or 0
@@ -164,7 +164,7 @@ def build_fixed_departure_bands(dep_times_sorted):
         else:
             out.append({
                 "time": f"{cl[0]} - {cl[-1]}",
-                "freq": f"固定班次 ({len(cl)} 班: {', '.join(cl[:3])}…)",
+                "freq": f"固定班次 ({len(cl)} 班: {', '.join(cl)})",
             })
     return out
 
@@ -243,6 +243,7 @@ def main():
     trip_endpoint_map = {}
     route_stop_seq = defaultdict(dict)
     route_dir_stop_seq = defaultdict(lambda: defaultdict(dict))
+    route_dir_stop_order = defaultdict(lambda: defaultdict(list))
 
     for (p, code), r_trips in trips_by_route.items():
         route_key = f"{p}-{code}"
@@ -329,6 +330,10 @@ def main():
             trip_meta[tid] = (p, code, t.get("service_id", ""), bound, hs)
             trip_endpoint_map[tid] = ep
 
+            ordered_sids = [sid for _, sid in sorted(trip_stops.get(tid, []), key=lambda x: x[0])]
+            if len(ordered_sids) > len(route_dir_stop_order[route_key][bound]):
+                route_dir_stop_order[route_key][bound] = ordered_sids
+
             for seq, sid in trip_stops.get(tid, []):
                 prev = route_dir_stop_seq[route_key][bound].get(sid)
                 if prev is None or seq < prev:
@@ -360,7 +365,7 @@ def main():
                 if dest_label:
                     dest_map[route_key][bound] = dest_label
 
-    # Fallback for peak-only / special routes (like 290E) without frequencies.txt rows
+    # Fallback for peak-only / special routes without frequencies.txt rows
     for tid, (provider, code, service_id, bound, headsign) in trip_meta.items():
         if tid in trips_with_freq:
             continue
@@ -466,7 +471,7 @@ def main():
         f"(O: {len(outbound_routes)}, I: {len(inbound_routes)})"
     )
 
-    # --- 2. Build fares.json (to-terminus fare per stop + short-haul pairs) ---
+    # --- 2. Build fares.json (to-terminus fare per stop + direction-scoped short-haul pairs) ---
     price_by_id = {}
     for fa in fare_attrs:
         fid = fa.get("fare_id", "")
@@ -496,7 +501,6 @@ def main():
             max_fare_by_route[route_key] = price
 
         if origin_id:
-            # Keep the highest price for the stop list (riding to the terminus)
             prev = fare_by_origin[route_key].get(origin_id)
             if prev is None or price > prev:
                 fare_by_origin[route_key][origin_id] = price
@@ -523,17 +527,22 @@ def main():
 
     def build_short_hauls(route_key: str, bound: str = ""):
         seq_map = route_dir_stop_seq.get(route_key, {}).get(bound, {}) if bound else route_stop_seq.get(route_key, {})
+        ordered_sids = route_dir_stop_order.get(route_key, {}).get(bound, []) if bound else []
+        terminus_id = ordered_sids[-1] if ordered_sids else ""
         items = []
         seen = set()
         for (oid, did), price in fare_pairs_by_route.get(route_key, {}).items():
-            # Only include pairs that are strictly cheaper than the stop's to-terminus fare
             terminus_price = fare_by_origin.get(route_key, {}).get(oid)
             if terminus_price is None or price >= terminus_price:
                 continue
-            if bound and seq_map and (oid not in seq_map or did not in seq_map):
-                continue
-            if bound and seq_map and seq_map[oid] >= seq_map[did]:
-                continue
+            if bound and seq_map:
+                if oid not in seq_map or did not in seq_map:
+                    continue
+                if seq_map[oid] >= seq_map[did]:
+                    continue
+                # Exclude pairs that terminate at this direction's terminus (those are standard fares, not short-hauls)
+                if terminus_id and did == terminus_id:
+                    continue
             sig = (stops_map.get(oid, oid), stops_map.get(did, did), price)
             if sig in seen:
                 continue
@@ -604,7 +613,6 @@ def main():
             separators=(",", ":"),
         )
     print(f"Saved {len(output_fares)} routes to {FARES_OUTPUT}")
-
 
 
 if __name__ == "__main__":
