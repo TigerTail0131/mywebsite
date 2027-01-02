@@ -426,7 +426,6 @@
       '數據技術中心', '先進製造業中心', '大赤沙消防局'
     ];
 
-    // Direction-specific overrides only (never blind O/I keys)
     const FARE_SHORT_HAUL_OVERRIDES = {
       'kmb-290E-往荃灣西': { toMatch: '日出康城首都', price: 5.8 },
       'ctb-790-往清水灣半島': { toMatch: '勞資審裁處', price: 10.0 }
@@ -1331,8 +1330,13 @@
         }
       });
 
-      const destKey = r.dest ? `${r.provider}-${String(r.code || '').toUpperCase()}-往${String(r.dest).replace(/[(（].*$/, '').trim()}` : '';
-      const overrideObj = (destKey && FARE_SHORT_HAUL_OVERRIDES[destKey]) || null;
+      const normDest = normalizeDest(r.dest).replace(/總站$/g, '');
+      const overrideEntry = Object.entries(FARE_SHORT_HAUL_OVERRIDES).find(([k]) => {
+        if (!k.startsWith(`${r.provider}-${String(r.code || '').toUpperCase()}-`)) return false;
+        const kDest = normalizeDest(k.split('-').slice(2).join('-')).replace(/站$/g, '');
+        return kDest && (normDest.includes(kDest) || kDest.includes(normDest));
+      });
+      const overrideObj = overrideEntry ? overrideEntry[1] : null;
 
       const rawShortHauls = getDirectionShortHauls(entry, r);
       const shortHaulRows = (() => {
@@ -1349,6 +1353,7 @@
         }
 
         const terminusPrice = typeof entry.full === 'number' ? Number(entry.full) : null;
+        const terminusClean = cleanFareStopLabel(stops[lastIdx]?.name || r.dest || '');
         const firstZoneIdx = boardZones[0]?.idx ?? 0;
         const candidates = [];
 
@@ -1361,6 +1366,9 @@
           );
           if (toIdx < 0 || toIdx > maxShortIdx) continue;
 
+          const cleanName = cleanFareStopLabel(stops[toIdx].name);
+          if (!cleanName || areStopNamesSimilar(cleanName, terminusClean)) continue;
+
           if (sh.from || sh.from_id) {
             const fromIdx = stops.findIndex(s =>
               (sh.from_id && s.id && String(sh.from_id) === String(s.id)) || areStopNamesSimilar(sh.from, s.name)
@@ -1368,17 +1376,25 @@
             if (fromIdx > firstZoneIdx + 1) continue;
           }
 
-          candidates.push({ toIdx, name: cleanFareStopLabel(stops[toIdx].name), price: Number(sh.price) });
+          candidates.push({ toIdx, name: cleanName, price: Number(sh.price) });
         }
 
         if (!candidates.length) return [];
 
-        const byPrice = new Map();
+        const byStop = new Map();
         for (const c of candidates) {
+          const sKey = `${c.toIdx}|${normalizeDest(c.name)}`;
+          const prev = byStop.get(sKey);
+          if (!prev || c.price < prev.price) byStop.set(sKey, c);
+        }
+
+        const byPrice = new Map();
+        for (const c of byStop.values()) {
           const pKey = c.price.toFixed(1);
           const prev = byPrice.get(pKey);
           if (!prev || c.toIdx < prev.toIdx) byPrice.set(pKey, c);
         }
+
         return Array.from(byPrice.values()).sort((a, b) => a.toIdx - b.toIdx);
       })();
 
