@@ -17,7 +17,6 @@ OUTBOUND_OUTPUT = os.path.join(DATA_DIR, "timetables_outbound.json")
 INBOUND_OUTPUT = os.path.join(DATA_DIR, "timetables_inbound.json")
 FARES_OUTPUT = os.path.join(DATA_DIR, "fares.json")
 
-# Add any stubborn route keys (e.g. "kmb-1A", "ctb-790") if a route still shows swapped
 FORCE_FLIP_ROUTES = set()
 
 
@@ -107,7 +106,6 @@ def fetch_json_optional(url: str, timeout: int = 20):
 
 
 def fetch_api_dests():
-    """Return api_dests[(provider, code)] = {'O': dest_tc, 'I': dest_tc} when reachable."""
     api_dests = defaultdict(dict)
 
     kmb_json = fetch_json_optional(KMB_ROUTE_API)
@@ -133,7 +131,6 @@ def fetch_api_dests():
 
 
 def build_fixed_departure_bands(dep_times_sorted):
-    """Group exact HH:MM departures into bands without truncating departure lists."""
     if not dep_times_sorted:
         return []
     if len(dep_times_sorted) <= 6:
@@ -198,14 +195,12 @@ def main():
     api_dests = fetch_api_dests()
 
     route_meta = {}
-    route_ids_by_key = defaultdict(set)
     for r in routes:
         provider = detect_provider(r.get("agency_id", ""), agencies.get(r.get("agency_id", ""), ""))
         code = str(r.get("route_short_name", "")).strip().upper()
         rid = r.get("route_id", "")
         if provider in ("kmb", "ctb") and code and rid:
             route_meta[rid] = (provider, code)
-            route_ids_by_key[f"{provider}-{code}"].add(rid)
 
     # --- 1. Build timetables (separated by O = outbound, I = inbound) ---
     stop_times = read_csv_from_zip(zf, "stop_times.txt")
@@ -469,7 +464,9 @@ def main():
         f"(O: {len(outbound_routes)}, I: {len(inbound_routes)})"
     )
 
-    # --- 2. Build fares.json (preserves free/zero transfer fares & per-direction origins) ---
+    # --- 2. Build fares.json ---
+    # Keep positive walk-up fares (price > 0) separate from zero-fare transfer rules (price == 0)
+    # so free interchange stops (like 城門隧道轉車站) never zero out downstream walk-up stops.
     price_by_id = {}
     free_fare_ids = set()
     for fa in fare_attrs:
@@ -485,6 +482,8 @@ def main():
 
     fare_by_origin = defaultdict(dict)
     fare_by_origin_dir = defaultdict(lambda: defaultdict(dict))
+    free_origins_by_route = defaultdict(set)
+    free_origins_by_route_dir = defaultdict(lambda: defaultdict(set))
     fare_pairs_by_route = defaultdict(dict)
     fare_pairs_by_route_dir = defaultdict(lambda: defaultdict(dict))
     max_fare_by_route = {}
@@ -500,13 +499,20 @@ def main():
 
         provider, code = route_meta[rid]
         route_key = f"{provider}-{code}"
-        price = 0.0 if is_free else price_by_id[fid]
         origin_id = (fr.get("origin_id") or "").strip()
         dest_id = (fr.get("destination_id") or "").strip()
         raw_dir = str(fr.get("direction_id") or "").strip()
         bound_hint = "O" if raw_dir == "0" else ("I" if raw_dir == "1" else "")
 
-        if price > 0 and (route_key not in max_fare_by_route or price > max_fare_by_route[route_key]):
+        if is_free:
+            if origin_id:
+                free_origins_by_route[route_key].add(origin_id)
+                if bound_hint:
+                    free_origins_by_route_dir[route_key][bound_hint].add(origin_id)
+            continue
+
+        price = price_by_id[fid]
+        if route_key not in max_fare_by_route or price > max_fare_by_route[route_key]:
             max_fare_by_route[route_key] = price
 
         if origin_id:
@@ -529,7 +535,7 @@ def main():
                     if prev_dir_pair is None or price < prev_dir_pair:
                         fare_pairs_by_route_dir[route_key][bound_hint][pair_key] = price
 
-    def build_section_item(origin_id: str, price: float, bound: str = ""):
+    def build_section_item(origin_id: str, price: float, bound: str = "", is_transfer: bool = False):
         coord = stops_coords.get(origin_id)
         item = {
             "stop_id": origin_id,
@@ -538,6 +544,8 @@ def main():
         }
         if bound:
             item["bound"] = bound
+        if is_transfer:
+            item["transfer"] = True
         if coord:
             item["lat"] = round(coord[0], 5)
             item["lng"] = round(coord[1], 5)
@@ -611,9 +619,6 @@ def main():
                 continue
             dir_origins = dict(origin_prices)
             dir_origins.update(fare_by_origin_dir.get(key, {}).get(bound, {}))
-            for oid, _ in fare_pairs_by_route_dir.get(key, {}).get(bound, {}).keys():
-                if oid in d_seq_map and oid not in dir_origins:
-                    dir_origins[oid] = origin_prices.get(oid, 0.0)
 
             d_items = [
                 (oid, dir_origins[oid], d_seq_map[oid])
@@ -626,6 +631,20 @@ def main():
             d_obj = {
                 "sections": [build_section_item(oid, price, bound) for oid, price, _ in d_items]
             }
+
+            # Free interchange stops for this direction (only if not already a positive walk-up origin)
+            free_oids = set(free_origins_by_route_dir.get(key, {}).get(bound, set()))
+            if not free_oids:
+                free_oids = set(free_origins_by_route.get(key, set()))
+            transfer_items = [
+                (oid, d_seq_map[oid])
+                for oid in free_oids
+                if oid in d_seq_map and oid not in dir_origins
+            ]
+            if transfer_items:
+                transfer_items.sort(key=lambda x: (x[1], stops_map.get(x[0], x[0])))
+                d_obj["transfers"] = [build_section_item(oid, 0.0, bound, is_transfer=True) for oid, _ in transfer_items]
+
             d_short = build_short_hauls(key, bound)
             if d_short:
                 d_obj["short_hauls"] = d_short
