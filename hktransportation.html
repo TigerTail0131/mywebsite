@@ -214,6 +214,7 @@
     .fare-table td.empty-cell { color: #cbd5e1; background: #fff; }
     .fare-sub-hint { font-size: 10px; font-weight: 600; color: #64748b; display: block; margin-top: 2px; }
     .near-badge { display: inline-block; margin-top: 3px; padding: 1px 5px; border-radius: 999px; background: #0b57d0; color: #fff; font-size: 9px; font-weight: 700; }
+    .fare-footnote { margin-top: 8px; font-size: 12px; color: #64748b; line-height: 1.5; }
 
     .calc-summary { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
     .calc-price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
@@ -418,6 +419,11 @@
       '數據技術中心', '先進製造業中心', '大赤沙消防局'
     ];
 
+    // Optional per-route short-haul display override if fares.json differs from official notice
+    const FARE_SHORT_HAUL_OVERRIDES = {
+      'kmb-290E-I': { price: 5.8 }
+    };
+
     function is790SpecialDetourStop(route, stop) {
       if (!route || route.provider !== 'ctb' || String(route.code).toUpperCase() !== '790') return false;
       if (route.boundShort && route.boundShort !== 'O') return false;
@@ -522,7 +528,12 @@
     function cleanFareStopLabel(raw, maxItems = 2) {
       const parts = String(raw || '')
         .split(/[|,]/)
-        .map(s => s.replace(/\[[^\]]+\]/g, '').trim())
+        .map(s => s
+          .replace(/\[[^\]]+\]/g, '')
+          .replace(/[（(](?:落客站|上車站|總站|分站)[）)]/g, '')
+          .replace(/(?:巴士總站|小巴總站|公共運輸交匯處)$/g, '')
+          .trim()
+        )
         .filter(Boolean);
       const unique = [];
       for (const p of parts) {
@@ -1319,9 +1330,13 @@
         }
       });
 
+      const bound = getBoundShort(r);
+      const overrideKey = `${r.provider}-${String(r.code || '').toUpperCase()}-${bound}`;
+      const overrideObj = FARE_SHORT_HAUL_OVERRIDES[overrideKey] || null;
+
       const rawShortHauls = getDirectionShortHauls(entry, r);
       const shortHaulRow = (() => {
-        if (!rawShortHauls.length || !stops.length) return null;
+        if (!rawShortHauls.length && !overrideObj) return null;
         let maxToIdx = -1;
         let minPrice = null;
         for (const sh of rawShortHauls) {
@@ -1332,6 +1347,10 @@
             maxToIdx = toIdx;
             minPrice = Number(sh.price);
           }
+        }
+        if (overrideObj) {
+          if (maxToIdx < 0 && stops.length > 2) maxToIdx = Math.max(0, stops.length - 3);
+          minPrice = Number(overrideObj.price);
         }
         if (maxToIdx < 0 || typeof minPrice !== 'number' || Number.isNaN(minPrice)) return null;
         return { toIdx: maxToIdx, name: cleanFareStopLabel(stops[maxToIdx].name, 1), price: minPrice };
@@ -1347,7 +1366,7 @@
       const headerCard = `<div class="tt-card">
         <div class="tt-day-title">往 ${r.dest || '終點'} 收費表</div>
         <div class="tt-row"><span>全程車費（上車站至總站）</span><span class="tt-freq">${fullFare}</span></div>
-        <div class="tt-note">已簡化為分段邊界表${nearStop ? `；已標示鄰近上車站「${nearStop.name}」` : ''}。</div>
+        <div class="tt-note">已簡化為分段邊界表${nearStop ? `；已標示鄰近上車站「${cleanFareStopLabel(nearStop.name, 1)}」` : ''}。</div>
       </div>`;
 
       if (!boardZones.length) {
@@ -1377,7 +1396,13 @@
       }).join('');
       rows.push(`<tr><th>${termName}<span class="fare-sub-hint">或之前</span></th>${termTds}</tr>`);
 
-      body.innerHTML = headerCard + `<div class="fare-table-wrap"><table class="fare-table"><thead><tr><th class="corner-cell">落車站＼上車站</th>${thCols}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+      const footnote = shortHaulRow
+        ? `<div class="fare-footnote">* 分段短途收費：須於指定分段站或之前下車，實際車費以八達通／官方票價表為準。</div>`
+        : '';
+
+      body.innerHTML = headerCard
+        + `<div class="fare-table-wrap"><table class="fare-table"><thead><tr><th class="corner-cell">落車站＼上車站</th>${thCols}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`
+        + footnote;
     }
 
     function setCalcMode(mode) {
@@ -1498,8 +1523,7 @@
 
     function setPassingFilter(filter, btn) {
       currentPassingFilter = filter;
-      document.querySelectorAll('#passing-filter-row .filter-chip').forEach(c => c.classList.remove('active'));
-      if (btn) btn.classList.add('active');
+      document.querySelectorAll('#passing-filter-row .filter-chip').forEach(c => c.classList.toggle('active', c.dataset.pfilter === filter));
       renderPassingList();
     }
     function renderPassingList() {
