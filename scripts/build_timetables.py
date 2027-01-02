@@ -469,18 +469,22 @@ def main():
         f"(O: {len(outbound_routes)}, I: {len(inbound_routes)})"
     )
 
-    # --- 2. Build fares.json ---
+    # --- 2. Build fares.json (preserves free/zero transfer fares & per-direction origins) ---
     price_by_id = {}
+    free_fare_ids = set()
     for fa in fare_attrs:
         fid = fa.get("fare_id", "")
         try:
             price = round(float(fa.get("price", 0)), 1)
             if price > 0:
                 price_by_id[fid] = price
+            elif price == 0:
+                free_fare_ids.add(fid)
         except Exception:
             continue
 
     fare_by_origin = defaultdict(dict)
+    fare_by_origin_dir = defaultdict(lambda: defaultdict(dict))
     fare_pairs_by_route = defaultdict(dict)
     fare_pairs_by_route_dir = defaultdict(lambda: defaultdict(dict))
     max_fare_by_route = {}
@@ -488,23 +492,32 @@ def main():
     for fr in fare_rules:
         rid = fr.get("route_id", "")
         fid = fr.get("fare_id", "")
-        if rid not in route_meta or fid not in price_by_id:
+        if rid not in route_meta:
             continue
+        is_free = fid in free_fare_ids
+        if fid not in price_by_id and not is_free:
+            continue
+
         provider, code = route_meta[rid]
         route_key = f"{provider}-{code}"
-        price = price_by_id[fid]
+        price = 0.0 if is_free else price_by_id[fid]
         origin_id = (fr.get("origin_id") or "").strip()
         dest_id = (fr.get("destination_id") or "").strip()
         raw_dir = str(fr.get("direction_id") or "").strip()
         bound_hint = "O" if raw_dir == "0" else ("I" if raw_dir == "1" else "")
 
-        if route_key not in max_fare_by_route or price > max_fare_by_route[route_key]:
+        if price > 0 and (route_key not in max_fare_by_route or price > max_fare_by_route[route_key]):
             max_fare_by_route[route_key] = price
 
         if origin_id:
             prev = fare_by_origin[route_key].get(origin_id)
             if prev is None or price > prev:
                 fare_by_origin[route_key][origin_id] = price
+
+            if bound_hint:
+                prev_dir = fare_by_origin_dir[route_key][bound_hint].get(origin_id)
+                if prev_dir is None or price > prev_dir:
+                    fare_by_origin_dir[route_key][bound_hint][origin_id] = price
 
             if dest_id:
                 pair_key = (origin_id, dest_id)
@@ -543,6 +556,8 @@ def main():
         items = []
         seen_dest_price = set()
         for (oid, did), price in pairs_source.items():
+            if price <= 0:
+                continue
             terminus_price = fare_by_origin.get(route_key, {}).get(oid)
             if terminus_price is None or price >= terminus_price:
                 continue
@@ -594,9 +609,15 @@ def main():
             d_seq_map = route_dir_stop_seq.get(key, {}).get(bound, {})
             if not d_seq_map:
                 continue
+            dir_origins = dict(origin_prices)
+            dir_origins.update(fare_by_origin_dir.get(key, {}).get(bound, {}))
+            for oid, _ in fare_pairs_by_route_dir.get(key, {}).get(bound, {}).keys():
+                if oid in d_seq_map and oid not in dir_origins:
+                    dir_origins[oid] = origin_prices.get(oid, 0.0)
+
             d_items = [
-                (oid, origin_prices[oid], d_seq_map[oid])
-                for oid in origin_prices
+                (oid, dir_origins[oid], d_seq_map[oid])
+                for oid in dir_origins
                 if oid in d_seq_map
             ]
             if not d_items:
